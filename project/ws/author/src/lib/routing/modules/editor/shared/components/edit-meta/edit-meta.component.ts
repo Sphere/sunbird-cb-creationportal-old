@@ -350,14 +350,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
         return
       }
       this.loader.changeLoad.next(true)
-      let id = this.parentContent || ''
-      this.editorService.readcontentV3(id).subscribe(async (data: any) => {
-        if (data.competencies_v1) {
-          this.getAllEntity()
-          this.competencies = this.parseCompetencies(data.competencies_v1)
-        }
-        this.loader.changeLoad.next(false)
-      })
+      this.loadCompetancy()
     })
   }
 
@@ -432,17 +425,17 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
                   this.loader.changeLoad.next(false)
                 }
               },
-              error: () => this.onDeleteCompetencyFailed(),
+              error: () => this.onCompetencyRequestFailed(),
             })
           },
-          error: () => this.onDeleteCompetencyFailed(),
+          error: () => this.onCompetencyRequestFailed(),
         })
       }
     })
   }
 
-  /** A failed read or update must not leave the loader spinning with no feedback. */
-  private onDeleteCompetencyFailed() {
+  /** A failed competency read or update must not leave the loader spinning with no feedback. */
+  private onCompetencyRequestFailed() {
     this.loader.changeLoad.next(false)
     this.snackBar.openFromComponent(NotificationComponent, {
       data: { type: Notify.CONTENT_FAIL },
@@ -507,17 +500,21 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
       return true
     }
   }
+  /**
+   * Re-reads the course and rebuilds the competency chips; shared by add and delete.
+   * Always replaces the list (an emptied competencies_v1 clears the chips) and always
+   * turns the loader off, on success or failure.
+   */
   loadCompetancy() {
-    let id = this.parentContent || ''
-    this.editorService.readcontentV3(id).subscribe(async (data: any) => {
-      if (data.competencies_v1 !== undefined) {
+    const id = this.parentContent || ''
+    this.editorService.readcontentV3(id).subscribe({
+      next: (data: any) => {
+        // Set the list before getAllEntity(), which reads it to attach competency codes.
+        this.competencies = this.parseCompetencies(data?.competencies_v1)
         this.getAllEntity()
-        this.competencies = this.parseCompetencies(data.competencies_v1)
-      } else {
-        this.getAllEntity()
-        this.competencies = []
-      }
-      this.loader.changeLoad.next(false)
+        this.loader.changeLoad.next(false)
+      },
+      error: () => this.onCompetencyRequestFailed(),
     })
   }
 

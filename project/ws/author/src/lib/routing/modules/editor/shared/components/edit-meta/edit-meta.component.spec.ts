@@ -418,6 +418,33 @@ describe('EditMetaComponent', () => {
       expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
     })
 
+    it('addCompetency clears stale chips when the refreshed course has no competencies', () => {
+      component.competencies = [{ competencyId: 'old' }]
+      editorService.readcontentV3.mockReturnValue(of(readResponse({ competencies_v1: '' })))
+      component.addCompetency()
+      afterClosed.next(true)
+      expect(component.competencies).toEqual([])
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+
+    it('addCompetency stops the loader and notifies when the refresh read fails', () => {
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+      component.addCompetency()
+      afterClosed.next(true)
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ data: { type: 'CONTENT_FAIL' } }),
+      )
+    })
+
+    it('loadCompetancy attaches codes to the freshly loaded competencies', () => {
+      editorService.readcontentV3.mockReturnValue(of(readResponse({ competencies_v1: JSON.stringify([{ competencyId: 'c1' }]) })))
+      editorService.getAllEntities.mockReturnValue(of({ result: { entity: [{ entityId: 'c1', code: 'CODE1' }] } }))
+      component.loadCompetancy()
+      expect(component.addedCompetency).toEqual([{ competencyId: 'c1', code: 'CODE1' }])
+    })
+
     it('loadCompetancy falls back to an empty list when none are stored', () => {
       component.loadCompetancy()
       expect(component.competencies).toEqual([])
