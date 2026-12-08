@@ -374,63 +374,107 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
     dialogRef.afterClosed().subscribe((confirm: any) => {
       if (confirm) {
         this.loader.changeLoad.next(true)
-        this.editorService.checkReadAPI(id).subscribe(async (res: any) => {
-          data = await res.result.content
-          let competencyID: string
-          let arr1: string[] = []
-          let arr2: { competencyName: any; competencyId: any; level: any }[] = []
-          let requestBody: any
-          let meta
-          if (data.competencySearch === undefined) {
-            meta = {
-              versionKey: data.versionKey,
-              competencySearch: [],
-              competency: false,
-              competencies_v1: [],
-            }
-          } else {
-            arr2 = this.parseCompetencies(data.competencies_v1)
-            if (data.competencySearch) {
-              arr1 = data.competencySearch
-            }
-            if (competency.level) {
-              competencyID = competency.competencyId + '-' + competency.level.toString()
+        this.editorService.checkReadAPI(id).subscribe({
+          next: async (res: any) => {
+            data = await res.result.content
+            let competencyID: string
+            let arr1: string[] = []
+            let arr2: { competencyName: any; competencyId: any; level: any }[] = []
+            let requestBody: any
+            let meta
+            if (data.competencySearch === undefined) {
+              meta = {
+                versionKey: data.versionKey,
+                competencySearch: [],
+                competency: false,
+                competencies_v1: [],
+              }
             } else {
-              competencyID = competency.competencyId
-            }
-            arr1 = arr1.filter(e => e !== competencyID)
-            for (var n = 0; n < arr2.length; n++) {
-              if (
-                arr2[n].competencyName === competency.competencyName &&
-                arr2[n].competencyId === competency.competencyId &&
-                arr2[n].level === competency.level
-              ) {
-                arr2.splice(n, 1)
-                break
+              arr2 = this.parseCompetencies(data.competencies_v1)
+              arr1 = this.parseCompetencySearch(data.competencySearch)
+              if (competency.level) {
+                competencyID = competency.competencyId + '-' + competency.level.toString()
+              } else {
+                competencyID = competency.competencyId
+              }
+              // Compare as strings so a numeric id still matches its stored entry.
+              arr1 = arr1.filter(e => String(e) !== String(competencyID))
+              for (var n = 0; n < arr2.length; n++) {
+                if (
+                  arr2[n].competencyName === competency.competencyName &&
+                  arr2[n].competencyId === competency.competencyId &&
+                  arr2[n].level === competency.level
+                ) {
+                  arr2.splice(n, 1)
+                  break
+                }
+              }
+
+              meta = {
+                versionKey: data.versionKey,
+                competencySearch: arr1,
+                competency: false,
+                competencies_v1: arr2,
               }
             }
 
-            meta = {
-              versionKey: data.versionKey,
-              competencySearch: arr1,
-              competency: false,
-              competencies_v1: arr2,
+            requestBody = {
+              request: {
+                content: meta,
+              },
             }
-          }
-
-          requestBody = {
-            request: {
-              content: meta,
-            },
-          }
-          this.editorService.updateNewContentV3(requestBody, id).subscribe((response: any) => {
-            if (response) {
-              this.loadCompetancy()
-            }
-          })
+            this.editorService.updateNewContentV3(requestBody, id).subscribe({
+              next: (response: any) => {
+                if (response) {
+                  // loadCompetancy() turns the loader off once the list is refreshed.
+                  this.loadCompetancy()
+                } else {
+                  this.loader.changeLoad.next(false)
+                }
+              },
+              error: () => this.onDeleteCompetencyFailed(),
+            })
+          },
+          error: () => this.onDeleteCompetencyFailed(),
         })
       }
     })
+  }
+
+  /** A failed read or update must not leave the loader spinning with no feedback. */
+  private onDeleteCompetencyFailed() {
+    this.loader.changeLoad.next(false)
+    this.snackBar.openFromComponent(NotificationComponent, {
+      data: { type: Notify.CONTENT_FAIL },
+      duration: NOTIFICATION_TIME * 1000,
+    })
+  }
+
+  /**
+   * competencySearch is not always an array on read: depending on how the content was
+   * saved it can come back as a JSON-array string or a plain (comma-separated) string.
+   * Calling .filter() on the raw value crashed the competency delete.
+   */
+  private parseCompetencySearch(raw: unknown): string[] {
+    if (Array.isArray(raw)) {
+      // The normal case: hand the array back untouched so the saved data keeps its shape.
+      return raw
+    }
+    if (typeof raw !== 'string' || !raw.trim()) {
+      return []
+    }
+    try {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        return parsed.map(String)
+      }
+    } catch {
+      // Not JSON: treat it as a comma-separated list or a single id.
+    }
+    return raw
+      .split(',')
+      .map(s => s.trim())
+      .filter(Boolean)
   }
 
   checkMandatoryFields() {
