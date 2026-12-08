@@ -418,6 +418,33 @@ describe('EditMetaComponent', () => {
       expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
     })
 
+    it('addCompetency clears stale chips when the refreshed course has no competencies', () => {
+      component.competencies = [{ competencyId: 'old' }]
+      editorService.readcontentV3.mockReturnValue(of(readResponse({ competencies_v1: '' })))
+      component.addCompetency()
+      afterClosed.next(true)
+      expect(component.competencies).toEqual([])
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+
+    it('addCompetency stops the loader and notifies when the refresh read fails', () => {
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+      component.addCompetency()
+      afterClosed.next(true)
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ data: { type: 'CONTENT_FAIL' } }),
+      )
+    })
+
+    it('loadCompetancy attaches codes to the freshly loaded competencies', () => {
+      editorService.readcontentV3.mockReturnValue(of(readResponse({ competencies_v1: JSON.stringify([{ competencyId: 'c1' }]) })))
+      editorService.getAllEntities.mockReturnValue(of({ result: { entity: [{ entityId: 'c1', code: 'CODE1' }] } }))
+      component.loadCompetancy()
+      expect(component.addedCompetency).toEqual([{ competencyId: 'c1', code: 'CODE1' }])
+    })
+
     it('loadCompetancy falls back to an empty list when none are stored', () => {
       component.loadCompetancy()
       expect(component.competencies).toEqual([])
@@ -463,6 +490,103 @@ describe('EditMetaComponent', () => {
         const body = editorService.updateNewContentV3.mock.calls[0][0]
         expect(body.request.content.competencySearch).toEqual(['c9-1'])
         expect(body.request.content.competencies_v1).toEqual([{ competencyName: 'B', competencyId: 'c9', level: 1 }])
+        done()
+      })
+    })
+
+    // competencySearch arrived as a string for some content; .filter() on it threw
+    // "filter is not a function" and the delete never reached the update call.
+    it.each([
+      ['a JSON-array string', JSON.stringify(['c1-2', 'c9-1'])],
+      ['a comma-separated string', 'c1-2, c9-1'],
+    ])('deleteCompetancy tolerates competencySearch as %s', (_label, competencySearch, done: any) => {
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1', competencySearch } } }))
+      component.deleteCompetancy({ competencyName: 'A', competencyId: 'c1', level: 2 })
+      afterClosed.next(true)
+      setTimeout(() => {
+        const body = editorService.updateNewContentV3.mock.calls[0][0]
+        expect(body.request.content.competencySearch).toEqual(['c9-1'])
+        done()
+      })
+    })
+
+    it('deleteCompetancy leaves the other entries of an array competencySearch exactly as stored', done => {
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1', competencySearch: [7, 'c9-1'] } } }))
+      component.deleteCompetancy({ competencyName: 'A', competencyId: 'c1', level: 2 })
+      afterClosed.next(true)
+      setTimeout(() => {
+        // No type coercion on what is written back: 7 stays a number.
+        expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencySearch).toEqual([7, 'c9-1'])
+        done()
+      })
+    })
+
+    it('deleteCompetancy removes a numeric id stored without a level', done => {
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1', competencySearch: [7, 'c9-1'] } } }))
+      component.deleteCompetancy({ competencyName: 'A', competencyId: 7 })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencySearch).toEqual(['c9-1'])
+        done()
+      })
+    })
+
+    it('deleteCompetancy removes a single-id string competencySearch without a level', done => {
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1', competencySearch: 'c1' } } }))
+      component.deleteCompetancy({ competencyName: 'A', competencyId: 'c1' })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencySearch).toEqual([])
+        done()
+      })
+    })
+
+    it('deleteCompetancy treats a non-string, non-array competencySearch as empty', done => {
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1', competencySearch: 42 } } }))
+      component.deleteCompetancy({ competencyName: 'A', competencyId: 'c1', level: 2 })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencySearch).toEqual([])
+        done()
+      })
+    })
+
+    it('deleteCompetancy refreshes the list after a successful update', done => {
+      const reload = jest.spyOn(component, 'loadCompetancy').mockImplementation(() => undefined)
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1' } } }))
+      component.deleteCompetancy({ competencyId: 'c1' })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(reload).toHaveBeenCalled()
+        done()
+      })
+    })
+
+    it('deleteCompetancy turns the loader off when the update returns nothing', done => {
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1' } } }))
+      editorService.updateNewContentV3.mockReturnValue(of(null))
+      component.deleteCompetancy({ competencyId: 'c1' })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+        done()
+      })
+    })
+
+    it.each([
+      ['read', () => editorService.checkReadAPI.mockReturnValue(throwError(() => new Error('read failed')))],
+      ['update', () => editorService.updateNewContentV3.mockReturnValue(throwError(() => new Error('update failed')))],
+    ])('deleteCompetancy stops the loader and notifies when the %s call fails', (_label, arrange, done: any) => {
+      editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk1' } } }))
+      ;(arrange as () => void)()
+      component.deleteCompetancy({ competencyId: 'c1' })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+        expect(snackBar.openFromComponent).toHaveBeenCalledWith(
+          expect.anything(),
+          expect.objectContaining({ data: { type: 'CONTENT_FAIL' } }),
+        )
         done()
       })
     })
