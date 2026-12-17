@@ -409,6 +409,100 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       expect(body.request.content.competencies_v1[0].competencyName).toBe('Comp')
     })
 
+    it('saves a self assessment root that does not change its competency', async () => {
+      // A root save without a competency pick carries no entity; reading its entityId threw.
+      component.isSelfAssessment = true
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'Renamed' } }
+      await component.triggerSaves().toPromise()
+      const [body] = editorService.updateNewContentV3.mock.calls[0]
+      expect(body.request.content.name).toBe('Renamed')
+      expect(body.request.content).not.toHaveProperty('competencies_v1')
+    })
+
+    it('leaves an already-flattened competency list as it is', async () => {
+      component.isSelfAssessment = true
+      const flattened = [{ competencyName: 'Comp', competencyId: '42' }]
+      contentService.upDatedContent = { do_course: { category: 'Resource', competencies_v1: flattened } }
+      await component.triggerSaves().toPromise()
+      expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencies_v1).toEqual(flattened)
+    })
+
+    describe('competencyLevels on a self assessment root save', () => {
+      const children = [
+        { identifier: 'do_l1', name: 'Level 1 : Basic' },
+        { identifier: 'do_l3', name: 'Level 3 : Expert' },
+      ]
+      const expected = [
+        { level: 1, name: 'Basic', identifier: 'do_l1' },
+        { level: 3, name: 'Expert', identifier: 'do_l3' },
+      ]
+      const sent = () => editorService.updateNewContentV3.mock.calls[0][0].request.content
+
+      beforeEach(() => {
+        component.isSelfAssessment = true
+        storeService.parentNode = ['do_course']
+        component.courseData = { identifier: 'do_course', lang: 'en', children } as any
+        contentService.upDatedContent = { do_course: { category: 'Resource', name: 'Renamed' } }
+      })
+
+      it('adds the map to a self assessment saved before the map existed', async () => {
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyLevels).toEqual(expected)
+      })
+
+      it('replaces a stored map that no longer matches the children', async () => {
+        component.courseData.competencyLevels = JSON.stringify([{ level: 2, name: 'Basic', identifier: 'do_l1' }])
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyLevels).toEqual(expected)
+      })
+
+      it('does not resend a map that is already right', async () => {
+        component.courseData.competencyLevels = expected
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyLevels')
+      })
+
+      it('leaves a course that is not a self assessment alone', async () => {
+        component.isSelfAssessment = false
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyLevels')
+      })
+
+      it('only touches the root, not a level child being saved', async () => {
+        storeService.parentNode = ['do_other']
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyLevels')
+      })
+
+      it('sends no map when no child has a level name', async () => {
+        component.courseData.children = [{ identifier: 'do_x', name: 'Assessment' }]
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyLevels')
+      })
+
+      it('keeps a stored (backfilled) link for a child whose name shows no level', async () => {
+        component.courseData.children = [...children, { identifier: 'do_l2', name: 'Diagnostic Testing' }]
+        component.courseData.competencyLevels = JSON.stringify([...expected, { level: 2, name: 'Diagnostic Testing', identifier: 'do_l2' }])
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyLevels')
+      })
+
+      it('drops the stored link of a child that is no longer there', async () => {
+        component.courseData.competencyLevels = [...expected, { level: 2, name: 'Gone', identifier: 'do_gone' }]
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyLevels).toEqual(expected)
+      })
+
+      it('reads hand-typed level names such as "L1 ..." and "Level 3-..."', async () => {
+        component.courseData.children = [
+          { identifier: 'do_l1', name: 'L1 Basic' },
+          { identifier: 'do_l3', name: 'Level 3-Expert' },
+        ]
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyLevels).toEqual(expected)
+      })
+    })
+
     it('stringifies a numeric duration, including zero', async () => {
       contentService.upDatedContent = { do_course: { category: 'Resource', duration: 0 } }
       await component.triggerSaves().toPromise()
@@ -1107,6 +1201,26 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       withStatus('Unknown')
       expect(component.getMessage('success')).toBe('')
       expect(component.getMessage('failure')).toBe('')
+    })
+  })
+
+  describe('selfAssessmentLevel (the "Level N" shown above a level\'s questions)', () => {
+    it('takes the level from the child name', () => {
+      expect(component.selfAssessmentLevel({ name: 'Level 3 : Expert', index: 2 })).toBe(3)
+    })
+
+    it('falls back to the position for a child without a level name', () => {
+      expect(component.selfAssessmentLevel({ name: 'Assessment', index: 2 })).toBe(2)
+    })
+
+    it('uses the stored map before the position for a child without a level name', () => {
+      component.courseData = { competencyLevels: JSON.stringify([{ level: 4, name: 'X', identifier: 'do_x' }]) } as any
+      expect(component.selfAssessmentLevel({ identifier: 'do_x', name: 'Assessment', index: 2 })).toBe(4)
+      expect(component.selfAssessmentLevel({ identifier: 'do_y', name: 'Assessment', index: 2 })).toBe(2)
+    })
+
+    it('copes with no content selected', () => {
+      expect(component.selfAssessmentLevel(undefined)).toBeUndefined()
     })
   })
 })

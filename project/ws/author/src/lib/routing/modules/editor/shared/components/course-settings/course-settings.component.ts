@@ -46,7 +46,18 @@ import { EditorContentService } from '@ws/author/src/lib/routing/modules/editor/
 
 import { EditorService } from '@ws/author/src/lib/routing/modules/editor/services/editor.service'
 
-import { Observable, of, Subscription } from 'rxjs'
+import { lastValueFrom, Observable, of, Subscription } from 'rxjs'
+
+import {
+  CompetencyLevelSpec,
+  buildCompetencyLevels,
+  levelChildName,
+  levelChangeMessage,
+  levelsOfCompetency,
+  orderByLevel,
+  parseCompetencyLevels,
+  planCompetencyChange,
+} from '@ws/author/src/lib/utils/competency-levels'
 
 // import { InterestService } from '../../../../../../../../../app/src/lib/routes/profile/routes/interest/services/interest.service'
 
@@ -478,98 +489,241 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
     // )
   }
 
+  /**
+   * The author picked a competency (or switched language) for a self assessment: rename its
+   * level children after the new competency's levels, add the levels it has no child for, and
+   * record which child is which level. See planCompetencyChange for how children are matched.
+   */
   async eventSelection(event: any, comp: any) {
     // this.contentForm.controls.name.setValue(event.name)
     // this.contentForm.controls.description.setValue(event.description)
     // this.competencies_v1 = event
     const entityLevels: any[] = comp.levels || []
-    if (entityLevels.length > 0) {
-      let children: any = this.contentMeta.children
-      const identifiers = children.map((val: any) => ({
-        identifier: val.identifier,
-        versionKey: val.versionKey,
-      }))
-      const mergedArray = entityLevels.map((item: any, index: number) => ({
-        ...item,
-        identifier: identifiers[index]?.identifier,
-        versionKey: identifiers[index]?.versionKey,
-      }))
-      if (mergedArray.length > 0) {
-        this.loader.changeLoad.next(true)
-        for (const level of mergedArray) {
-          if (level) {
-            const levelName = level.levelName || level.name || 'Resource'
-            const levelNum = level.levelNumber ?? level.level
-            const newData = {
-              name: 'Level ' + levelNum + ' : ' + levelName,
-              description: level.description || '',
-              versionKey: level.versionKey,
-            }
-            let requestBody = {
-              request: {
-                content: newData,
-              },
-            }
-            await this.editorService
-              .updateNewContentV3(requestBody, level.identifier)
-              .toPromise()
-              .catch((_error: any) => {})
-          }
-        }
+    if (entityLevels.length === 0) {
+      return
+    }
+    this.loader.changeLoad.next(true)
+    const rootId: string = this.contentMeta.identifier
 
-        let competencies_obj = [
-          {
-            competencyName: comp.name,
-            competencyId: comp.entityId.toString(),
-          },
-        ]
-        let courseData = {
-          name: comp.name,
-          description: comp.description,
-          versionKey: this.contentMeta.identifier,
-          competencies_v1: competencies_obj,
-          lang: event,
-        }
-        if (event == 'hi') {
-          this.courseData.name = comp['lang-hi-name'] || comp.name
-          this.courseData.description = comp['lang-hi-description'] || comp.description
-          let competencies_obj = [
-            {
-              competencyName: comp['lang-hi-name'] || comp.name,
-              competencyId: comp.entityId.toString(),
-            },
-          ]
-          courseData = {
-            name: comp['lang-hi-name'] || comp.name,
-            description: comp['lang-hi-description'] || comp.description,
-            versionKey: this.contentMeta.identifier,
-            competencies_v1: competencies_obj,
-            lang: event,
-          }
-        }
+    // Work from a fresh read of the children. Adding a level saves the hierarchy, which must
+    // list every child -- any left out would be dropped -- so levels are only added when this
+    // read succeeded.
+    const fresh = await this.readSelfAssessment(rootId)
+    const children: any[] = fresh ? fresh.children : this.contentMeta.children || []
+    const versionKeys = new Map<string, unknown>(
+      [...(this.contentMeta.children || []), ...children].map((child: any) => [child.identifier, child.versionKey]),
+    )
+    const plan = planCompetencyChange(
+      children,
+      parseCompetencyLevels(fresh ? fresh.competencyLevels : this.contentMeta.competencyLevels),
+      levelsOfCompetency(entityLevels),
+    )
 
-        let requestBody = {
-          request: {
-            content: courseData,
-          },
-        }
-        await this.editorService
-          .updateNewContentV3(requestBody, this.contentMeta.identifier)
-          .toPromise()
-          .catch((_error: any) => {})
-        await this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-          this.courseData = await data
-          this.loader.changeLoad.next(false)
-          // Reflect the newly selected language by reloading the collection view once.
-          // NOTE: do NOT subscribe to router.events to trigger the reload — that handler
-          // fired on every subsequent NavigationEnd (e.g. the back button) and was never
-          // unsubscribed, causing an endless reload loop on the course settings page.
-          this.router.navigate([`/author/editor/${this.contentMeta.identifier}/collection`]).then(() => window.location.reload())
-        })
+    // The name each child ends up with, so the level map matches what the author sees.
+    const finalNames = new Map<string, unknown>(children.map((child: any) => [child.identifier, child.name]))
+    const failed: number[] = []
+    for (const rename of plan.renames) {
+      const name = levelChildName(rename)
+      const requestBody = {
+        request: {
+          content: { name, description: rename.description, versionKey: versionKeys.get(rename.identifier) },
+        },
+      }
+      const renamed = await lastValueFrom(this.editorService.updateNewContentV3(requestBody, rename.identifier))
+        .then(() => true)
+        .catch((_error: unknown) => false)
+      if (renamed) {
+        finalNames.set(rename.identifier, name)
+      } else {
+        // The child keeps its old name, and so its old level.
+        failed.push(rename.level)
       }
     }
 
+    const additions = fresh
+      ? await this.addMissingLevels(rootId, children, finalNames, plan.toCreate)
+      : { added: [] as Array<{ identifier: string; level: number }>, failed: plan.toCreate.map(spec => spec.level) }
+    failed.push(...additions.failed)
+
+    const allIds = [...children.map((child: any) => child.identifier), ...additions.added.map(child => child.identifier)]
+    const competencyLevels = buildCompetencyLevels(allIds.map(identifier => ({ identifier, name: finalNames.get(identifier) })))
+    // Read after the hierarchy save, which moves the root's versionKey on.
+    const rootVersionKey = await this.readRootVersionKey()
+
+    let competencies_obj = [
+      {
+        competencyName: comp.name,
+        competencyId: comp.entityId.toString(),
+      },
+    ]
+    let courseData = {
+      name: comp.name,
+      description: comp.description,
+      versionKey: rootVersionKey,
+      competencies_v1: competencies_obj,
+      lang: event,
+    }
+    if (event == 'hi') {
+      this.courseData.name = comp['lang-hi-name'] || comp.name
+      this.courseData.description = comp['lang-hi-description'] || comp.description
+      let competencies_obj = [
+        {
+          competencyName: comp['lang-hi-name'] || comp.name,
+          competencyId: comp.entityId.toString(),
+        },
+      ]
+      courseData = {
+        name: comp['lang-hi-name'] || comp.name,
+        description: comp['lang-hi-description'] || comp.description,
+        versionKey: rootVersionKey,
+        competencies_v1: competencies_obj,
+        lang: event,
+      }
+    }
+
+    let requestBody = {
+      request: {
+        content: { ...courseData, ...(competencyLevels.length > 0 ? { competencyLevels } : {}) },
+      },
+    }
+    await lastValueFrom(this.editorService.updateNewContentV3(requestBody, rootId)).catch((_error: unknown) => undefined)
+
+    const message = levelChangeMessage(
+      additions.added.map(child => child.level),
+      failed,
+      plan.unmatched.map(child => child.name),
+    )
+    // The reload reads everything again, so a failed read here still ends in it -- it used to
+    // leave the loader spinning with no reload.
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+      next: (data: any) => {
+        this.courseData = data
+        this.loader.changeLoad.next(false)
+        this.reloadCollection(message)
+      },
+      error: (_error: unknown) => {
+        this.loader.changeLoad.next(false)
+        this.reloadCollection(message)
+      },
+    })
+
     // this.contentForm.controls.competencies_v1.setValue(competencies_obj)
+  }
+
+  /** The self assessment's current children and stored level map, or undefined when the read fails. */
+  private async readSelfAssessment(rootId: string): Promise<{ children: any[]; competencyLevels: unknown } | undefined> {
+    const root = (await lastValueFrom(this.editorService.readcontentV3(rootId)).catch((_error: unknown) => undefined)) as any
+    if (!root || typeof root !== 'object') {
+      return undefined
+    }
+    return { children: Array.isArray(root.children) ? root.children : [], competencyLevels: root.competencyLevels }
+  }
+
+  /**
+   * Creates a level child for each level the self assessment has none for -- the same content
+   * create the self assessment creation uses -- and links them in one hierarchy save, with every
+   * level child in level order and the level map on the root. A created child whose link fails
+   * is reported as not added and left out of the map.
+   */
+  private async addMissingLevels(
+    rootId: string,
+    children: any[],
+    finalNames: Map<string, unknown>,
+    toCreate: CompetencyLevelSpec[],
+  ): Promise<{ added: Array<{ identifier: string; level: number }>; failed: number[] }> {
+    if (toCreate.length === 0) {
+      return { added: [], failed: [] }
+    }
+    const meta = this.authInitService.creationEntity.get('assessment')
+    // A self assessment's level children never have children of their own. If one does, a
+    // hierarchy save built here would not carry them, so add nothing rather than risk it.
+    const nested = children.some((child: any) => Array.isArray(child.children) && child.children.length > 0)
+    if (!meta || nested) {
+      return { added: [], failed: toCreate.map(spec => spec.level) }
+    }
+
+    const created: Array<{ identifier: string; level: number; name: string }> = []
+    const failed: number[] = []
+    for (const spec of toCreate) {
+      const name = levelChildName(spec)
+      const identifier = await lastValueFrom(
+        this.editorService.createV2({
+          name,
+          description: spec.description,
+          mimeType: meta.mimeType,
+          contentType: meta.contentType,
+          primaryCategory: meta.primaryCategory || 'Learning Resource',
+          isAssessment: true,
+        }),
+      ).catch((_error: unknown) => undefined)
+      if (typeof identifier === 'string' && identifier !== '') {
+        created.push({ identifier, level: spec.level, name })
+      } else {
+        failed.push(spec.level)
+      }
+    }
+    if (created.length === 0) {
+      return { added: [], failed }
+    }
+
+    const names = new Map<string, unknown>(finalNames)
+    created.forEach(child => names.set(child.identifier, child.name))
+    const ordered = orderByLevel([...children.map((child: any) => child.identifier), ...created.map(child => child.identifier)], names)
+    const hierarchy: Record<string, unknown> = { [rootId]: { root: true, children: ordered } }
+    ordered.forEach(identifier => {
+      hierarchy[identifier] = { root: false, name: names.get(identifier), children: [] }
+    })
+    const competencyLevels = buildCompetencyLevels(ordered.map(identifier => ({ identifier, name: names.get(identifier) })))
+    const requestBody = {
+      request: {
+        data: {
+          nodesModified: { [rootId]: { isNew: false, root: true, metadata: { competencyLevels } } },
+          hierarchy,
+        },
+      },
+    }
+    // IContentUpdateV3 types each node's metadata as a full IContentMeta; hierarchy/update takes
+    // only the fields that change, which is all this sends.
+    const linked = await lastValueFrom(this.editorService.updateContentV4(requestBody as unknown as NSApiRequest.IContentUpdateV3))
+      .then(() => true)
+      .catch((_error: unknown) => false)
+    if (!linked) {
+      return { added: [], failed: [...failed, ...created.map(child => child.level)] }
+    }
+    created.forEach(child => finalNames.set(child.identifier, child.name))
+    return { added: created.map(({ identifier, level }) => ({ identifier, level })), failed }
+  }
+
+  /**
+   * Reloads the collection view to show the new competency. When there is something to tell the
+   * author, the reload waits until they dismiss the message -- reloading at once would wipe it.
+   */
+  private reloadCollection(message: string): void {
+    // NOTE: do NOT subscribe to router.events to trigger the reload — that handler
+    // fired on every subsequent NavigationEnd (e.g. the back button) and was never
+    // unsubscribed, causing an endless reload loop on the course settings page.
+    const reload = () =>
+      this.router.navigate([`/author/editor/${this.contentMeta.identifier}/collection`]).then(() => window.location.reload())
+    if (!message) {
+      reload()
+      return
+    }
+    this.snackBar
+      .open(message, 'OK', { duration: NOTIFICATION_TIME * 6000 })
+      .afterDismissed()
+      .subscribe(() => reload())
+  }
+
+  /**
+   * The self assessment root's current versionKey. content/v3/update checks it
+   * (versionCheckMode ON in the content schema config), and the root update above used to
+   * send the content's identifier instead. Falls back to that old value when the read
+   * fails, so nothing gets worse.
+   */
+  private async readRootVersionKey(): Promise<string> {
+    const root = await lastValueFrom(this.editorService.readcontentV3(this.contentMeta.identifier)).catch((_error: unknown) => undefined)
+    const versionKey = (root as { versionKey?: unknown } | undefined)?.versionKey
+    return typeof versionKey === 'string' && versionKey !== '' ? versionKey : this.contentMeta.identifier
   }
 
   // displayWith for mat-autocomplete — shows "CODE - Name" in the input after selection

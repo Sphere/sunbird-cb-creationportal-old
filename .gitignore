@@ -60,3 +60,6 @@ yarn.lock
 
 # SonarQube scanner working dir (local scans)
 .scannerwork/
+
+# Self assessment backfill run folders (logs, reports, content backups)
+/scripts/self-assessment-levels/runs/

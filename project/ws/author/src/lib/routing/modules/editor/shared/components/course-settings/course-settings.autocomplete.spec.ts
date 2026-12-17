@@ -1,6 +1,6 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing'
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms'
-import { BehaviorSubject, of, throwError } from 'rxjs'
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs'
 
 import { CourseSettingsComponent } from './course-settings.component'
 
@@ -265,16 +265,29 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
       ],
       ...over,
     })
+    const twoChildren = () => [
+      { identifier: 'do_m1', versionKey: 'vk1' },
+      { identifier: 'do_m2', versionKey: 'vk2' },
+    ]
+    /** The fresh hierarchy read the change works from. */
+    const stored = (children: any[], over: any = {}) =>
+      editorService.readcontentV3.mockReturnValue(of({ identifier: 'do_course', versionKey: 'vkRoot', children, ...over }))
+    const updates = () => editorService.updateNewContentV3.mock.calls
+    const updatedIds = () => updates().map((call: any[]) => call[1])
+    const rootCall = () => updates().at(-1)
+    let dismissed: BehaviorSubject<any>
 
     beforeEach(() => {
-      component.contentMeta = {
-        identifier: 'do_course',
-        children: [
-          { identifier: 'do_m1', versionKey: 'vk1' },
-          { identifier: 'do_m2', versionKey: 'vk2' },
-        ],
-      } as any
+      component.contentMeta = { identifier: 'do_course', children: twoChildren() } as any
       component.courseData = { name: '', description: '' } as any
+      stored(twoChildren())
+      editorService.createV2 = jest.fn().mockReturnValue(of('do_new'))
+      editorService.updateContentV4 = jest.fn().mockReturnValue(of({}))
+      authInitService.creationEntity = new Map([
+        ['assessment', { mimeType: 'application/json', contentType: 'Resource', primaryCategory: 'Learning Resource' }],
+      ])
+      dismissed = new BehaviorSubject<any>(undefined)
+      snackBar.open.mockReturnValue({ afterDismissed: () => dismissed.asObservable() })
     })
 
     it('does nothing for a competency with no levels', async () => {
@@ -289,9 +302,10 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
 
     it('renames each module after the competency level and reloads', async () => {
       await component.eventSelection('en', competency())
-      const calls = editorService.updateNewContentV3.mock.calls
+      const calls = updates()
       expect(calls[0][0].request.content.name).toBe('Level 1 : Basic')
       expect(calls[0][1]).toBe('do_m1')
+      expect(calls[0][0].request.content.versionKey).toBe('vk1')
       expect(calls[1][0].request.content.name).toBe('Level 2 : Advanced')
       expect(calls[2][0].request.content).toEqual(
         expect.objectContaining({
@@ -301,20 +315,20 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
           competencies_v1: [{ competencyName: 'Immunisation', competencyId: '42' }],
         }),
       )
+      expect(snackBar.open).not.toHaveBeenCalled()
       expect(router.navigate).toHaveBeenCalledWith(['/author/editor/do_course/collection'])
     })
 
     it('falls back to a generic level name and the level number', async () => {
       await component.eventSelection('en', competency({ levels: [{ level: 3, description: '' }] }))
-      const [body] = editorService.updateNewContentV3.mock.calls[0]
+      const [body] = updates()[0]
       expect(body.request.content.name).toBe('Level 3 : Resource')
       expect(body.request.content.description).toBe('')
     })
 
     it('prefers the Hindi wording for a Hindi course', async () => {
       await component.eventSelection('hi', competency({ 'lang-hi-name': 'टीकाकरण', 'lang-hi-description': 'टीकाकरण के बारे में' }))
-      const courseCall = editorService.updateNewContentV3.mock.calls.at(-1)
-      expect(courseCall[0].request.content).toEqual(
+      expect(rootCall()[0].request.content).toEqual(
         expect.objectContaining({
           name: 'टीकाकरण',
           description: 'टीकाकरण के बारे में',
@@ -326,13 +340,228 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
 
     it('falls back to the default wording when no Hindi text exists', async () => {
       await component.eventSelection('hi', competency())
-      const courseCall = editorService.updateNewContentV3.mock.calls.at(-1)
-      expect(courseCall[0].request.content.name).toBe('Immunisation')
+      expect(rootCall()[0].request.content.name).toBe('Immunisation')
     })
 
     it('survives a level rename failure', async () => {
       editorService.updateNewContentV3.mockReturnValue(throwError(() => new Error('boom')))
       await expect(component.eventSelection('en', competency())).resolves.toBeUndefined()
+    })
+
+    describe('matching children by level number', () => {
+      it('keeps each child at its level and adds the level that was missing', async () => {
+        stored([
+          { identifier: 'do_A', versionKey: 'vA', name: 'Level 1 : Basic' },
+          { identifier: 'do_B', versionKey: 'vB', name: 'Level 3 : Proficient' },
+        ])
+        editorService.createV2.mockReturnValue(of('do_L2'))
+        await component.eventSelection(
+          'en',
+          competency({
+            levels: [
+              { levelNumber: 1, levelName: 'Aware' },
+              { levelNumber: 2, levelName: 'Informed', description: 'Two' },
+              { levelNumber: 3, levelName: 'Skilled' },
+            ],
+          }),
+        )
+        expect(updates()[0][0].request.content.name).toBe('Level 1 : Aware')
+        expect(updates()[1][1]).toBe('do_B')
+        expect(updates()[1][0].request.content.name).toBe('Level 3 : Skilled')
+        expect(editorService.createV2).toHaveBeenCalledWith({
+          name: 'Level 2 : Informed',
+          description: 'Two',
+          mimeType: 'application/json',
+          contentType: 'Resource',
+          primaryCategory: 'Learning Resource',
+          isAssessment: true,
+        })
+        expect(rootCall()[0].request.content.competencyLevels).toEqual([
+          { level: 1, name: 'Aware', identifier: 'do_A' },
+          { level: 2, name: 'Informed', identifier: 'do_L2' },
+          { level: 3, name: 'Skilled', identifier: 'do_B' },
+        ])
+      })
+
+      it('links an added level in one hierarchy save that lists every child in level order', async () => {
+        stored([
+          { identifier: 'do_A', name: 'Level 1 : Basic' },
+          { identifier: 'do_B', name: 'Level 3 : Proficient' },
+        ])
+        editorService.createV2.mockReturnValue(of('do_L2'))
+        await component.eventSelection(
+          'en',
+          competency({
+            levels: [
+              { levelNumber: 1, levelName: 'Aware' },
+              { levelNumber: 2, levelName: 'Informed' },
+              { levelNumber: 3, levelName: 'Skilled' },
+            ],
+          }),
+        )
+        const data = editorService.updateContentV4.mock.calls[0][0].request.data
+        expect(data.hierarchy.do_course).toEqual({ root: true, children: ['do_A', 'do_L2', 'do_B'] })
+        expect(data.hierarchy.do_L2).toEqual({ root: false, name: 'Level 2 : Informed', children: [] })
+        expect(data.hierarchy.do_B).toEqual({ root: false, name: 'Level 3 : Skilled', children: [] })
+        expect(data.nodesModified).toEqual({
+          do_course: {
+            isNew: false,
+            root: true,
+            metadata: {
+              competencyLevels: [
+                { level: 1, name: 'Aware', identifier: 'do_A' },
+                { level: 2, name: 'Informed', identifier: 'do_L2' },
+                { level: 3, name: 'Skilled', identifier: 'do_B' },
+              ],
+            },
+          },
+        })
+      })
+
+      it('tells the author about the added level and reloads only once they dismiss it', async () => {
+        stored([{ identifier: 'do_A', name: 'Level 1 : Basic' }])
+        const closed = new Subject<void>()
+        snackBar.open.mockReturnValue({ afterDismissed: () => closed.asObservable() })
+        await component.eventSelection('en', competency())
+        expect(snackBar.open).toHaveBeenCalledWith('Added Level 2 for this competency. Add questions to it.', 'OK', expect.anything())
+        expect(router.navigate).not.toHaveBeenCalled()
+        closed.next()
+        expect(router.navigate).toHaveBeenCalledWith(['/author/editor/do_course/collection'])
+      })
+
+      it('keeps a child whose level the new competency does not have, and says so', async () => {
+        stored([
+          { identifier: 'do_A', name: 'Level 1 : Basic' },
+          { identifier: 'do_E', name: 'Level 5 : Master' },
+        ])
+        await component.eventSelection('en', competency({ levels: [{ levelNumber: 1, levelName: 'Aware' }] }))
+        expect(updatedIds()).toEqual(['do_A', 'do_course'])
+        expect(rootCall()[0].request.content.competencyLevels).toEqual([
+          { level: 1, name: 'Aware', identifier: 'do_A' },
+          { level: 5, name: 'Master', identifier: 'do_E' },
+        ])
+        expect(snackBar.open.mock.calls[0][0]).toContain('"Level 5 : Master" is not a level of this competency')
+      })
+
+      it('takes the level from the stored map for a child without a level name', async () => {
+        stored([{ identifier: 'do_X', name: 'Assessment' }], { competencyLevels: '[{"level":2,"name":"Old","identifier":"do_X"}]' })
+        await component.eventSelection('en', competency())
+        expect(updates()[0][0].request.content.name).toBe('Level 2 : Advanced')
+        expect(editorService.createV2.mock.calls[0][0].name).toBe('Level 1 : Basic')
+      })
+    })
+
+    describe('competencyLevels and the root update', () => {
+      it('records the renamed children on the root', async () => {
+        await component.eventSelection('en', competency())
+        const [body, id] = rootCall()
+        expect(id).toBe('do_course')
+        expect(body.request.content.competencyLevels).toEqual([
+          { level: 1, name: 'Basic', identifier: 'do_m1' },
+          { level: 2, name: 'Advanced', identifier: 'do_m2' },
+        ])
+      })
+
+      it('updates the root with its current versionKey, read after the hierarchy save', async () => {
+        stored([{ identifier: 'do_A', name: 'Level 1 : Basic' }])
+        editorService.updateContentV4.mockImplementation(() => {
+          stored([], { versionKey: 'vkAfterSave' })
+          return of({})
+        })
+        await component.eventSelection('en', competency())
+        expect(rootCall()[0].request.content.versionKey).toBe('vkAfterSave')
+      })
+
+      it('uses the current versionKey on a Hindi course too', async () => {
+        await component.eventSelection('hi', competency())
+        expect(rootCall()[0].request.content.versionKey).toBe('vkRoot')
+      })
+
+      it('keeps the old level of a child whose rename failed, and reports it', async () => {
+        stored([
+          { identifier: 'do_m1', versionKey: 'vk1', name: 'Level 1 : Old basic' },
+          { identifier: 'do_m2', versionKey: 'vk2', name: 'Level 2 : Old advanced' },
+        ])
+        editorService.updateNewContentV3.mockImplementation((_body: any, id: string) =>
+          id === 'do_m2' ? throwError(() => new Error('rename failed')) : of({}),
+        )
+        await component.eventSelection('en', competency())
+        expect(rootCall()[0].request.content.competencyLevels).toEqual([
+          { level: 1, name: 'Basic', identifier: 'do_m1' },
+          { level: 2, name: 'Old advanced', identifier: 'do_m2' },
+        ])
+        expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
+      })
+
+      it('sends no map when no child has a level name', async () => {
+        editorService.updateNewContentV3.mockImplementation((_body: any, id: string) =>
+          id === 'do_course' ? of({}) : throwError(() => new Error('rename failed')),
+        )
+        await component.eventSelection('en', competency())
+        expect(rootCall()[0].request.content).not.toHaveProperty('competencyLevels')
+      })
+    })
+
+    describe('adding levels safely', () => {
+      it('adds nothing when the fresh read fails, and falls back to the loaded children for renames', async () => {
+        editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+        component.contentMeta = { identifier: 'do_course', children: [{ identifier: 'do_m1', versionKey: 'vk1' }] } as any
+        await component.eventSelection('en', competency())
+        expect(updatedIds()).toEqual(['do_m1', 'do_course'])
+        expect(editorService.createV2).not.toHaveBeenCalled()
+        expect(editorService.updateContentV4).not.toHaveBeenCalled()
+        expect(rootCall()[0].request.content.versionKey).toBe('do_course')
+        expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+        expect(router.navigate).toHaveBeenCalledWith(['/author/editor/do_course/collection'])
+      })
+
+      it('still updates the course when it has no children loaded and the read fails', async () => {
+        editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+        component.contentMeta = { identifier: 'do_course' } as any
+        await component.eventSelection('en', competency())
+        expect(updatedIds()).toEqual(['do_course'])
+        expect(rootCall()[0].request.content).not.toHaveProperty('competencyLevels')
+      })
+
+      it('adds every level to a self assessment with no children', async () => {
+        stored([])
+        editorService.createV2.mockReturnValueOnce(of('do_L1')).mockReturnValueOnce(of('do_L2'))
+        await component.eventSelection('en', competency())
+        expect(editorService.updateContentV4.mock.calls[0][0].request.data.hierarchy.do_course.children).toEqual(['do_L1', 'do_L2'])
+      })
+
+      it('reports a level whose create failed and leaves it out of the map', async () => {
+        stored([{ identifier: 'do_A', name: 'Level 1 : Basic' }])
+        editorService.createV2.mockReturnValue(throwError(() => new Error('create failed')))
+        await component.eventSelection('en', competency())
+        expect(editorService.updateContentV4).not.toHaveBeenCalled()
+        expect(rootCall()[0].request.content.competencyLevels).toEqual([{ level: 1, name: 'Basic', identifier: 'do_A' }])
+        expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
+      })
+
+      it('reports created levels whose hierarchy save failed and leaves them out of the map', async () => {
+        stored([{ identifier: 'do_A', name: 'Level 1 : Basic' }])
+        editorService.updateContentV4.mockReturnValue(throwError(() => new Error('save failed')))
+        await component.eventSelection('en', competency())
+        expect(rootCall()[0].request.content.competencyLevels).toEqual([{ level: 1, name: 'Basic', identifier: 'do_A' }])
+        expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
+      })
+
+      it('adds nothing when the assessment content type is not configured', async () => {
+        stored([{ identifier: 'do_A', name: 'Level 1 : Basic' }])
+        authInitService.creationEntity = new Map()
+        await component.eventSelection('en', competency())
+        expect(editorService.createV2).not.toHaveBeenCalled()
+        expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
+      })
+
+      it('adds nothing when a child has children of its own, which the save would not carry', async () => {
+        stored([{ identifier: 'do_A', name: 'Level 1 : Basic', children: [{ identifier: 'do_inner' }] }])
+        await component.eventSelection('en', competency())
+        expect(editorService.createV2).not.toHaveBeenCalled()
+        expect(editorService.updateContentV4).not.toHaveBeenCalled()
+      })
     })
   })
 

@@ -62,6 +62,8 @@ import moment from 'moment'
 import { ContentProgressService } from '@ws-widget/collection'
 
 import { randomInt } from '@ws-widget/utils'
+
+import { CompetencyLevelLink, levelChildName, levelFromName, withCompetencyLevel } from '@ws/author/src/lib/utils/competency-levels'
 @Component({
   standalone: false,
   // tslint:disable-next-line:component-selector
@@ -101,6 +103,8 @@ export class CreateCourseComponent implements OnInit {
   resourseSelected: string = ''
   searchComp: any = ''
   proficiencyList: any
+  /** Self assessment creation: the level -> child map built up as each level is added. */
+  private competencyLevels: CompetencyLevelLink[] = []
   constructor(
     private fb: FormBuilder,
     private snackBar: MatSnackBar,
@@ -324,11 +328,17 @@ export class CreateCourseComponent implements OnInit {
 
                       if (levels.length > 0) {
                         this.loaderService.changeLoad.next(true)
+                        this.competencyLevels = []
+                        const failedLevels: number[] = []
                         for (const level of levels) {
                           this.courseData = await this.editorService.readcontentV3(this.editorStore.parentContent).toPromise()
                           this.editorStore.setOriginalMeta(parentData)
-                          await this.setContentType('assessment', level, '')
+                          const created = await this.setContentType('assessment', level, '')
+                          if (created === false) {
+                            failedLevels.push(level.level)
+                          }
                         }
+                        this.notifyFailedLevels(failedLevels)
                       }
                       this.router.navigateByUrl(`/author/editor/${this.editorStore.parentContent}/collection`, { state: this.courseData })
                     })()
@@ -725,7 +735,28 @@ export class CreateCourseComponent implements OnInit {
       this.router.navigate(['/app/features'])
     }
   }
-  async setContentType(type: any, level: any, filetype?: string) {
+  /**
+   * A level that fails to create used to be skipped silently, leaving the author with an
+   * incomplete self assessment and no idea why. Say which levels are missing.
+   */
+  private notifyFailedLevels(failedLevels: number[]): void {
+    if (failedLevels.length === 0) {
+      return
+    }
+    const which = failedLevels.map(level => `Level ${level}`).join(', ')
+    this.snackBar.open(
+      `${which} could not be created, so this self assessment is incomplete. Create the self assessment again to include every level.`,
+      'OK',
+      { duration: NOTIFICATION_TIME * 3000 },
+    )
+  }
+
+  /**
+   * Adds one level child to the new self assessment. Resolves true once the child is in the
+   * course hierarchy and false when it could not be created or linked.
+   */
+  async setContentType(type: any, level: any, filetype?: string): Promise<boolean> {
+    let linked = false
     try {
       this.resourseSelected = type
 
@@ -748,7 +779,7 @@ export class CreateCourseComponent implements OnInit {
       console.log('level', level)
       const newData = {
         topicDescription: level.description ? level.description : '',
-        topicName: 'Level ' + level.level + ' : ' + (level.name ? level.name : 'Resource'),
+        topicName: levelChildName({ level: level.level, name: level.name ? level.name : 'Resource' }),
         isAssessment: true,
       }
       console.log('level name', newData)
@@ -787,21 +818,36 @@ export class CreateCourseComponent implements OnInit {
           }
         })
 
+        // Record which level this child is on the root, in the same hierarchy save that links
+        // the child -- so the map always lists exactly the levels that exist, even when a
+        // later level fails.
+        const competencyLevels = this.withNewLevelLink(newData.topicName, this.editorService.resourseID)
         const requestBodyV2: NSApiRequest.IContentUpdateV3 = {
           request: {
             data: {
-              nodesModified: this.editorStore.getNodeModifyData(),
+              nodesModified: this.withCompetencyLevelsOnRoot(this.editorStore.getNodeModifyData(), competencyLevels),
               hierarchy: hierarchyData,
             },
           },
         }
-        const dataAfterUpdate = await new Promise(resolve => {
-          this.editorService.updateContentV4(requestBodyV2).subscribe((data: any) => {
-            resolve(data)
+        // A failed save used to leave this promise pending forever: the loader spun and the
+        // author never reached the editor.
+        const saved = await new Promise<{ ok: true; data: unknown } | { ok: false }>(resolve => {
+          this.editorService.updateContentV4(requestBodyV2).subscribe({
+            next: (data: unknown) => resolve({ ok: true, data }),
+            error: (error: unknown) => {
+              console.error('Error linking the self assessment level:', error)
+              resolve({ ok: false })
+            },
           })
         })
+        if (!saved.ok) {
+          return false
+        }
+        linked = true
+        this.competencyLevels = competencyLevels
 
-        this.courseData = dataAfterUpdate
+        this.courseData = saved.data
         this.getChildrenCount()
         if (newCreatedLexid) {
           const newCreatedNode = (this.storeService.lexIdMap.get(newCreatedLexid) as number[])[0]
@@ -818,11 +864,33 @@ export class CreateCourseComponent implements OnInit {
         //   duration: NOTIFICATION_TIME * 1000,
         // })
       }
+      return linked
     } catch (error) {
       console.error('Error in setContentType:', error)
+      // The level exists once its hierarchy save succeeded, even if refreshing the tree after it threw.
+      return linked
     } finally {
       // this.loaderService.changeLoad.next(false)
     }
+  }
+
+  /** The map so far, plus the child just created -- unchanged when the child has no id or level name. */
+  private withNewLevelLink(childName: string, childId: unknown): CompetencyLevelLink[] {
+    const parsed = levelFromName(childName)
+    if (!parsed || typeof childId !== 'string' || childId === '') {
+      return this.competencyLevels
+    }
+    return withCompetencyLevel(this.competencyLevels, { ...parsed, identifier: childId })
+  }
+
+  /** Puts the map on the root entry of a hierarchy save, which merges it into the root's metadata. */
+  private withCompetencyLevelsOnRoot(nodesModified: any, competencyLevels: CompetencyLevelLink[]): any {
+    const rootId = this.editorStore.parentContent
+    const root = nodesModified?.[rootId]
+    if (!root || competencyLevels.length === 0) {
+      return nodesModified
+    }
+    return { ...nodesModified, [rootId]: { ...root, metadata: { ...(root.metadata || {}), competencyLevels } } }
   }
 
   getChildrenCount(): any {

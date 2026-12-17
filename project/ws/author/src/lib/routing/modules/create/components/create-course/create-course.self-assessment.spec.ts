@@ -243,6 +243,70 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
       expect(mocks.snackBar.openFromComponent).toHaveBeenCalled()
     })
 
+    describe('levels that fail to create', () => {
+      const threeLevels = () =>
+        competency({
+          levels: [
+            { levelNumber: 1, levelName: 'Basic' },
+            { levelNumber: 2, levelName: 'Advanced' },
+            { levelNumber: 3, levelName: 'Expert' },
+          ],
+        })
+
+      it('tells the author which levels are missing and still opens the course', async () => {
+        const { component, mocks } = build()
+        ready(component)
+        component.courseData.proficiency = threeLevels() as any
+        jest.spyOn(component, 'setContentType').mockResolvedValueOnce(true).mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+        jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
+
+        component.createSelfAssessmentCourse()
+        await settle()
+
+        expect(mocks.snackBar.open).toHaveBeenCalledWith(expect.stringContaining('Level 2 could not be created'), 'OK', expect.anything())
+        expect(mocks.router.navigateByUrl).toHaveBeenCalledWith('/author/editor/do_new/collection', expect.anything())
+      })
+
+      it('lists every missing level', async () => {
+        const { component, mocks } = build()
+        ready(component)
+        component.courseData.proficiency = threeLevels() as any
+        jest.spyOn(component, 'setContentType').mockResolvedValue(false)
+        jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
+
+        component.createSelfAssessmentCourse()
+        await settle()
+
+        expect(mocks.snackBar.open.mock.calls[0][0]).toContain('Level 1, Level 2, Level 3 could not be created')
+      })
+
+      it('says nothing when every level is created', async () => {
+        const { component, mocks } = build()
+        ready(component)
+        component.courseData.proficiency = threeLevels() as any
+        jest.spyOn(component, 'setContentType').mockResolvedValue(true)
+        jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
+
+        component.createSelfAssessmentCourse()
+        await settle()
+
+        expect(mocks.snackBar.open).not.toHaveBeenCalled()
+      })
+
+      it('starts each new self assessment with an empty level map', async () => {
+        const { component } = build()
+        ready(component)
+        ;(component as any).competencyLevels = [{ level: 1, name: 'Old', identifier: 'do_old' }]
+        jest.spyOn(component, 'setContentType').mockResolvedValue(true)
+        jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
+
+        component.createSelfAssessmentCourse()
+        await settle()
+
+        expect((component as any).competencyLevels).toEqual([])
+      })
+    })
+
     it('still opens the new course when the forum creation fails', async () => {
       // Sunbird Spark has no Kong route for the forum API, so this 404s. The forum is
       // ancillary -- the competency course itself is already created.
