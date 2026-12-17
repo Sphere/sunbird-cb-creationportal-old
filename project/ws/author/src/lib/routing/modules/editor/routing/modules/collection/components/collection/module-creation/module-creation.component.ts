@@ -134,6 +134,13 @@ import {
   IHtmlPackageCheckDialogData,
 } from '@ws/author/src/lib/modules/shared/components/zip-upload-dialogs/html-package-check-dialog.component'
 import { NO_CONFIG_DEFAULT, configDefault, emptiedFieldValue, isBooleanConfigField } from '@ws/author/src/lib/utils/config-default'
+import {
+  CompetencyLevelLink,
+  mergeCompetencyLevels,
+  levelFromName,
+  parseCompetencyLevels,
+  sameCompetencyLevels,
+} from '@ws/author/src/lib/utils/competency-levels'
 @Component({
   standalone: false,
   selector: 'ws-author-module-creation',
@@ -1055,6 +1062,28 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       }
     }
   }
+  /**
+   * The self assessment's level -> child map, from its children's names, when the root is the
+   * content being saved and the stored map is missing or out of date. Undefined otherwise.
+   */
+  selfAssessmentLevelsToSave(): CompetencyLevelLink[] | undefined {
+    if (!this.isSelfAssessment || !this.storeService.parentNode.includes(this.currentCourseId)) {
+      return undefined
+    }
+    const stored = parseCompetencyLevels(this.courseData?.competencyLevels)
+    const levels = mergeCompetencyLevels(this.courseData?.children, stored)
+    if (levels.length === 0 || sameCompetencyLevels(levels, stored)) {
+      return undefined
+    }
+    return levels
+  }
+
+  /** The level shown for a self assessment level child: from its name, else its position as before. */
+  selfAssessmentLevel(content: { identifier?: unknown; name?: unknown; index?: unknown } | null | undefined): unknown {
+    const stored = parseCompetencyLevels(this.courseData?.competencyLevels).find(link => link.identifier === content?.identifier)
+    return levelFromName(content?.name)?.level ?? stored?.level ?? content?.index
+  }
+
   triggerSaves() {
     const nodesModified: any = {}
     let isRootPresent = false
@@ -1088,8 +1117,10 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         tempUpdateContent.versionKey = this.versionID === undefined ? this.versionKey.versionKey : this.versionID.versionKey
       }
 
-      if (this.isSelfAssessment) {
-        const entity = tempUpdateContent.competencies_v1
+      // Only a competency picked from the list is an entity object to flatten. A save that does
+      // not touch the competency carries none, and reading entity.entityId threw and failed it.
+      const entity = tempUpdateContent.competencies_v1
+      if (this.isSelfAssessment && entity && entity.entityId !== undefined && entity.entityId !== null) {
         const lang = this.courseData.lang
         const name = lang === 'hi' ? entity['lang-hi-name'] || entity.name : entity.name
         const competencies_obj = [
@@ -1099,6 +1130,11 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           },
         ]
         tempUpdateContent.competencies_v1 = competencies_obj
+      }
+      // A self assessment created before competencyLevels existed gets its map on its next root save.
+      const competencyLevels = this.selfAssessmentLevelsToSave()
+      if (competencyLevels) {
+        tempUpdateContent.competencyLevels = competencyLevels
       }
 
       // this.uploadVideoUrl = tempUpdateContent.artifactUrl ? tempUpdateContent.artifactUrl : ''

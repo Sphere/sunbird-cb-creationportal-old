@@ -560,7 +560,9 @@
                 <span class="course-sub-title" *ngIf="content?.contentType === 'Collection'">Module Details</span>
                 <span class="course-sub-title" *ngIf="content?.contentType === 'Resource' && !isSelfAssessment">Resource Details</span>
                 <span class="course-sub-title" *ngIf="isSelfAssessment">Assessment Details : </span>
-                <span style="color: #1c5d95" *ngIf="isSelfAssessment" class="course-sub-title">Level {{ content.index }}</span>
+                <span style="color: #1c5d95" *ngIf="isSelfAssessment" class="course-sub-title"
+                  >Level {{ selfAssessmentLevel(content) }}</span
+                >
               </div>
               <div class="save-btn-block" *ngIf="!isSelfAssessment">
                 <button
