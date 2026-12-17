@@ -81,7 +81,7 @@ describe('EditorService (endpoints and payload shaping)', () => {
     // mapper_parsing_exception that kills the whole indexer job.
     const sentContent = () => (apiService.patch as jest.Mock).mock.calls[0][1].request.content
 
-    it.each(['reviewer', 'creatorContacts', 'creatorDetails', 'publisherDetails', 'competencies_v1', 'videoQuestions'])(
+    it.each(['reviewer', 'creatorContacts', 'creatorDetails', 'publisherDetails', 'competencies_v1', 'videoQuestions', 'competencyLevels'])(
       'stringifies %s when it arrives as an array',
       field => {
         svc.updateContentV3({ request: { content: { [field]: [{ id: 'x1' }] } } } as any, 'do_1').subscribe()
@@ -153,6 +153,27 @@ describe('EditorService (endpoints and payload shaping)', () => {
         expect(http.patch.mock.calls[0][1].request.content.videoQuestions).toBe('[]')
         svc.updateNewContentV3({ request: { content: { videoQuestions: '[]' } } }, 'do_v').subscribe()
         expect(http.patch.mock.calls[1][1].request.content.videoQuestions).toBe('[]')
+      })
+    })
+
+    describe('competencyLevels (a self assessment level -> child map)', () => {
+      // An array of objects on an unmapped field would fail compositesearch indexing the
+      // same way videoQuestions did, so it always travels as a JSON string.
+      const levels = [{ level: 1, name: 'Basic', identifier: 'do_1' }]
+
+      it('is sent as a JSON string on content/v3/update', () => {
+        svc.updateNewContentV3({ request: { content: { competencyLevels: levels } } }, 'do_sa').subscribe()
+        expect(http.patch.mock.calls[0][1].request.content.competencyLevels).toBe(JSON.stringify(levels))
+      })
+
+      it('is sent as a JSON string on the root of a hierarchy/update', () => {
+        svc
+          .updateContentV4({
+            request: { data: { nodesModified: { do_sa: { root: true, metadata: { competencyLevels: levels } } }, hierarchy: {} } },
+          } as any)
+          .subscribe()
+        const sent = (apiService.patch as jest.Mock).mock.calls[0][1].request.data.nodesModified.do_sa.metadata
+        expect(sent.competencyLevels).toBe(JSON.stringify(levels))
       })
     })
 

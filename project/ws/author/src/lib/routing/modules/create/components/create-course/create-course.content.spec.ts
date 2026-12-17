@@ -303,6 +303,15 @@ describe('CreateCourseComponent (content creation)', () => {
       expect(newData.topicDescription).toBe('About')
     })
 
+    it('names a level child on one line when the official level name has line breaks', async () => {
+      const { component, storeService } = wire()
+
+      await component.setContentType('upload', { level: 5, name: 'Administers TD/booster \r\n -Maintains a line-list' })
+
+      const newData = storeService.createChildOrSibling.mock.calls[0][4]
+      expect(newData.topicName).toBe('Level 5 : Administers TD/booster -Maintains a line-list')
+    })
+
     it('marks a web resource as a link', async () => {
       const { component, storeService } = wire()
 
@@ -356,10 +365,104 @@ describe('CreateCourseComponent (content creation)', () => {
       expect(editorService.updateContentV4).not.toHaveBeenCalled()
     })
 
-    it('swallows an error from the create call', async () => {
+    it('swallows an error from the create call and reports the level as not created', async () => {
       const { component } = wire({ storeService: { createChildOrSibling: jest.fn().mockRejectedValue(new Error('boom')) } })
 
-      await expect(component.setContentType('upload', { level: 1 })).resolves.toBeUndefined()
+      await expect(component.setContentType('upload', { level: 1 })).resolves.toBe(false)
+    })
+
+    describe('competencyLevels (which child is which level)', () => {
+      const rootEntry = { isNew: false, root: true, objectType: 'Content', contentType: 'Course' }
+      const withRoot = () => ({ getNodeModifyData: jest.fn(() => ({ course1: { ...rootEntry } })) })
+      const sentRoot = (editorService: any, call = 0) =>
+        editorService.updateContentV4.mock.calls[call][0].request.data.nodesModified.course1
+
+      const wireWithRoot = (over: any = {}) => {
+        const wired = wire(over)
+        wired.editorStore.getNodeModifyData = withRoot().getNodeModifyData
+        return wired
+      }
+
+      it('records the new child on the root in the same hierarchy save', async () => {
+        const { component, editorService } = wireWithRoot()
+
+        await expect(component.setContentType('assessment', { level: 1, name: 'Basic' }, '')).resolves.toBe(true)
+
+        expect(sentRoot(editorService)).toEqual({
+          ...rootEntry,
+          metadata: { competencyLevels: [{ level: 1, name: 'Basic', identifier: 'res1' }] },
+        })
+      })
+
+      it('carries the earlier levels forward as each level is added', async () => {
+        const { component, editorService } = wireWithRoot()
+
+        await component.setContentType('assessment', { level: 1, name: 'Basic' }, '')
+        editorService.resourseID = 'res2'
+        await component.setContentType('assessment', { level: 3, name: 'Advanced' }, '')
+
+        expect(sentRoot(editorService, 1).metadata.competencyLevels).toEqual([
+          { level: 1, name: 'Basic', identifier: 'res1' },
+          { level: 3, name: 'Advanced', identifier: 'res2' },
+        ])
+      })
+
+      it('records a level with no name under the generic name the child is given', async () => {
+        const { component, editorService } = wireWithRoot()
+
+        await component.setContentType('assessment', { level: 2 }, '')
+
+        expect(sentRoot(editorService).metadata.competencyLevels).toEqual([{ level: 2, name: 'Resource', identifier: 'res1' }])
+      })
+
+      it('keeps any other root metadata in the save', async () => {
+        const { component, editorService, editorStore } = wire()
+        editorStore.getNodeModifyData = jest.fn(() => ({ course1: { ...rootEntry, metadata: { name: 'Course' } } }))
+
+        await component.setContentType('assessment', { level: 1, name: 'Basic' }, '')
+
+        expect(sentRoot(editorService).metadata).toEqual({
+          name: 'Course',
+          competencyLevels: [{ level: 1, name: 'Basic', identifier: 'res1' }],
+        })
+      })
+
+      it('leaves the save untouched when it has no root entry', async () => {
+        const { component, editorService } = wire()
+
+        await component.setContentType('assessment', { level: 1, name: 'Basic' }, '')
+
+        expect(editorService.updateContentV4.mock.calls[0][0].request.data.nodesModified).toEqual({})
+      })
+
+      it('adds no link when the new child has no id', async () => {
+        const { component, editorService } = wireWithRoot({ editorService: { resourseID: undefined } })
+
+        await component.setContentType('assessment', { level: 1, name: 'Basic' }, '')
+
+        expect(sentRoot(editorService)).toEqual(rootEntry)
+      })
+
+      it('reports a failed hierarchy save instead of hanging, and does not keep its link', async () => {
+        const { component, editorService } = wireWithRoot({
+          editorService: { updateContentV4: jest.fn().mockReturnValue(throwError(() => new Error('save failed'))) },
+        })
+        jest.spyOn(console, 'error').mockImplementation(() => undefined)
+
+        await expect(component.setContentType('assessment', { level: 1, name: 'Basic' }, '')).resolves.toBe(false)
+
+        editorService.updateContentV4.mockReturnValue(of({ identifier: 'course1', children: [] }))
+        editorService.resourseID = 'res2'
+        await component.setContentType('assessment', { level: 2, name: 'Advanced' }, '')
+        expect(sentRoot(editorService, 1).metadata.competencyLevels).toEqual([{ level: 2, name: 'Advanced', identifier: 'res2' }])
+      })
+
+      it('counts the level as created when only the tree refresh after the save throws', async () => {
+        const { component } = wireWithRoot({ editorService: { newCreatedLexid: 'not-in-the-tree' } })
+        jest.spyOn(console, 'error').mockImplementation(() => undefined)
+
+        await expect(component.setContentType('assessment', { level: 1, name: 'Basic' }, '')).resolves.toBe(true)
+      })
     })
   })
 })

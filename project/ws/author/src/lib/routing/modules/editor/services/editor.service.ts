@@ -421,6 +421,8 @@ export class EditorService {
   // videoQuestions: compositesearch maps it as text (legacy stored a JSON string). Sent as an
   // array of objects, the indexer's PUT failed with mapper_parsing_exception and cancelled the
   // whole Flink job on every restart, so nothing after a video save was indexed.
+  // competencyLevels: a self assessment's level -> child map, an array of objects for the
+  // same reason (see utils/competency-levels.ts).
   private static readonly JSON_STRING_FIELDS = [
     'reviewer',
     'creatorContacts',
@@ -428,6 +430,7 @@ export class EditorService {
     'publisherDetails',
     'competencies_v1',
     'videoQuestions',
+    'competencyLevels',
   ]
 
   private withContactFieldsAsStrings(payload: any): any {
