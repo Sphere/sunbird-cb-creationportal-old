@@ -349,7 +349,12 @@ export class AuthTableOfContentsComponent implements OnInit, OnDestroy {
         this.expandedNodes.add(parentNode.id)
         this.loaderService.setLabel('Adding the item')
         this.loaderService.changeLoad.next(true)
-        const isDone = await this.store.addChildOrSibling(contents, parentNode, asSibling ? node.id : undefined, 'below')
+        let isDone = false
+        try {
+          isDone = await this.store.addChildOrSibling(contents, parentNode, asSibling ? node.id : undefined, 'below')
+        } catch {
+          isDone = false
+        }
         this.loaderService.changeLoad.next(false)
         this.snackBar.openFromComponent(NotificationComponent, {
           data: {

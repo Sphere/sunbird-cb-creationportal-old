@@ -1688,10 +1688,16 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
           this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)
           this.uploadService
-            .upload(formdata, {
-              contentId: this.contentMeta.identifier,
-              contentType: CONTENT_BASE_STATIC,
-            })
+            .upload(
+              formdata,
+              {
+                contentId: this.contentMeta.identifier,
+                contentType: CONTENT_BASE_STATIC,
+              },
+              undefined,
+              false,
+              (percent, sent) => this.loader.uploadProgress(percent, sent),
+            )
             .subscribe(
               data => {
                 if (data.result) {
@@ -1706,6 +1712,12 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
                     data: {
                       type: Notify.UPLOAD_SUCCESS,
                     },
+                    duration: NOTIFICATION_TIME * 1000,
+                  })
+                } else {
+                  this.loader.changeLoad.next(false)
+                  this.snackBar.openFromComponent(NotificationComponent, {
+                    data: { type: Notify.UPLOAD_FAIL },
                     duration: NOTIFICATION_TIME * 1000,
                   })
                 }

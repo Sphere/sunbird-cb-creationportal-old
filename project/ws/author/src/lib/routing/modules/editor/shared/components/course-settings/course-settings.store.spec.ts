@@ -383,7 +383,27 @@ describe('CourseSettingsComponent (storeData + uploads)', () => {
 
       component.uploadAppIcon(image())
 
-      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 2000 })
+      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 4000 })
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+
+    it('still says what went wrong when the error result has no message', () => {
+      dialog.open.mockReturnValue({ afterClosed: () => of(image('cropped.png')) })
+      uploadService.upload.mockReturnValue(of({ name: 'Error' }))
+
+      component.uploadAppIcon(image())
+
+      expect(snackBar.open).toHaveBeenCalledWith('The file could not be uploaded. Try again.', undefined, { duration: 4000 })
+    })
+
+    it('reports a failed upload, and ends the loader, when the image record cannot be created', () => {
+      dialog.open.mockReturnValue({ afterClosed: () => of(image('cropped.png')) })
+      http.post.mockReturnValue(throwError(() => new Error('create')))
+
+      component.uploadAppIcon(image())
+
+      expect(uploadService.upload).not.toHaveBeenCalled()
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'UPLOAD_FAIL' } }))
       expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
     })
 

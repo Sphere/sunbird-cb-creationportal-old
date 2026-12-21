@@ -165,4 +165,27 @@ describe('uniform form fields', () => {
       expect(forms).toMatch(/\.ws-check[\s\S]*accent-color: \$ws-form-focus/)
     })
   })
+
+  describe('snackbars', () => {
+    const NOTIFICATION = 'project/ws/author/src/lib/modules/shared/components/notification/notification.component'
+
+    it('styles every snackbar with the Material 21 tokens, not the old patched MDC ones', () => {
+      const styles = read('src/styles/styles.scss')
+      expect(styles).not.toContain('--mdc-snackbar')
+      expect(styles).toContain('--mat-snack-bar-container-color')
+    })
+
+    it('shows one message, icon and close button, not a line per type', () => {
+      const html = read(`${NOTIFICATION}.html`)
+      expect(html).not.toContain('*ngIf')
+      expect(html).toContain('{{ message }}')
+      expect(html).toMatch(/<button[^>]*aria-label="Dismiss"/)
+      expect(html).toMatch(/data-tone/)
+    })
+
+    it('names the upload share on the loader card for screen readers', () => {
+      const card = read('project/ws/author/src/lib/modules/shared/components/loader-card/loader-card.component.html')
+      expect(card).toContain('[attr.aria-valuenow]="state.percent"')
+    })
+  })
 })

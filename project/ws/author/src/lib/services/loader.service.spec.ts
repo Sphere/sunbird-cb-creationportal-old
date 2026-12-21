@@ -1,4 +1,13 @@
-import { BOOT_LABEL_KEY, DEFAULT_LOADER_LABEL, LOADER_TIMING, LoaderService } from './loader.service'
+import {
+  BOOT_LABEL_KEY,
+  DEFAULT_LOADER_LABEL,
+  LOADER_TIMING,
+  LoaderService,
+  PROCESSING_DETAIL,
+  PROCESSING_LABEL,
+  UPLOADING_LABEL,
+  formatBytes,
+} from './loader.service'
 
 describe('LoaderService', () => {
   let service: LoaderService
@@ -447,6 +456,122 @@ describe('LoaderService', () => {
       service.changeLoad.next(true)
       service.changeLoad.next(false)
       expect(service.view.value).toBeNull()
+    })
+  })
+
+  describe('showing how much of a file is sent (uploadProgress)', () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it('shows the share sent at once, under the uploading label', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(42.7)
+      expect(service.view.value).toEqual(expect.objectContaining({ visible: true, percent: 42, slow: false }))
+      expect(service.label.value).toBe(UPLOADING_LABEL)
+    })
+
+    it('keeps the share between 0 and 99 while bytes are moving', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(-5)
+      expect(service.view.value!.percent).toBe(0)
+      service.uploadProgress(Number.NaN)
+      expect(service.view.value!.percent).toBe(0)
+      service.uploadProgress(99.9)
+      expect(service.view.value!.percent).toBe(99)
+    })
+
+    it('says the file is being processed once it is all sent, and drops the bar', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(60)
+      service.uploadProgress(100)
+      expect(service.view.value!.percent).toBeUndefined()
+      expect(service.label.value).toBe(PROCESSING_LABEL)
+      service.uploadProgress(250)
+      expect(service.view.value!.percent).toBeUndefined()
+    })
+
+    it('does not call an upload slow while bytes are moving', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(10)
+      jest.advanceTimersByTime(LOADER_TIMING.slowAfter + 1)
+      expect(service.view.value!.slow).toBe(false)
+    })
+
+    it('starts the slow count again once the file is all sent', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(10)
+      jest.advanceTimersByTime(LOADER_TIMING.slowAfter - 1)
+      service.uploadProgress(100)
+      jest.advanceTimersByTime(LOADER_TIMING.slowAfter - 1)
+      expect(service.view.value!.slow).toBe(false)
+      jest.advanceTimersByTime(2)
+      expect(service.view.value!.slow).toBe(true)
+    })
+
+    it('names the file and how much of it is sent', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(25, { loaded: 512 * 1024, total: 2 * 1024 * 1024, name: 'notes.pdf' })
+      expect(service.view.value).toEqual(expect.objectContaining({ file: 'notes.pdf', detail: '512 KB of 2 MB' }))
+    })
+
+    it('leaves out the size when the browser does not know it', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(25, { loaded: 100, name: 'notes.pdf' })
+      expect(service.view.value!.detail).toBeUndefined()
+      expect(service.view.value!.file).toBe('notes.pdf')
+    })
+
+    it('says what the server is doing once the file is all sent', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(100, { loaded: 10, total: 10, name: 'clip.mp4' })
+      expect(service.view.value).toEqual(expect.objectContaining({ file: 'clip.mp4', detail: PROCESSING_DETAIL }))
+    })
+
+    it("keeps the caller's own uploading words", () => {
+      service.setLabel('Uploading the image')
+      service.changeLoad.next(true)
+      service.uploadProgress(30)
+      expect(service.label.value).toBe('Uploading the image')
+    })
+
+    it('replaces words that do not say a file is going', () => {
+      service.setLabel('Preparing the upload')
+      service.changeLoad.next(true)
+      service.uploadProgress(30)
+      expect(service.label.value).toBe(UPLOADING_LABEL)
+    })
+
+    it('does nothing when the loader is off', () => {
+      service.uploadProgress(50)
+      expect(service.view.value?.percent).toBeUndefined()
+    })
+
+    it('clears the share when the next call starts', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(50)
+      service.changeLoad.next(false)
+      jest.advanceTimersByTime(LOADER_TIMING.leave + LOADER_TIMING.minVisible + 1000)
+      service.changeLoad.next(true)
+      expect(service.view.value!.percent).toBeUndefined()
+    })
+  })
+
+  describe('formatBytes', () => {
+    it.each([
+      [0, '1 KB'],
+      [500, '1 KB'],
+      [200 * 1024, '200 KB'],
+      [1024 * 1024, '1 MB'],
+      [12.44 * 1024 * 1024, '12.4 MB'],
+      [150 * 1024 * 1024, '150 MB'],
+      [1.25 * 1024 * 1024 * 1024, '1.3 GB'],
+    ])('%s bytes reads %s', (bytes, text) => {
+      expect(formatBytes(bytes)).toBe(text)
+    })
+
+    it('says nothing for a value that is not a size', () => {
+      expect(formatBytes(-1)).toBe('')
+      expect(formatBytes(Number.NaN)).toBe('')
     })
   })
 })

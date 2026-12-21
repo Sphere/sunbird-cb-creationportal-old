@@ -88,10 +88,27 @@ describe('loading states', () => {
   describe('the "Please wait" card', () => {
     const html = read('project/ws/author/src/lib/modules/shared/components/loader-card/loader-card.component.html')
 
-    it('turns the shared ring and slides a bar instead of a static icon and shimmer', () => {
+    const scss = read('project/ws/author/src/lib/modules/shared/components/loader-card/loader-card.component.scss')
+
+    it('turns the shared ring as its one moving element: no sliding bar or shimmer beside it', () => {
       expect(html).toContain('<ws-spinner size="24" />')
-      expect(html).toContain('loader-card__runner')
+      expect(html).not.toContain('loader-card__runner')
       expect(html).not.toContain('loader-card__shimmer')
+      expect(scss).not.toContain('loader-run')
+    })
+
+    it('shows a file upload as a still icon and a bar filling to the share sent', () => {
+      expect(html).toContain('[class.loader-card--upload]="state.percent !== undefined"')
+      expect(html).toContain('[attr.aria-valuenow]="state.percent"')
+      expect(html).toContain('loader-card__file')
+    })
+
+    it('dims the page with a see-through slate scrim, never a near-opaque white one', () => {
+      const backgrounds = scss.match(/^\s*background: rgba\([^)]*\)/gm) || []
+      expect(backgrounds.length).toBeGreaterThan(0)
+      for (const background of backgrounds) {
+        expect(background).toContain('rgba(15, 23, 42,')
+      }
     })
 
     it('uses the same ring on the running step of the step card', () => {
@@ -104,6 +121,8 @@ describe('loading states', () => {
     expect(index).toContain('class="boot-loader"')
     expect(index).toContain('boot-loader__ring')
     expect(index).not.toContain('loader-ripple')
+    // One moving element, like the in-app card: no sliding bar beside the ring.
+    expect(index).not.toContain('boot-loader__track')
   })
 
   describe('the startup card carries on a reload started by the in-app card (LoaderService.reloadTo)', () => {

@@ -43,7 +43,52 @@ export interface LoaderView {
   progress: LoaderProgress | null
   /** The call has run long; the card says it is still working. */
   slow: boolean
+  /**
+   * The share of a file sent so far (0-100) while it uploads (uploadProgress): the compact card
+   * then shows it on a filling bar. Absent for every other call.
+   */
+  percent?: number
+  /** The file being sent, e.g. "lesson-1.mp4" (uploadProgress). */
+  file?: string
+  /** How much is sent, e.g. "12.4 MB of 48 MB"; once all is sent, what the server is doing. */
+  detail?: string
 }
+
+/** What UploadService.upload reports with each progress event. */
+export interface UploadSent {
+  /** Bytes sent so far. */
+  loaded: number
+  /** The request's size in bytes, when the browser knows it. */
+  total?: number
+  /** The file's name as the author picked it. */
+  name?: string
+}
+
+/** "840 KB", "12.4 MB", "1.2 GB": short, for the upload card. */
+export function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes < 0) {
+    return ''
+  }
+  if (bytes < 1024 * 1024) {
+    return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  }
+  const units = ['MB', 'GB']
+  let value = bytes / (1024 * 1024)
+  let unit = 0
+  while (value >= 1024 && unit < units.length - 1) {
+    value /= 1024
+    unit += 1
+  }
+  return `${value >= 100 ? Math.round(value) : Number(value.toFixed(1))} ${units[unit]}`
+}
+
+/** What the compact card says while a file is sent, and once it is all sent and the server stores it. */
+export const UPLOADING_LABEL = 'Uploading the file'
+export const PROCESSING_LABEL = 'Processing the file'
+/** What the compact card says before the file starts to go, while the resource is saved first. */
+export const PREPARING_UPLOAD_LABEL = 'Preparing the upload'
+/** The line under "Processing the file". */
+export const PROCESSING_DETAIL = 'Almost done. The server is storing the file.'
 
 /** The compact card's text when the caller gave none. */
 export const DEFAULT_LOADER_LABEL = 'Please wait...'
@@ -225,6 +270,33 @@ export class LoaderService {
     return release
   }
 
+  /**
+   * Show how much of a file has been sent (0-100) on the compact card. At 100 the file is all
+   * sent but the server is still storing it (and unpacking a zip), so the card says so and goes
+   * back to its moving bar until the call ends. Call it from UploadService.upload's onProgress.
+   */
+  uploadProgress(percent: number, sent?: UploadSent): void {
+    const value = Math.max(0, Math.min(100, Math.floor(Number.isFinite(percent) ? percent : 0)))
+    const file = sent?.name || undefined
+    if (value >= 100) {
+      if (this.view.value?.percent !== undefined) {
+        // Counted afresh from here: the bytes were moving until now.
+        this.startSlowTimer()
+      }
+      this.setLabel(PROCESSING_LABEL)
+      this.patchView({ percent: undefined, file, detail: PROCESSING_DETAIL })
+      return
+    }
+    const total = sent?.total
+    const detail = sent && total ? `${formatBytes(sent.loaded)} of ${formatBytes(total)}` : undefined
+    if (!this.label.value?.startsWith('Uploading')) {
+      // Keep a caller's own words ("Uploading the image"); otherwise say a file is going.
+      this.setLabel(UPLOADING_LABEL)
+    }
+    // A real upload is worth showing at once, and it is not "slow" while bytes are moving.
+    this.patchView({ percent: value, slow: false, file, detail }, true)
+  }
+
   /** Drop the steps; the compact card (if the loader is still on) shows again. Turning the loader off is left to the caller, as before. */
   endProgress(): void {
     if (this.progress.value) {
@@ -238,13 +310,13 @@ export class LoaderService {
       return
     }
     this.clearTimer('hide')
-    this.slowTimer = setTimeout(() => this.patchView({ slow: true }), LOADER_TIMING.slowAfter)
+    this.startSlowTimer()
     const progress = this.progress.value
     const label = this.label.value || DEFAULT_LOADER_LABEL
     if (current) {
       // A call that starts while the last card is still closing takes it over, so the overlay
       // does not close and open again between two calls made one after the other.
-      this.view.next({ ...current, phase: 'working', label, progress, slow: false })
+      this.view.next({ ...current, phase: 'working', label, progress, slow: false, percent: undefined, file: undefined, detail: undefined })
       return
     }
     this.view.next({ visible: progress !== null, phase: 'working', label, progress, slow: false })
@@ -332,6 +404,16 @@ export class LoaderService {
       next.visible = true
     }
     this.view.next(next)
+  }
+
+  /** After LOADER_TIMING.slowAfter the card adds "Still working" -- unless a file is visibly uploading. */
+  private startSlowTimer(): void {
+    this.clearTimer('slow')
+    this.slowTimer = setTimeout(() => {
+      if (this.view.value?.percent === undefined) {
+        this.patchView({ slow: true })
+      }
+    }, LOADER_TIMING.slowAfter)
   }
 
   private clearTimer(which: 'show' | 'slow' | 'hide'): void {

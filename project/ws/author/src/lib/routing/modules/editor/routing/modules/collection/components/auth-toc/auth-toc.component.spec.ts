@@ -565,6 +565,16 @@ describe('AuthTocComponent', () => {
       expect(store.addChildOrSibling).not.toHaveBeenCalled()
     })
 
+    it('reports a failure, and ends the loader, when attaching throws', async () => {
+      store.addChildOrSibling.mockRejectedValue(new Error('boom'))
+      await component.addChildOrSibling(node())
+      afterClosed.next(['do_9'])
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve()
+      }
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'FAIL' } }))
+    })
+
     it('reports a failed attach', async () => {
       store.addChildOrSibling.mockResolvedValue(false)
       await component.addChildOrSibling(node())

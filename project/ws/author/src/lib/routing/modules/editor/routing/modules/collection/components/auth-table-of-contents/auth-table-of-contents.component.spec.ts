@@ -583,6 +583,18 @@ describe('AuthTableOfContentsComponent', () => {
       expect(store.addChildOrSibling).toHaveBeenCalledWith(['do_new'], nodeById(2), 4, 'below')
     })
 
+    it('reports a failure, and ends the loader, when the store throws', async () => {
+      store.addChildOrSibling.mockRejectedValue(new Error('boom'))
+      withTree()
+      component.addChildOrSibling(nodeById(2))
+      afterClosed$.next(['do_new'])
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve()
+      }
+      expect(loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(lastNotify()).toBe(Notify.FAIL)
+    })
+
     it('reports a failure from the store', async () => {
       store.addChildOrSibling.mockResolvedValue(false)
       withTree()

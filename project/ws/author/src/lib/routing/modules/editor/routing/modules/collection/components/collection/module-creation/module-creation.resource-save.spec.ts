@@ -312,6 +312,27 @@ describe('ModuleCreationComponent (resource save path)', () => {
       expect(component.showSettingsPage).toBe(true)
     })
 
+    it('says the save failed, and ends the loader, when the hierarchy update fails', async () => {
+      editorService.updateContentV4.mockReturnValue(throwError(() => new Error('boom')))
+      await component.update()
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: Notify.SAVE_FAIL },
+        duration: expect.any(Number),
+      })
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(contentService.resetOriginalMetaWithHierarchy).not.toHaveBeenCalled()
+    })
+
+    it('says the save failed when the course cannot be re-read afterwards', async () => {
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      await component.update()
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: Notify.SAVE_FAIL },
+        duration: expect.any(Number),
+      })
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+
     it('keeps the settings page locked for a single-child course', async () => {
       editorService.readcontentV3.mockReturnValue(
         of({ identifier: 'do_course', versionKey: 'vkRead', children: [{ identifier: 'do_a', children: [] }] }),
@@ -818,7 +839,7 @@ describe('ModuleCreationComponent (resource save path)', () => {
       uploadService.upload.mockReturnValue(of({ name: 'Error', message: 'too big' }))
       component.uploadResourceAppIcon(imageFile())
       afterClosed.next(cropped())
-      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 2000 })
+      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 4000 })
     })
 
     it('notifies a failure when the upload call rejects', () => {

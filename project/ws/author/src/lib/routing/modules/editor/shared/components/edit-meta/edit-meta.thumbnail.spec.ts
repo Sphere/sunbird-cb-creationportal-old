@@ -215,7 +215,7 @@ describe('EditMetaComponent (thumbnail upload)', () => {
       uploadService.upload.mockReturnValue(of({ name: 'Error', message: 'too big' }))
       openCrop()
       afterClosed.next(cropped())
-      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 2000 })
+      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 4000 })
     })
 
     it('notifies a failure when the upload rejects', () => {

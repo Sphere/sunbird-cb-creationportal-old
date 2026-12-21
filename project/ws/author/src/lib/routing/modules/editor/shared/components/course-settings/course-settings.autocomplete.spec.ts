@@ -900,11 +900,13 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
       expect(uploadService.upload).not.toHaveBeenCalled()
     })
 
-    it('ignores an upload that returns no result', () => {
+    it('reports a failed upload when it returns no result', () => {
       uploadService.upload.mockReturnValue(of({}))
       component.uploadSourceIcon(imageFile())
       afterClosed.next(cropped())
       expect(component.contentForm.controls.creatorLogo.value).toBeFalsy()
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'UPLOAD_FAIL' } }))
     })
 
     it('reports a failed upload', () => {

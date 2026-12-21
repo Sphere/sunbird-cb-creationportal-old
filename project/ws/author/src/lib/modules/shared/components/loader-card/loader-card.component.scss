@@ -6,9 +6,10 @@
   align-items: center;
   justify-content: center;
   z-index: 2000;
-  background: rgba(248, 250, 252, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  // A light slate scrim: the page stays readable behind the card, the card stands out on it.
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   animation: overlay-fade-in 0.2s ease;
 }
 
@@ -48,21 +49,23 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
   visibility: hidden;
 }
 
-// ── Compact card: the busy ring, what the call is doing, and a moving bar ─
+// ── Compact card: what the call is doing, with one moving element ──────
+// Waiting: the busy ring in the icon tile. Sending a file: a still upload icon and a bar
+// filling to the share sent, the percentage, the file name and the bytes sent.
 .loader-card {
-  width: min(360px, calc(100vw - 32px));
+  width: min(400px, calc(100vw - 32px));
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 16px;
-  padding: 20px 24px;
+  padding: 20px;
   box-sizing: border-box;
   font-family: Roboto, sans-serif;
   box-shadow:
-    0 8px 32px rgba(15, 23, 42, 0.1),
-    0 2px 8px rgba(15, 23, 42, 0.06);
+    0 24px 48px rgba(15, 23, 42, 0.18),
+    0 2px 8px rgba(15, 23, 42, 0.08);
   animation: card-pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
 
@@ -78,9 +81,9 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
 }
 
 .loader-card__icon {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
@@ -92,49 +95,82 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
 .loader-card__body {
   min-width: 0;
   flex: 1;
+  min-height: 44px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 8px;
 }
 
+// The label, and while a file is sent its percentage at the far end of the same line.
 .loader-text {
   margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
   font-family: Roboto, sans-serif;
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 15px;
+  line-height: 22px;
   font-weight: 500;
   color: #1a2d45;
+}
+
+.loader-card__label {
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-// An indeterminate bar: a theme-blue segment sliding across a light track.
+.loader-card__percent {
+  flex: 0 0 auto;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #1c5d95;
+}
+
 .loader-card__track {
   position: relative;
   display: block;
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
   background: #e2eaf3;
   overflow: hidden;
 }
 
-.loader-card__runner {
+.loader-card__fill {
   position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 40%;
-  border-radius: 2px;
+  inset: 0;
+  border-radius: 3px;
   background: #1c5d95;
-  animation: loader-run 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  transform-origin: left center;
+  transition: transform 0.25s ease-out;
 }
 
-@keyframes loader-run {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(250%);
-  }
+// "lesson-1.mp4 · 12.4 MB of 48 MB": a long name is cut short, the size always shows.
+.loader-card__detail {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #64748b;
+}
+
+.loader-card__file {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loader-card__dot,
+.loader-card__sent {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
 }
 
 // Shown when a call runs long, so nobody refreshes in the middle of a save.
@@ -160,8 +196,10 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
 // on the running step; the bar only moves when a step finishes.
 // Selectors are prefixed with .progress-card so no page style can restyle the rows.
 .overlay--progress {
-  // Opaque enough that the half-updated page underneath does not read through.
-  background: rgba(248, 250, 252, 0.88);
+  // A deeper scrim: the page underneath is half-updated while the steps run.
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
 }
 
 .progress-card {
@@ -171,14 +209,14 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
   flex-direction: column;
   gap: 16px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 16px;
   padding: 24px;
   box-sizing: border-box;
   font-family: Roboto, sans-serif;
   box-shadow:
-    0 12px 40px rgba(15, 23, 42, 0.12),
-    0 2px 8px rgba(15, 23, 42, 0.06);
+    0 24px 48px rgba(15, 23, 42, 0.18),
+    0 2px 8px rgba(15, 23, 42, 0.08);
   animation: card-pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
 
@@ -190,9 +228,9 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
 }
 
 .progress-card__icon {
-  flex: 0 0 40px;
-  width: 40px;
-  height: 40px;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   display: inline-flex;
   align-items: center;
@@ -241,8 +279,8 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
 }
 
 .progress-card__bar {
-  height: 4px;
-  border-radius: 2px;
+  height: 6px;
+  border-radius: 3px;
   background: #e2e8f0;
   overflow: hidden;
 }
@@ -252,7 +290,7 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
   height: 100%;
   width: 100%;
   background: #1c5d95;
-  border-radius: 2px;
+  border-radius: 3px;
   transform-origin: left center;
   transition: transform 0.4s ease;
 }
@@ -378,13 +416,8 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
     animation: none;
   }
 
-  // The bar still has to say "working": a slow drift instead of a fast slide.
-  .loader-card__runner {
-    animation-duration: 3s;
-    animation-timing-function: linear;
-  }
-
   .loader-overlay,
+  .loader-card__fill,
   .progress-card__fill,
   .progress-card .progress-step,
   .progress-card .progress-step__icon,

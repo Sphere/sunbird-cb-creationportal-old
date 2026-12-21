@@ -39,7 +39,7 @@
   <body class="mat-app-background mat-body mat-typography custom-scroll">
     <ws-root role="main">
       <!-- Shown until the app starts (Angular replaces everything inside ws-root). The same card as
-         the in-app "Please wait" card: the theme-blue ring, what is happening, a moving bar.
+         the in-app "Please wait" card: the theme-blue ring and what is happening.
          After a full reload started by LoaderService.reloadTo it repeats that card's words. -->
       <style>
         body {
@@ -51,28 +51,28 @@
           top: 50%;
           left: 50%;
           transform: translate(-50%, -50%);
-          width: min(360px, calc(100vw - 32px));
+          width: min(400px, calc(100vw - 32px));
           box-sizing: border-box;
           display: flex;
           align-items: center;
           gap: 16px;
-          padding: 20px 24px;
+          padding: 20px;
           background: #ffffff;
-          border: 1px solid #e2e8f0;
+          border: 1px solid rgba(15, 23, 42, 0.06);
           border-radius: 16px;
           box-shadow:
-            0 8px 32px rgba(15, 23, 42, 0.1),
-            0 2px 8px rgba(15, 23, 42, 0.06);
+            0 24px 48px rgba(15, 23, 42, 0.18),
+            0 2px 8px rgba(15, 23, 42, 0.08);
           font:
-            500 14px/20px Roboto,
+            500 15px/22px Roboto,
             sans-serif;
           color: #1a2d45;
         }
 
         .boot-loader__icon {
-          flex: 0 0 40px;
-          width: 40px;
-          height: 40px;
+          flex: 0 0 44px;
+          width: 44px;
+          height: 44px;
           border-radius: 12px;
           display: inline-flex;
           align-items: center;
@@ -98,39 +98,9 @@
           gap: 10px;
         }
 
-        .boot-loader__track {
-          position: relative;
-          display: block;
-          height: 4px;
-          border-radius: 2px;
-          background: #e2eaf3;
-          overflow: hidden;
-        }
-
-        .boot-loader__track::after {
-          content: '';
-          position: absolute;
-          top: 0;
-          bottom: 0;
-          left: 0;
-          width: 40%;
-          border-radius: 2px;
-          background: #1c5d95;
-          animation: boot-loader-run 1.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-        }
-
         @keyframes boot-loader-turn {
           to {
             transform: rotate(360deg);
-          }
-        }
-
-        @keyframes boot-loader-run {
-          from {
-            transform: translateX(-100%);
-          }
-          to {
-            transform: translateX(250%);
           }
         }
 
@@ -138,18 +108,12 @@
           .boot-loader__ring {
             animation-duration: 2.4s;
           }
-
-          .boot-loader__track::after {
-            animation-duration: 3s;
-            animation-timing-function: linear;
-          }
         }
       </style>
       <div class="boot-loader" role="status" aria-live="polite">
         <span class="boot-loader__icon" aria-hidden="true"><span class="boot-loader__ring"></span></span>
         <span class="boot-loader__body">
           <span class="boot-loader__text" id="boot-loader-text">Loading</span>
-          <span class="boot-loader__track" aria-hidden="true"></span>
         </span>
       </div>
       <script>

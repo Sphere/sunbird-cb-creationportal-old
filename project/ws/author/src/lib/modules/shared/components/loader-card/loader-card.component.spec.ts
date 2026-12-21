@@ -51,19 +51,20 @@ describe('LoaderCardComponent', () => {
       expect(view.el.querySelector('.loader-card')).toBeNull()
     })
 
-    it('then draws the card: a turning ring, its label and a moving bar', () => {
+    it('then draws the card: a turning ring and its label, the one moving element', () => {
       const el = load(render())
       const overlay = el.querySelector('.overlay') as HTMLElement
       expect(overlay.classList).not.toContain('overlay--waiting')
       expect(overlay.querySelector('.loader-card__icon ws-spinner')).toBeTruthy()
       expect(overlay.querySelector('.loader-text')!.textContent).toContain('Please wait')
-      expect(overlay.querySelector('.loader-card__track .loader-card__runner')).toBeTruthy()
+      expect(overlay.querySelector('.loader-card__track')).toBeNull()
+      expect(overlay.querySelector('.loader-card__runner')).toBeNull()
       expect(el.querySelector('.progress-card')).toBeNull()
     })
 
     it('says what the call is doing', () => {
       const el = load(render(), 'Saving the course')
-      expect(el.querySelector('.loader-text')!.textContent).toBe('Saving the course')
+      expect(el.querySelector('.loader-text')!.textContent!.trim()).toBe('Saving the course')
     })
 
     it('announces itself to assistive technology', () => {
@@ -90,11 +91,54 @@ describe('LoaderCardComponent', () => {
       view.fixture.detectChanges()
       expect(view.el.querySelector('.overlay')!.classList).toContain('overlay--leaving')
       expect(view.el.querySelector('.loader-card__icon ws-spinner')).toBeTruthy()
-      expect(view.el.querySelector('.loader-card__runner')).toBeTruthy()
       expect(view.el.querySelector('.loader-card__icon path')).toBeNull()
       jest.advanceTimersByTime(LOADER_TIMING.leave)
       view.fixture.detectChanges()
       expect(view.el.querySelector('.overlay')).toBeNull()
+    })
+
+    describe('while a file is sent', () => {
+      const sending = (percent: number, sent?: { loaded: number; total?: number; name?: string }) => {
+        const view = render()
+        load(view)
+        loader.uploadProgress(percent, sent)
+        view.fixture.detectChanges()
+        return view
+      }
+
+      it('shows a still upload icon, the percentage and a bar filled to it, instead of the ring', () => {
+        const { el } = sending(42, { loaded: 42 * 1024 * 1024, total: 100 * 1024 * 1024, name: 'lesson-1.mp4' })
+        expect(el.querySelector('.loader-card--upload')).toBeTruthy()
+        expect(el.querySelector('.loader-card__icon ws-spinner')).toBeNull()
+        expect(el.querySelector('.loader-card__icon svg')).toBeTruthy()
+        expect(el.querySelector('.loader-card__percent')!.textContent).toBe('42%')
+        const bar = el.querySelector('.loader-card__track') as HTMLElement
+        expect(bar.getAttribute('role')).toBe('progressbar')
+        expect(bar.getAttribute('aria-valuenow')).toBe('42')
+        expect((el.querySelector('.loader-card__fill') as HTMLElement).style.transform).toBe('scaleX(0.42)')
+      })
+
+      it('names the file and how much of it is sent', () => {
+        const { el } = sending(42, { loaded: 42 * 1024 * 1024, total: 100 * 1024 * 1024, name: 'lesson-1.mp4' })
+        expect(el.querySelector('.loader-card__file')!.textContent).toBe('lesson-1.mp4')
+        expect(el.querySelector('.loader-card__file')!.getAttribute('title')).toBe('lesson-1.mp4')
+        expect(el.querySelector('.loader-card__sent')!.textContent).toBe('42 MB of 100 MB')
+      })
+
+      it('shows only the percentage when the size is unknown', () => {
+        const { el } = sending(10)
+        expect(el.querySelector('.loader-card__detail')).toBeNull()
+      })
+
+      it('goes back to the ring and says the file is processed once it is all sent', () => {
+        const { el, fixture } = sending(60, { loaded: 6, total: 10, name: 'notes.pdf' })
+        loader.uploadProgress(100, { loaded: 10, total: 10, name: 'notes.pdf' })
+        fixture.detectChanges()
+        expect(el.querySelector('.loader-card__icon ws-spinner')).toBeTruthy()
+        expect(el.querySelector('.loader-card__track')).toBeNull()
+        expect(el.querySelector('.loader-text')!.textContent).toContain('Processing the file')
+        expect(el.querySelector('.loader-card__sent')!.textContent).toContain('Almost done')
+      })
     })
   })
 

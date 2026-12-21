@@ -16,6 +16,7 @@ describe('UploadAudioComponent', () => {
     loaderService = {
       changeLoad: { next: jest.fn() },
       setLabel: jest.fn(),
+      uploadProgress: jest.fn(),
       startProgress: jest.fn(),
       addSteps: jest.fn(),
       setStep: jest.fn(),
@@ -62,12 +63,28 @@ describe('UploadAudioComponent', () => {
   })
 
   describe('upload', () => {
+    it('shows how much of the file is sent on the loading card', () => {
+      const c = build()
+      c.ngOnInit()
+      c.file = new File(['data'], 'audio.mp3')
+      c.upload()
+      const onProgress = uploadService.upload.mock.calls[0][4]
+      onProgress(40, { loaded: 4, total: 10, name: 'f.pdf' })
+      expect(loaderService.uploadProgress).toHaveBeenCalledWith(40, { loaded: 4, total: 10, name: 'f.pdf' })
+    })
+
     it('uploads, notifies success, closes the dialog with the audio object', () => {
       const c = build()
       c.ngOnInit()
       c.file = new File(['data'], 'audio.mp3')
       c.upload()
-      expect(uploadService.upload).toHaveBeenCalledWith(expect.any(FormData), expect.objectContaining({ contentId: 'do_1' }))
+      expect(uploadService.upload).toHaveBeenCalledWith(
+        expect.any(FormData),
+        expect.objectContaining({ contentId: 'do_1' }),
+        undefined,
+        false,
+        expect.any(Function),
+      )
       expect(c.isUploading).toBe(false)
       expect(loaderService.changeLoad.next).toHaveBeenCalledWith(false)
       expect(c.uploadedAudio.title).toBe('audio.mp3')

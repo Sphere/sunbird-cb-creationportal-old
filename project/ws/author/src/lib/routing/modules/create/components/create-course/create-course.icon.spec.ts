@@ -184,7 +184,7 @@ describe('CreateCourseComponent (app icon and helpers)', () => {
       ready(component)
       component.uploadAppIcon(imageFile())
       afterClosed.next(cropped())
-      expect(mocks.snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 2000 })
+      expect(mocks.snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 4000 })
     })
 
     it('notifies a failure when the upload rejects', () => {

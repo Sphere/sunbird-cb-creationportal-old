@@ -1345,7 +1345,7 @@ describe('EditMetaComponent', () => {
       component.contentMeta = { identifier: 'do_1' } as any
       ;(component as any).openThumbnailCropDialog(file('icon.png'), 'icon.png', new FormData())
       afterClosed.next(file('icon.png'))
-      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 2000 })
+      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 4000 })
     })
   })
 

@@ -1,22 +1,67 @@
-// Each notification line is a <p> with an icon + span.
-// Use flex so the icon and text sit on the same baseline.
-p {
+// The body of every snackbar: a tone icon, the message and a close button, on the shared dark
+// surface (.mat-mdc-snack-bar-container in src/styles/styles.scss).
+:host {
+  display: block;
+}
+
+.ws-toast {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0;
+  gap: 12px;
+  min-height: 24px;
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  font-weight: 400;
-  line-height: 1.4;
+  line-height: 20px;
   color: #ffffff;
 }
 
-.icon {
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
-  line-height: 20px;
-  flex-shrink: 0;
-  color: #ffffff;
+// Light tints that keep AA contrast for the icon on the dark surface.
+.ws-toast__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #7dd3a0;
+
+  [data-tone='error'] & {
+    color: #fca5a5;
+  }
+
+  [data-tone='warning'] & {
+    color: #fcd34d;
+  }
+
+  [data-tone='info'] & {
+    color: #93c5fd;
+  }
+}
+
+.ws-toast__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ws-toast__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  margin: -4px -8px -4px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #cbd5e1;
+  cursor: pointer;
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
+  }
 }

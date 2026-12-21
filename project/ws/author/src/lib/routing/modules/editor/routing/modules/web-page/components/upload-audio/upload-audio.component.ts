@@ -98,10 +98,16 @@ export class UploadAudioComponent implements OnInit {
     this.loaderService.changeLoad.next(true)
     this.isUploading = true
     this.uploadService
-      .upload(formdata, {
-        contentId: this.data.id,
-        contentType: CONTENT_BASE_WEBHOST_ASSETS,
-      })
+      .upload(
+        formdata,
+        {
+          contentId: this.data.id,
+          contentType: CONTENT_BASE_WEBHOST_ASSETS,
+        },
+        undefined,
+        false,
+        (percent, sent) => this.loaderService.uploadProgress(percent, sent),
+      )
       .subscribe(
         v => {
           // if (v.code) {

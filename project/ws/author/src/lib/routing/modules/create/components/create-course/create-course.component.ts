@@ -718,105 +718,120 @@ export class CreateCourseComponent implements OnInit {
             },
           }
 
-          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe((meta: any) => {
-            // return data.result.identifier
-            this.uploadService
-              .upload(formdata, {
-                contentId: meta.result.identifier,
-                contentType: CONTENT_BASE_STATIC,
-              })
+          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe(
+            (meta: any) => {
+              // return data.result.identifier
+              this.uploadService
+                .upload(
+                  formdata,
+                  {
+                    contentId: meta.result.identifier,
+                    contentType: CONTENT_BASE_STATIC,
+                  },
+                  undefined,
+                  false,
+                  (percent, sent) => this.loader.uploadProgress(percent, sent),
+                )
 
-              .subscribe(
-                data => {
-                  if (data && data.name !== 'Error') {
-                    // const generateURL = this.generateUrl(data.artifactUrl)
-                    // const updateArtf: NSApiRequest.IUpdateImageMetaRequestV2 = {
-                    //   request: {
-                    //     content: {
-                    //       // content_url: data.result.artifactUrl,
-                    //       // identifier: data.result.identifier,
-                    //       // node_id: data.result.node_id,
-                    //       thumbnail: generateURL,
-                    //       appIcon: generateURL,
-                    //       artifactUrl: generateURL,
-                    //       // versionKey: (new Date()).getTime().toString(),
-                    //       versionKey: meta.result.versionKey,
-                    //     },
-                    //   },
-                    // }
+                .subscribe(
+                  data => {
+                    if (data && data.name !== 'Error') {
+                      // const generateURL = this.generateUrl(data.artifactUrl)
+                      // const updateArtf: NSApiRequest.IUpdateImageMetaRequestV2 = {
+                      //   request: {
+                      //     content: {
+                      //       // content_url: data.result.artifactUrl,
+                      //       // identifier: data.result.identifier,
+                      //       // node_id: data.result.node_id,
+                      //       thumbnail: generateURL,
+                      //       appIcon: generateURL,
+                      //       artifactUrl: generateURL,
+                      //       // versionKey: (new Date()).getTime().toString(),
+                      //       versionKey: meta.result.versionKey,
+                      //     },
+                      //   },
+                      // }
 
-                    // this.apiService
-                    //   .patch<NSApiRequest.ICreateMetaRequest>(
-                    //     `${AUTHORING_BASE}content/v3/update/${data.identifier}`,
-                    //     updateArtf,
-                    //   )
-                    // this.editorService.checkReadAPI(data.identifier)
-                    // .subscribe(
-                    //   (res: any) => {
-                    //     console.log(res)
-                    //     if (res) {
-                    //     }
+                      // this.apiService
+                      //   .patch<NSApiRequest.ICreateMetaRequest>(
+                      //     `${AUTHORING_BASE}content/v3/update/${data.identifier}`,
+                      //     updateArtf,
+                      //   )
+                      // this.editorService.checkReadAPI(data.identifier)
+                      // .subscribe(
+                      //   (res: any) => {
+                      //     console.log(res)
+                      //     if (res) {
+                      //     }
+                      this.loader.changeLoad.next(false)
+                      this.canUpdate = false
+                      this.createCourseForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
+                      this.contentForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
+                      this.canUpdate = true
+                      // this.data.emit('save')
+                      // this.storeData()
+                      this.authInitService.uploadData('thumbnail')
+                      // this.contentForm.controls.posterImage.setValue(data.artifactURL)
+                      this.snackBar.openFromComponent(NotificationComponent, {
+                        data: {
+                          type: Notify.UPLOAD_SUCCESS,
+                        },
+                        duration: NOTIFICATION_TIME * 2000,
+                      })
+                      // })
+                    } else {
+                      this.loader.changeLoad.next(false)
+                      this.snackBar.open(data?.message || 'The file could not be uploaded. Try again.', undefined, { duration: 4000 })
+                    }
+                  },
+                  () => {
                     this.loader.changeLoad.next(false)
-                    this.canUpdate = false
-                    this.createCourseForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
-                    this.contentForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
-                    this.canUpdate = true
-                    // this.data.emit('save')
-                    // this.storeData()
-                    this.authInitService.uploadData('thumbnail')
-                    // this.contentForm.controls.posterImage.setValue(data.artifactURL)
                     this.snackBar.openFromComponent(NotificationComponent, {
                       data: {
-                        type: Notify.UPLOAD_SUCCESS,
+                        type: Notify.UPLOAD_FAIL,
                       },
-                      duration: NOTIFICATION_TIME * 2000,
+                      duration: NOTIFICATION_TIME * 1000,
                     })
-                    // })
-                  } else {
-                    this.loader.changeLoad.next(false)
-                    this.snackBar.open(data.message, undefined, { duration: 2000 })
-                  }
-                },
-                () => {
-                  this.loader.changeLoad.next(false)
-                  this.snackBar.openFromComponent(NotificationComponent, {
-                    data: {
-                      type: Notify.UPLOAD_FAIL,
-                    },
-                    duration: NOTIFICATION_TIME * 1000,
-                  })
-                },
-              )
+                  },
+                )
 
-            // .subscribe(
-            //   data => {
-            //     if (data.result) {
-            //       this.loader.changeLoad.next(false)
-            //       this.canUpdate = false
-            //       this.contentForm.controls.appIcon.setValue(data.result.artifactUrl)
-            //       this.contentForm.controls.thumbnail.setValue(data.result.artifactUrl)
-            //       // this.contentForm.controls.posterImage.setValue(data.artifactURL)
-            //       this.canUpdate = true
-            //       this.storeData()
-            //       this.snackBar.openFromComponent(NotificationComponent, {
-            //         data: {
-            //           type: Notify.UPLOAD_SUCCESS,
-            //         },
-            //         duration: NOTIFICATION_TIME * 1000,
-            //       })
-            //     }
-            //   },
-            //   () => {
-            //     this.loader.changeLoad.next(false)
-            //     this.snackBar.openFromComponent(NotificationComponent, {
-            //       data: {
-            //         type: Notify.UPLOAD_FAIL,
-            //       },
-            //       duration: NOTIFICATION_TIME * 1000,
-            //     })
-            //   },
-            // )
-          })
+              // .subscribe(
+              //   data => {
+              //     if (data.result) {
+              //       this.loader.changeLoad.next(false)
+              //       this.canUpdate = false
+              //       this.contentForm.controls.appIcon.setValue(data.result.artifactUrl)
+              //       this.contentForm.controls.thumbnail.setValue(data.result.artifactUrl)
+              //       // this.contentForm.controls.posterImage.setValue(data.artifactURL)
+              //       this.canUpdate = true
+              //       this.storeData()
+              //       this.snackBar.openFromComponent(NotificationComponent, {
+              //         data: {
+              //           type: Notify.UPLOAD_SUCCESS,
+              //         },
+              //         duration: NOTIFICATION_TIME * 1000,
+              //       })
+              //     }
+              //   },
+              //   () => {
+              //     this.loader.changeLoad.next(false)
+              //     this.snackBar.openFromComponent(NotificationComponent, {
+              //       data: {
+              //         type: Notify.UPLOAD_FAIL,
+              //       },
+              //       duration: NOTIFICATION_TIME * 1000,
+              //     })
+              //   },
+              // )
+            },
+            () => {
+              this.loader.changeLoad.next(false)
+              this.snackBar.openFromComponent(NotificationComponent, {
+                data: { type: Notify.UPLOAD_FAIL },
+                duration: NOTIFICATION_TIME * 1000,
+              })
+            },
+          )
         }
       },
     })

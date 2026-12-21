@@ -766,7 +766,7 @@ textarea.module-input {
 }
 
 .duration-text {
-  color: #808080;
+  color: #475569;
   font-family: Roboto, sans-serif;
   font-size: 14px;
   font-weight: 400;
@@ -1736,27 +1736,44 @@ ul li {
   grid-template-columns: 1fr 1fr;
 }
 // .edit-course-save-btn replaced by .mc-topbar in the new layout
+// In-video quiz section label: the page's 14px label, not a tighter, darker one.
 .video-quiz-text {
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  font-weight: 400;
-  line-height: 16.8px;
-  letter-spacing: -0.02em;
-  text-align: left;
-  text-underline-position: from-font;
-  text-decoration-skip-ink: none;
-  color: #000000 !important;
+  font-weight: 500;
+  line-height: 20px;
+  color: #1a2d45 !important;
 }
 .video-quiz-text:disabled {
   color: #808080 !important;
 }
+// Secondary / outlined button, the same as .re-upload-btn.
 .add-video-question-btn {
-  width: 120px;
+  min-width: 120px;
+  height: 38px;
+  padding: 0 16px;
   border: 1px solid #1c5d95;
-  height: 40px;
+  border-radius: 8px;
   color: #1c5d95 !important;
   background-color: #fff !important;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
   cursor: pointer;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
+
+  &:hover:not([disabled]) {
+    background-color: #f0f5fa !important;
+    box-shadow: 0 4px 12px rgba(28, 93, 149, 0.2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+  }
 }
 .disabled-text {
   color: grey !important;
@@ -1765,7 +1782,7 @@ ul li {
   color: #808080 !important;
   background-color: #fff !important;
   cursor: not-allowed !important;
-  border: 1px solid #808080 !important;
+  border: 1px solid #c4cdd6 !important;
 }
 .align-items-center {
   align-items: center;
@@ -1803,48 +1820,72 @@ ul li {
   }
 }
 
+// ── In-video quiz form ────────────────────────────────────────────────────
+// Same tokens as the rest of the page: Roboto 14px labels, 12px helper text, outlined
+// inputs (#b8c9d9, 8px radius) with the focus ring, theme-blue actions.
 .quiz-form {
-  margin-top: 20px;
+  margin-top: 16px;
 }
 
+// Question tabs: pills; the open question is theme-tinted.
 .tabs {
   display: flex;
-  margin-bottom: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .tab {
   cursor: pointer;
-  border: 1px solid #ccc;
-  // margin-right: 5px;
-  //styleName: Body;
-  font-family: Roboto, sans-serif;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 24px;
-  letter-spacing: -0.02em;
-  text-align: center;
-  text-underline-position: from-font;
-  text-decoration-skip-ink: none;
-  color: #808080;
-  background-color: #ebebeb;
-  width: Hug (92px) px;
-  height: Fixed (34px) px;
-  gap: 4px;
-  border-radius: 8px 8px 0px 0px;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  padding: 8px;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 16px;
+  border: 1px solid #d5dfea;
+  border-radius: 18px;
+  background-color: #ffffff;
+  color: #475569;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &:hover {
+    border-color: #1c5d95;
+    color: #1c5d95;
+  }
+
+  .btn-reset {
+    font: inherit;
+    color: inherit;
+  }
+
+  .btn-reset:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 // In-video quiz tab delete icon: a <button> beside the tab label; flex keeps it exactly icon-sized.
 .tab-delete-btn {
   display: flex;
+
+  img {
+    width: 18px;
+    height: 18px;
+  }
 }
 
 .active-tab {
-  background-color: #f3f8fd !important;
-  color: #000000 !important;
-  border-bottom: 1px solid #1c5d95 !important;
+  background-color: #e8f0f8 !important;
+  border-color: #1c5d95 !important;
+  color: #1c5d95 !important;
 }
 
 .question-form {
@@ -1858,53 +1899,52 @@ ul li {
 .timestamp,
 .question,
 .options {
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 
 .timestamp input,
 .question input,
 .options input {
-  margin-right: 10px;
+  margin-right: 8px;
 }
 
 .timestamp-seconds {
-  margin-top: 10px;
-  font-weight: bold;
+  margin-top: 8px;
+  font-weight: 500;
 }
 
 // In-video quiz: timestamp-past-end warning
 .timestamp-error {
   margin-top: -4px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
   max-width: 420px;
 }
 
 .answer-info-input {
-  margin-left: 10px;
+  margin-left: 8px;
   width: 200px;
 }
 
 .options-note {
   font-family: Roboto, sans-serif;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 400;
-  line-height: 16.8px;
-  letter-spacing: -0.02em;
-  text-align: left;
-  color: #808080;
+  line-height: 16px;
+  color: #64748b;
 }
 
 .answer-info-container {
   position: relative;
   display: flex;
   flex-direction: column;
+  gap: 4px;
   width: 50%;
 }
 
 .input-container {
   display: flex;
-  margin-bottom: 5px;
   flex-direction: column;
+  gap: 4px;
   width: 50%;
 }
 
@@ -1914,66 +1954,93 @@ ul li {
   z-index: 1;
 }
 
-.option-input {
-  width: 100%;
-  padding-left: 30px; /* Adjust padding to make space for the radio button */
-  padding-right: 30px; /* Adjust padding to make space for the delete icon */
-  box-sizing: border-box; /* Ensure padding is included in the width */
-}
-
 .flex {
   display: flex;
 }
 .flex-direction-column {
   flex-direction: column;
+  gap: 4px;
 }
+
+// Option and note fields: the shared outlined input, with room for the radio and delete icon.
 .option-input {
-  line-height: 5vh;
-  line-height: 1.5rem;
-  border-radius: 6px;
+  width: 100%;
+  height: 40px;
+  box-sizing: border-box;
+  padding: 8px 40px 8px 36px;
+  border: 1px solid #b8c9d9;
+  border-radius: 8px;
   background: #fff;
-  box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.15);
-  border: none;
-  padding: 10px;
-}
-.add-option-btn {
-  background-color: #fff;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 6px;
-  //styleName: Body;
+  box-shadow: none;
   font-family: Roboto, sans-serif;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: 24px;
-  padding-left: 0px !important;
-  margin: 10px 0px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #1a2d45;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: #94a3b8;
+  }
+
+  &:focus {
+    outline: none;
+    border-color: #1c5d95;
+    box-shadow: 0 0 0 3px rgba(28, 93, 149, 0.15);
+  }
+}
+
+.option-answerinfo-input {
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+// "Add Option": a theme-blue text action, the size of the text around it.
+.add-option-btn {
+  background-color: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 8px 0 0;
+  margin: 8px 0 16px;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #1c5d95;
+
+  img {
+    width: 20px;
+    height: 20px;
+  }
+
+  &:hover:not([disabled]) {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+  }
 }
 .question-text {
   font-family: Roboto, sans-serif;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 400;
-  line-height: 18.75px;
-  letter-spacing: -0.02em;
-  text-align: left;
-  text-underline-position: from-font;
-  text-decoration-skip-ink: none;
-  color: #000000;
+  line-height: 20px;
+  color: #1a2d45;
 }
 .timestamp-text {
-  //styleName: Body;
   font-family: Roboto, sans-serif;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 400;
-  line-height: 24px;
-  letter-spacing: -0.02em;
-  text-align: left;
-  text-underline-position: from-font;
-  text-decoration-skip-ink: none;
-  color: #000000;
+  line-height: 20px;
+  color: #475569;
 }
 
 .option-container {
@@ -1981,34 +2048,49 @@ ul li {
   display: flex;
   align-items: center;
 }
-.option-answerinfo-input {
-  padding-left: 5px !important;
-}
-.option-input {
-  padding-left: 30px; /* Adjust padding to make space for the radio button */
-  padding-right: 30px; /* Adjust padding to make space for the delete icon */
-}
 
 .radio-button {
   position: absolute;
-  left: 5px; /* Adjust position as needed */
+  left: 12px;
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: #1c5d95;
+  cursor: pointer;
 }
 
 .option-delete-icon {
   position: absolute;
-  right: 5px; /* Adjust position as needed */
+  right: 8px;
   cursor: pointer;
-  display: flex; // now a <button> wrapping the icon; flex keeps it exactly icon-sized (no inline baseline gap)
+  display: flex; // a <button> wrapping the icon; flex keeps it exactly icon-sized (no inline baseline gap)
+  padding: 4px;
+  border-radius: 6px;
+
+  img {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover {
+    background: #fdecea;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 1px;
+  }
 }
 .option-block {
   display: flex;
-  gap: 20px;
-  margin-right: 20px;
+  gap: 16px;
+  margin-right: 16px;
+  margin-bottom: 8px;
 }
 
 .add-option-btn[disabled] {
   color: #808080 !important;
-  background-color: #fff !important;
+  background-color: transparent !important;
   cursor: not-allowed !important;
 }
 

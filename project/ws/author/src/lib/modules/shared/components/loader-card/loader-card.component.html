@@ -122,17 +122,62 @@
           <span class="loader-sr" aria-live="polite">{{ activeLabel() }}</span>
         </div>
       } @else {
-        <div class="loader-card">
-          <!-- The compact card cannot tell success from failure, so it never shows a tick:
-               the ring and the bar keep moving until the card fades out. -->
+        <div class="loader-card" [class.loader-card--upload]="state.percent !== undefined">
+          <!-- One moving element at a time: the ring while waiting, the filling bar while a file
+               is sent (the icon then holds still). The card cannot tell success from failure,
+               so it never shows a tick: it fades out when the call ends. -->
           <span class="loader-card__icon" aria-hidden="true">
-            <ws-spinner size="24" />
+            @if (state.percent !== undefined) {
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 15V4" />
+                <path d="M7.5 8.5L12 4l4.5 4.5" />
+                <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+            } @else {
+              <ws-spinner size="24" />
+            }
           </span>
           <div class="loader-card__body">
-            <p class="loader-text">{{ state.label }}</p>
-            <span class="loader-card__track">
-              <span class="loader-card__runner"></span>
-            </span>
+            <p class="loader-text">
+              <span class="loader-card__label">{{ state.label }}</span>
+              @if (state.percent !== undefined) {
+                <span class="loader-card__percent">{{ state.percent }}%</span>
+              }
+            </p>
+            @if (state.percent !== undefined) {
+              <span
+                class="loader-card__track"
+                role="progressbar"
+                [attr.aria-label]="state.label"
+                [attr.aria-valuenow]="state.percent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <span class="loader-card__fill" [style.transform]="'scaleX(' + state.percent / 100 + ')'"></span>
+              </span>
+            }
+            @if (state.file || state.detail) {
+              <p class="loader-card__detail">
+                @if (state.file) {
+                  <span class="loader-card__file" [title]="state.file">{{ state.file }}</span>
+                }
+                @if (state.file && state.detail) {
+                  <span class="loader-card__dot" aria-hidden="true">·</span>
+                }
+                @if (state.detail) {
+                  <span class="loader-card__sent">{{ state.detail }}</span>
+                }
+              </p>
+            }
             @if (state.slow) {
               <p class="loader-slow">Still working. This can take up to a minute on a slow connection.</p>
             }

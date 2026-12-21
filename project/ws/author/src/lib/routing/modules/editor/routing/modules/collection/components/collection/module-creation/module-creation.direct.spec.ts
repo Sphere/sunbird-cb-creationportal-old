@@ -1149,6 +1149,23 @@ describe('ModuleCreationComponent (direct instantiation)', () => {
       expect(editorService.updateContentV4).toHaveBeenCalled()
     })
 
+    it('delete says it failed, and ends the loader, when the hierarchy update fails', async () => {
+      component.courseData = course()
+      storeService.getNewTreeHierarchy.mockReturnValue({
+        do_course: { children: ['do_1'] },
+        do_1: { children: [] },
+      })
+      editorService.updateContentV4.mockReturnValue(throwError(() => new Error('boom')))
+      component.delete({ identifier: 'do_1' } as any)
+      afterClosed.next(true)
+      await Promise.resolve()
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: 'SAVE_FAIL' },
+        duration: expect.any(Number),
+      })
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+
     it('getParentNode returns null for a root node', () => {
       component.ngOnInit()
       component.treeControl.dataNodes = []

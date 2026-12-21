@@ -149,7 +149,7 @@ describe('PlainCKEditorComponent (toolbar uploads)', () => {
       component.addImageUploadBtn()
       pick(file('pic.png'))
 
-      expect(snackBar.open).toHaveBeenCalledWith('rejected', undefined, { duration: 2000 })
+      expect(snackBar.open).toHaveBeenCalledWith('rejected', undefined, { duration: 4000 })
       expect(loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
     })
 
