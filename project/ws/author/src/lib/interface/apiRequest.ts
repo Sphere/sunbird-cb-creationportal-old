@@ -64,6 +64,8 @@ export namespace NSApiRequest {
     entryPoint?: string
     /** Set only for an HTML package resource: 'html' (SCORM has none). */
     packageType?: string
+    /** Set only for a self assessment level child: its competency and level (see utils/competency-info.ts). */
+    competencyInfo?: unknown
   }
 
   export interface IContentUpdateV2 {
@@ -94,6 +96,7 @@ export namespace NSApiRequest {
         instructions: string
         entryPoint?: string
         packageType?: string
+        competencyInfo?: unknown
       }
     }
   }

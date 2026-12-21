@@ -20,11 +20,12 @@ import { ResourceCollectionComponent } from './resource-collection.component'
 import { ViewSubmissionComponent } from './components/view-submission/view-submission.component'
 
 import { PlayerPdfModule, PlayerVideoModule } from '../../../../../../../library/ws-widget/collection/src/public-api'
-
+import { SkeletonModule } from '@ws-widget/utils'
 
 @NgModule({
   declarations: [ResourceCollectionComponent, ViewSubmissionComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     MatTableModule,
     MatButtonModule,
@@ -42,8 +43,6 @@ import { PlayerPdfModule, PlayerVideoModule } from '../../../../../../../library
     PlayerPdfModule,
     PlayerVideoModule,
   ],
-  exports: [
-    ResourceCollectionComponent,
-  ],
+  exports: [ResourceCollectionComponent],
 })
-export class ResourceCollectionModule { }
+export class ResourceCollectionModule {}

@@ -64,7 +64,15 @@ describe('EditMetaComponent (thumbnail upload)', () => {
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
     dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }) }
     uploadService = { upload: jest.fn().mockReturnValue(of({ name: 'ok', artifactUrl: 'https://cdn/bucket/i.png' })) }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
     authInitService = {
       ordinals: { audience: [], jobProfile: [], region: [], accessPaths: [], complexityLevel: [] },

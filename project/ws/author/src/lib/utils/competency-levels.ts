@@ -1,19 +1,9 @@
-import { parseJsonList } from './json-field'
-
 /**
- * `competencyLevels` -- which child of a self assessment is which competency level.
+ * Self assessment level children -- one child per competency level, named "Level N : <level name>"
+ * when it is created (and renamed the same way when its competency or language changes).
  *
- * A self assessment is a course with one assessment child per competency level, named
- * "Level N : <level name>" when it is created (and renamed the same way when its
- * competency or language changes). Nothing else on the content recorded the level, so the
- * learner portal took a child's level from its position. That is wrong whenever a level
- * failed to create (every later level shifts down one) or a competency's levels do not
- * start at 1. This map, kept on the root, is the record of each child's level.
- *
- * On the wire it is a JSON string, like `competencies_v1` (see EditorService
- * JSON_STRING_FIELDS): compositesearch maps unknown fields as text, and an array of objects
- * would fail indexing and stop the indexer job. Sunbird Spark reads it back as an array, so
- * always read it through parseCompetencyLevels.
+ * These helpers read a child's level from its name and match children to levels. The record of
+ * which child is which level is the root's `competencyInfo` (see competency-info.ts).
  */
 export interface CompetencyLevelLink {
   /** The competency level number, e.g. 3 for "Level 3 : Advanced". */
@@ -28,7 +18,7 @@ export interface CompetencyLevelLink {
  * "Level 3 : Advanced" -- the name every self assessment level child is given. Older self
  * assessments were named by hand ("Level 1-...", "LEVEL 5- ...", "Level 5 : - ...", "L1 ..."), so
  * those read too. The number must come straight after "Level"/"L": "LAM" is not a level.
- * Same pattern as scripts/self-assessment-levels/lib.mjs: keep the two in step.
+ * Same pattern as scripts/competency-info/lib.mjs: keep the two in step.
  */
 const LEVEL_NAME = /^\s*(?:level|lvl|l)\s*(\d+)(?!\d)\s*(?:[:\-\u2013\u2014.)]\s*)*([\s\S]*)$/i
 
@@ -46,8 +36,8 @@ export function levelFromName(name: unknown): { level: number; name: string } | 
 
 const byLevel = (a: CompetencyLevelLink, b: CompetencyLevelLink): number => a.level - b.level || a.identifier.localeCompare(b.identifier)
 
-/** The map for a self assessment's children, from their names. Children without a level name are left out. */
-export function buildCompetencyLevels(children: unknown): CompetencyLevelLink[] {
+/** Each child's level, from the children's names. Children without a level name are left out. */
+export function levelLinksFromChildren(children: unknown): CompetencyLevelLink[] {
   if (!Array.isArray(children)) {
     return []
   }
@@ -63,15 +53,15 @@ export function buildCompetencyLevels(children: unknown): CompetencyLevelLink[] 
 }
 
 /**
- * The map to keep for a self assessment's current children: the level in a child's name, else
+ * The links to keep for a self assessment's current children: the level in a child's name, else
  * the stored link for that child (a backfilled level the name does not show). Links for children
  * that are no longer there are dropped.
  */
-export function mergeCompetencyLevels(children: unknown, stored: CompetencyLevelLink[]): CompetencyLevelLink[] {
+export function mergeLevelLinks(children: unknown, stored: CompetencyLevelLink[]): CompetencyLevelLink[] {
   if (!Array.isArray(children)) {
     return []
   }
-  const fromNames = buildCompetencyLevels(children)
+  const fromNames = levelLinksFromChildren(children)
   const named = new Set(fromNames.map(link => link.identifier))
   const ids = new Set(
     children.map(child => (child as { identifier?: unknown } | null)?.identifier).filter((id): id is string => typeof id === 'string'),
@@ -80,32 +70,9 @@ export function mergeCompetencyLevels(children: unknown, stored: CompetencyLevel
   return [...fromNames, ...kept].sort(byLevel)
 }
 
-/** Add one child's link to the map, replacing any earlier link for the same child. */
-export function withCompetencyLevel(links: CompetencyLevelLink[], link: CompetencyLevelLink): CompetencyLevelLink[] {
+/** Add one child's link, replacing any earlier link for the same child. */
+export function withLevelLink(links: CompetencyLevelLink[], link: CompetencyLevelLink): CompetencyLevelLink[] {
   return [...links.filter(existing => existing.identifier !== link.identifier), link].sort(byLevel)
-}
-
-/** Read a stored map that may arrive as a JSON string or an array. Malformed entries are dropped. */
-export function parseCompetencyLevels(raw: unknown): CompetencyLevelLink[] {
-  const links: CompetencyLevelLink[] = []
-  for (const entry of parseJsonList(raw)) {
-    const { level, name, identifier } = (entry ?? {}) as { level?: unknown; name?: unknown; identifier?: unknown }
-    const levelNumber = Number(level)
-    if (typeof identifier === 'string' && identifier !== '' && level !== null && level !== '' && Number.isInteger(levelNumber)) {
-      links.push({ level: levelNumber, name: typeof name === 'string' ? name : '', identifier })
-    }
-  }
-  return links.sort(byLevel)
-}
-
-/** Whether two maps link the same children to the same levels and names, in any order. */
-export function sameCompetencyLevels(a: CompetencyLevelLink[], b: CompetencyLevelLink[]): boolean {
-  if (a.length !== b.length) {
-    return false
-  }
-  const left = [...a].sort(byLevel)
-  const right = [...b].sort(byLevel)
-  return left.every((link, i) => link.level === right[i].level && link.name === right[i].name && link.identifier === right[i].identifier)
 }
 
 /** One level of a competency, as a self assessment level child is named after it. */
@@ -118,7 +85,7 @@ export interface CompetencyLevelSpec {
 /** The child name for a competency level: "Level 3 : Advanced". */
 export function levelChildName(spec: { level: number; name: string }): string {
   // Some official level names carry line breaks (even whole paragraphs); a resource title is one
-  // line, so whitespace runs collapse to one space. Same rule as scripts/self-assessment-levels.
+  // line, so whitespace runs collapse to one space. Same rule as scripts/competency-info.
   const name =
     String(spec.name ?? '')
       .replace(/\s+/g, ' ')
@@ -165,7 +132,7 @@ export interface CompetencyLevelPlan {
  *
  * A child keeps its level number: "Level 3 : Proficient" becomes the new competency's Level 3,
  * so its questions stay at the difficulty they were written for. The level comes from the
- * child's name, else from the stored map. Children with no known level then take the levels
+ * child's name, else from the root's stored competencyInfo. Children with no known level then take the levels
  * still free, in order -- the old position-based pairing, kept for them alone.
  */
 export function planCompetencyChange(

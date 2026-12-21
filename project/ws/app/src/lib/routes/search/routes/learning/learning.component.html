@@ -109,7 +109,7 @@
         [content]="result"
       ></ws-app-learning-card>
       <div *ngIf="searchRequestStatus === 'fetching'" class="margin-top-m flex flex-center">
-        <mat-spinner></mat-spinner>
+        <ws-spinner size="40" />
         <!-- <h2 class="h2-title">
           Loading...
         </h2> -->
@@ -127,7 +127,7 @@
     </div>
   </mat-sidenav-content>
   <div *ngIf="searchRequestStatus === 'fetching' && !searchResults?.result?.length" class="overflow-y-hidden margin-top-m flex flex-center">
-    <mat-spinner></mat-spinner>
+    <ws-spinner size="40" />
   </div>
   <div *ngIf="noContent && searchRequestStatus === 'done'" class="margin-xl text-center">
     <h2 class="mat-h2" i18n="search route no result">No result</h2>

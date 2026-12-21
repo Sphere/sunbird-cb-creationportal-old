@@ -8,17 +8,17 @@
       <span class="short-text" i18n>Cert</span>
     </button> -->
   </div>
-  <img [src]="img" alt="Certificate preview" i18n-alt />
-  <div *ngIf="!img" class="certificate-preview">
-    <span class="flex align-center"> Please add certificate after publishing to preview it here </span>
-  </div>
-  <canvas id="certCanvas"></canvas>
-  <div class="overlay" *ngIf="isLoading">
-    <div class="loader-container">
-      <div class="loader-ripple">
-        <div></div>
-        <div></div>
-      </div>
+  @if (isLoading) {
+    <!-- Loading: a placeholder in the certificate's shape (A4 landscape), not a full-screen spinner. -->
+    <ws-skeleton-group class="certificate-skeleton" label="Loading the certificate">
+      <ws-skeleton shape="block" radius="8px" />
+    </ws-skeleton-group>
+  } @else if (img) {
+    <img [src]="img" alt="Certificate preview" i18n-alt />
+  } @else {
+    <div class="certificate-preview">
+      <span class="flex align-center"> Please add certificate after publishing to preview it here </span>
     </div>
-  </div>
+  }
+  <canvas id="certCanvas"></canvas>
 </div>

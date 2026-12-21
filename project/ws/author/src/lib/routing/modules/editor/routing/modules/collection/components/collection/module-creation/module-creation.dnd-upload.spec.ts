@@ -109,7 +109,16 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
     }
     activateRoute = { parent: null }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'https://cdn/bucket/f.pdf' })) }
     initService = {
       backToHomeMessage: new Subject<any>(),

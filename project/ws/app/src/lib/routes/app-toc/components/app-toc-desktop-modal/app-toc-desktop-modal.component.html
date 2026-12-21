@@ -1,7 +1,9 @@
 <div class="modal-wrapper">
   <!-- Header row: title + close -->
   <div class="modal-header">
-    <h2 class="modal-title" *ngIf="content.type === 'DETAILS'" i18n>Course Details</h2>
+    @if (content.type === 'DETAILS') {
+      <h2 class="modal-title">{{ isSelfAssessment ? 'Self Assessment Details' : 'Course Details' }}</h2>
+    }
     <h2 class="modal-title" *ngIf="content.type === 'COMPETENCY'" i18n>Competency Details</h2>
     <button class="modal-close" [mat-dialog-close]="true" aria-label="Close dialog">&times;</button>
   </div>
@@ -41,6 +43,8 @@
       </div>
     </ng-container>
 
-    <p class="competency-empty" *ngIf="!addedCompetency?.length" i18n>No competencies have been mapped to this course yet.</p>
+    <p class="competency-empty" *ngIf="!addedCompetency?.length">
+      No competencies have been mapped to this {{ isSelfAssessment ? 'self assessment' : 'course' }} yet.
+    </p>
   </div>
 </div>

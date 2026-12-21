@@ -119,7 +119,16 @@ describe('ModuleCreationComponent (direct instantiation)', () => {
     router = { navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' }
     profanityService = { startProfanity: jest.fn().mockReturnValue(of({})) }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'a.pdf' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
@@ -843,6 +852,16 @@ describe('ModuleCreationComponent (direct instantiation)', () => {
       expect(editorService.updateNewContentV3).toHaveBeenCalled()
       expect(component.mainCourseDuration).toBe('0h 1m 30s ')
       expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
+    })
+
+    it('names the wait after what is loading: a course or a self assessment', () => {
+      const children = [{ contentType: 'Resource', duration: '60' }]
+      editorService.readcontentV3.mockReturnValue(of(course({ duration: '60', children })))
+      component.ngAfterViewInit()
+      expect(loader.setLabel).toHaveBeenLastCalledWith('Loading the course')
+      editorService.readcontentV3.mockReturnValue(of(course({ duration: '60', competency: true, children })))
+      component.ngAfterViewInit()
+      expect(loader.setLabel).toHaveBeenLastCalledWith('Loading the self assessment')
     })
 
     it('skips the update when the stored duration already matches', () => {

@@ -667,6 +667,7 @@ export class FileUploadComponent implements OnInit, OnChanges {
   upload() {
     const formdata = new FormData()
     formdata.append('content', this.file as Blob, (this.file as File).name.replaceAll(/[^A-Za-z0-9_.]/g, ''))
+    this.loaderService.setLabel('Uploading the file')
     this.loaderService.changeLoad.next(true)
     this.uploadService
       .upload(
@@ -860,6 +861,7 @@ export class FileUploadComponent implements OnInit, OnChanges {
     this.errorFileList = []
     this.fileList = []
     // Reading a large zip takes a moment; show progress until the result is shown.
+    this.loaderService.setLabel('Reading the file')
     this.loaderService.changeLoad.next(true)
     zip.useWebWorkers = false
     ;(zip as any).createReader(

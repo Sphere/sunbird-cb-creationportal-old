@@ -122,6 +122,7 @@ export class UploadComponent implements OnInit, OnDestroy {
   }
 
   createInAnotherLanguage(language: string) {
+    this.loaderService.setLabel('Creating the copy in another language')
     this.loaderService.changeLoad.next(true)
     const meta = { artifactUrl: '' }
     this.contentService.createInAnotherLanguage(language, meta).subscribe(
@@ -177,6 +178,7 @@ export class UploadComponent implements OnInit, OnDestroy {
     const updatedContent: any = this.contentService.upDatedContent[this.currentContent] || {}
     if (Object.keys(updatedContent).length) {
       this.isChanged = true
+      this.loaderService.setLabel('Saving your changes')
       this.loaderService.changeLoad.next(true)
       this.triggerSave(updatedContent, this.currentContent).subscribe(
         () => {
@@ -303,6 +305,7 @@ export class UploadComponent implements OnInit, OnDestroy {
             ),
         ),
       )
+      this.loaderService.setLabel('Updating the status')
       this.loaderService.changeLoad.next(true)
       saveCall.subscribe(
         () => {
@@ -348,6 +351,7 @@ export class UploadComponent implements OnInit, OnDestroy {
   preview() {
     const updatedContent: any = this.contentService.upDatedContent[this.currentContent] || {}
     const saveCall = Object.keys(updatedContent).length ? this.triggerSave(updatedContent, this.currentContent) : of({} as any)
+    this.loaderService.setLabel('Opening the preview')
     this.loaderService.changeLoad.next(true)
     saveCall.subscribe(
       () => {
@@ -491,6 +495,7 @@ export class UploadComponent implements OnInit, OnDestroy {
   }
 
   delete() {
+    this.loaderService.setLabel('Deleting')
     this.loaderService.changeLoad.next(true)
     this.editorService.deleteContent(this.currentContent).subscribe(
       () => {

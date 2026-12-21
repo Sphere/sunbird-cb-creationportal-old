@@ -19,7 +19,7 @@
 <div class="outer-container">
   <mat-card *ngIf="fetchStatus" class="notifications-container">
     <div class="mt-2 text-center" *ngIf="fetchStatus === 'fetching'">
-      <mat-spinner></mat-spinner>
+      <ws-spinner size="40" />
     </div>
     <h2 class="mat-title" *ngIf="fetchStatus === 'none'" i18n>No notifications</h2>
     <mat-nav-list>
@@ -37,9 +37,7 @@
       </div>
       <mat-divider></mat-divider>
       <div *ngIf="sharedPlaylists.length" class="py-3">
-        <h2 class="mat-title mb-2" i18n="notification: shared playlists">
-          Shared Playlist
-        </h2>
+        <h2 class="mat-title mb-2" i18n="notification: shared playlists">Shared Playlist</h2>
         <a
           mat-list-item
           [routerLink]="'/app/playlist/notification'"
@@ -57,12 +55,7 @@
           </p>
         </a>
         <div *ngIf="sharedPlaylists.length > 2" class="text-right">
-          <a
-            i18n="notification: view more playlist"
-            mat-button
-            [routerLink]="'/app/playlist/notification'"
-            >View More</a
-          >
+          <a i18n="notification: view more playlist" mat-button [routerLink]="'/app/playlist/notification'">View More</a>
         </div>
       </div>
       <mat-divider></mat-divider>
@@ -85,12 +78,7 @@
           </p>
         </a>
         <div *ngIf="sharedGoals.length > 2" class="text-right">
-          <a
-            i18n="notification: view more goals"
-            mat-button
-            [routerLink]="'/app/goals/notification'"
-            >View More</a
-          >
+          <a i18n="notification: view more goals" mat-button [routerLink]="'/app/goals/notification'">View More</a>
         </div>
       </div>
     </mat-nav-list>

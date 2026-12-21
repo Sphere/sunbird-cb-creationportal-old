@@ -451,6 +451,7 @@ export class AuthTocComponent implements OnInit, AfterViewInit, OnDestroy {
             },
           },
         }
+        this.loaderService.setLabel('Deleting')
         this.loaderService.changeLoad.next(true)
 
         this.editorService.updateContentV4(requestBodyV2).subscribe(
@@ -497,6 +498,7 @@ export class AuthTocComponent implements OnInit, AfterViewInit, OnDestroy {
       if (contents && contents.length) {
         const parentNode = (asSibling ? this.getParentNode(node) : node) as IContentTreeNode
         this.expandedNodes.add(parentNode.id)
+        this.loaderService.setLabel('Adding the item')
         this.loaderService.changeLoad.next(true)
         const isDone = await this.store.addChildOrSibling(contents, parentNode, asSibling ? node.id : undefined, 'below')
         this.loaderService.changeLoad.next(false)
@@ -512,6 +514,7 @@ export class AuthTocComponent implements OnInit, AfterViewInit, OnDestroy {
 
   async createNewChildOrSibling(type: string, node: IContentTreeNode, asSibling = false) {
     const parentNode = (asSibling ? this.getParentNode(node) : node) as IContentTreeNode
+    this.loaderService.setLabel('Adding the item')
     this.loaderService.changeLoad.next(true)
     this.preserveExpandedNodes()
     this.expandedNodes.add(parentNode.id)

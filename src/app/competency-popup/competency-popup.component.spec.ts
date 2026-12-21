@@ -34,7 +34,15 @@ describe('CompetencyPopupComponent', () => {
   const sentMeta = () => editorService.updateNewContentV3.mock.calls[0][0].request.content
 
   beforeEach(() => {
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     snackBar = { openFromComponent: jest.fn() }
     dialogRef = { close: jest.fn() }
     editorService = {
@@ -267,6 +275,17 @@ describe('CompetencyPopupComponent', () => {
         competencies_v1: [
           { competencyName: 'Communication', competencyId: '10', level: '1' },
           { competencyName: 'Communication', competencyId: '10', level: '3' },
+        ],
+        // The same levels next to competencies_v1; this entity carries no level names.
+        competencyInfo: [
+          {
+            id: '10',
+            name: 'Communication',
+            levels: [
+              { level: 1, name: '' },
+              { level: 3, name: '' },
+            ],
+          },
         ],
       })
       expect(editorService.updateNewContentV3).toHaveBeenCalledWith(expect.anything(), 'do_course1')

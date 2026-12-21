@@ -569,8 +569,8 @@
 
 .module-input {
   font-family: Roboto, sans-serif;
-  font-size: 13px;
-  color: #0f172a;
+  font-size: 14px;
+  color: #1a2d45;
   line-height: 1.5;
   width: 100%;
   border-radius: 8px;
@@ -578,17 +578,20 @@
   border: 1px solid #b8c9d9;
   box-shadow: none;
   padding: 8px 12px;
-  height: 36px;
+  height: 40px;
   box-sizing: border-box;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
     border-color: #8aaac8;
   }
+  // Focus ring as a shadow, like .ws-input: the border never thickens, so nothing shifts.
   &:focus {
     outline: none;
     border-color: #1c5d95;
-    border-width: 2px;
+    box-shadow: 0 0 0 1px #1c5d95;
   }
   &::placeholder {
     color: #94a3b8;
@@ -703,11 +706,20 @@
 }
 
 // ── Input error state ────────────────────────────────────────────────────────
+// A textarea with the field style (video-question text) grows to its rows instead of
+// being held to the 40px single-line height.
+textarea.module-input {
+  height: auto;
+  min-height: 64px;
+  resize: vertical;
+}
+
 .module-input.ng-invalid.ng-touched,
 .module-input.ng-invalid.ng-dirty {
-  border-color: #ef4444;
+  border-color: #c0392b;
   &:focus {
-    border-color: #ef4444;
+    border-color: #c0392b;
+    box-shadow: 0 0 0 1px #c0392b;
   }
 }
 

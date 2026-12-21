@@ -21,13 +21,20 @@
       </div>
       <!-- Dropdown + Add row -->
       <div class="qb-type-row">
-        <mat-form-field class="qb-type-field" appearance="outline" i18n-aria-label aria-label="Select question type">
-          <mat-select [(ngModel)]="questionType" placeholder="Type">
+        <div class="qb-type-field">
+          <mat-select
+            class="ws-input ws-dropdown ws-dropdown--compact"
+            [(ngModel)]="questionType"
+            i18n-aria-label
+            aria-label="Select question type"
+            placeholder="Type"
+            i18n-placeholder
+          >
             <mat-option value="mcq-sca" i18n="MCQ| acronym for multiple choice question">MCQ</mat-option>
             <mat-option value="fitb" i18n>Fill in the Blanks</mat-option>
             <mat-option value="mtf" i18n>Match the Following</mat-option>
           </mat-select>
-        </mat-form-field>
+        </div>
         <button
           mat-icon-button
           class="qb-add-btn"

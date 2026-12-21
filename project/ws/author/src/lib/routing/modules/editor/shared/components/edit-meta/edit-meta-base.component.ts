@@ -628,6 +628,7 @@ export abstract class EditMetaBaseComponent {
       next: (result: File) => {
         if (result) {
           formdata.append('content', result, fileName)
+          this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)
 
           let randomNumber = ''

@@ -236,3 +236,14 @@ $nav-height: 48px;
   color: #5a7184;
   text-align: center;
 }
+
+// Results loading placeholder: shaped like the thank-you line and the score row.
+.results-skeleton {
+  padding: 16px 0;
+}
+
+.results-skeleton__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}

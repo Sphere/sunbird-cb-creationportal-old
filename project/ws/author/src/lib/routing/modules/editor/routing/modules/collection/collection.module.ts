@@ -54,6 +54,7 @@ import { MatRadioModule } from '@angular/material/radio'
 import { MatTableModule } from '@angular/material/table'
 
 import { ModuleCreationComponent } from './components/collection/module-creation/module-creation.component'
+import { SkeletonModule } from '@ws-widget/utils'
 
 @NgModule({
   declarations: [
@@ -70,6 +71,7 @@ import { ModuleCreationComponent } from './components/collection/module-creation
     MimeTypePipe,
   ],
   imports: [
+    SkeletonModule,
     CommonModule,
     CollectionRoutingModule,
     SharedModule,

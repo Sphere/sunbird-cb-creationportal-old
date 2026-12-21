@@ -3,106 +3,43 @@
 //  8px grid · Roboto · WCAG AA · Unified with Course Details design system
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ── MDC Form Field Design Tokens ──────────────────────────────────────────
-// Identical tokens to edit-meta for visual parity across steps
-::ng-deep .mat-mdc-form-field {
-  --mdc-outlined-text-field-container-shape: 8px;
-  --mdc-outlined-text-field-outline-color: #cbd5e1;
-  --mdc-outlined-text-field-hover-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-width: 2px;
-  --mdc-outlined-text-field-label-text-font: Roboto, sans-serif;
-  --mdc-outlined-text-field-input-text-font: Roboto, sans-serif;
-  --mdc-outlined-text-field-label-text-size: 14px;
-  --mdc-outlined-text-field-input-text-size: 14px;
-  --mdc-outlined-text-field-label-text-color: #64748b;
-  --mdc-outlined-text-field-input-text-color: #0f172a;
-  --mdc-outlined-text-field-hover-label-text-color: #1c5d95;
-}
-::ng-deep .mat-mdc-form-field-hint-wrapper,
-::ng-deep .mat-mdc-form-field-error-wrapper {
-  padding-left: 2px !important;
-}
-::ng-deep .mat-mdc-form-field .mat-mdc-form-field-hint {
-  font-family: Roboto, sans-serif !important;
-  font-size: 11px !important;
-  color: #64748b !important;
-}
+// Fields come from the shared native form system (src/styles/_ws-forms.scss): no
+// mat-form-field / mat-select / mat-checkbox overrides are needed on this page any more.
 
-// Suppress AM's auto-required double-star
-::ng-deep .mdc-floating-label--required::after,
-::ng-deep .mat-mdc-form-field .mat-mdc-floating-label.mdc-floating-label--required::after {
-  content: '' !important;
-  display: none !important;
-}
+// ── Competency autocomplete panel (an overlay, so ::ng-deep, scoped by its own class) ──
+::ng-deep .mat-mdc-autocomplete-panel.sa-comp-panel {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  padding: 4px 0;
+  margin-top: 4px;
 
-// ── Select Panel + Options ────────────────────────────────────────────────
-::ng-deep .mat-mdc-select-panel {
-  background: #ffffff !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
-}
-::ng-deep .mat-mdc-option {
-  background: #ffffff !important;
-  font-family: Roboto, sans-serif !important;
-  font-size: 14px !important;
-  color: #0f172a !important;
-  min-height: 40px !important;
-}
-::ng-deep .mat-mdc-option:hover:not(.mdc-list-item--disabled),
-::ng-deep .mat-mdc-option.mat-mdc-option-active {
-  background: #ebf4fd !important;
-}
-::ng-deep .mat-mdc-option.mdc-list-item--selected:not(.mat-mdc-option-multiple) {
-  background: #ebf4fd !important;
-  color: #1c5d95 !important;
-  font-weight: 500 !important;
-}
-
-// ── Autocomplete Panel ──────────────────────────────────────────────────────
-::ng-deep .mat-mdc-autocomplete-panel {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
-  padding: 4px 0 !important;
-}
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option {
-  height: 40px !important;
-  min-height: 40px !important;
-  padding: 0 14px !important;
-  line-height: 40px !important;
-}
-// Primary-text must be flex so the code badge aligns inline with the name
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option .mdc-list-item__primary-text {
-  display: flex !important;
-  align-items: center !important;
-  font-family: Roboto, sans-serif !important;
-  font-size: 13px !important;
-  color: inherit !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// ── Checkbox MDC overrides ────────────────────────────────────────────────
-::ng-deep .cc-ipr-checkbox .mdc-checkbox {
-  --mdc-checkbox-state-layer-size: 18px !important;
-  padding: 0 !important;
-  width: 18px !important;
-  height: 18px !important;
-}
-::ng-deep .cc-ipr-checkbox .mdc-checkbox__background {
-  top: 0 !important;
-  left: 0 !important;
-}
-::ng-deep .cc-ipr-checkbox .mdc-checkbox__ripple,
-::ng-deep .cc-ipr-checkbox .mat-mdc-checkbox-touch-target {
-  display: none !important;
-}
-::ng-deep .cc-ipr-checkbox.mat-mdc-checkbox-checked .mdc-checkbox__background {
-  background-color: #1c5d95 !important;
-  border-color: #1c5d95 !important;
+  .mat-mdc-option {
+    min-height: 40px;
+    padding: 0 16px;
+    font-family: Roboto, sans-serif;
+    font-size: 14px;
+    color: #1a2d45;
+  }
+  .mat-mdc-option:hover:not(.mdc-list-item--disabled),
+  .mat-mdc-option.mat-mdc-option-active {
+    background: #ebf4fd;
+  }
+  // Primary text is flex so the code badge sits inline with the name.
+  .mat-mdc-option .mdc-list-item__primary-text {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    font-family: Roboto, sans-serif;
+    font-size: 14px;
+    color: inherit;
+  }
+  .sa-opt-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 // ── Page Container ────────────────────────────────────────────────────────
@@ -137,14 +74,14 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 14px 20px;
+  padding: 16px 24px;
   border-bottom: 1px solid #f1f5f9;
   background: #fafbfc;
 }
 .cc-card-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   background: #ebf4fd;
   display: flex;
   align-items: center;
@@ -159,35 +96,30 @@
   }
 }
 .cc-card-title {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: #0f172a;
   margin: 0;
   font-family: Roboto, sans-serif;
-  line-height: 1.3;
+  line-height: 24px;
 }
 .cc-card-sub {
-  font-size: 12px;
+  font-size: 13px;
+  line-height: 18px;
   color: #64748b;
   margin: 2px 0 0;
   font-family: Roboto, sans-serif;
 }
 .cc-card-body {
-  padding: 20px;
+  padding: 24px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 20px;
 }
-
-// ── Form fields ───────────────────────────────────────────────────────────
-.cc-field {
-  width: 100%;
-  display: block;
-  margin-bottom: 4px;
-}
-.cc-req {
-  color: #ef4444;
-  margin-left: 1px;
+.cc-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
 // ── IPR Declaration Card ──────────────────────────────────────────────────
@@ -225,13 +157,14 @@
   font-size: 13px;
   color: #475569;
   line-height: 1.65;
-  margin: 0 0 16px;
+  margin: 0;
   font-family: Roboto, sans-serif;
 }
 .cc-ipr-check-row {
-  display: flex;
   align-items: center;
-  gap: 8px;
+}
+.cc-ipr-label {
+  cursor: pointer;
 }
 .cc-ipr-link {
   background: none;
@@ -247,6 +180,11 @@
   &:hover {
     color: #154f81;
   }
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
 }
 
 // ── Responsive ────────────────────────────────────────────────────────────
@@ -257,90 +195,66 @@
 }
 
 // ── Self Assessment ───────────────────────────────────────────────────────
+// Reuses the course card (.cc-card*) so both create pages look the same.
 .sa-page {
   padding: 20px 32px 80px;
   background: #f8fafc;
   min-height: calc(100vh - 160px);
   font-family: Roboto, sans-serif;
 }
-.sa-card {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.07),
-    0 1px 2px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
+.sa-fields-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) minmax(0, 1fr);
+  gap: 16px 24px;
+  align-items: start;
 }
-.sa-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 14px 20px;
-  border-bottom: 1px solid #f1f5f9;
-  background: #fafbfc;
-}
-.sa-card-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #ebf4fd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+.sa-retry {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 4px;
+  font: inherit;
+  font-weight: 600;
+  color: #1c5d95;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
 
-  mat-icon {
-    color: #1c5d95;
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
+  &:hover {
+    color: #154f81;
+  }
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+    border-radius: 2px;
   }
 }
-.sa-card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #0f172a;
-  margin: 0;
-  font-family: Roboto, sans-serif;
-}
-.sa-card-sub {
-  font-size: 12px;
-  color: #64748b;
-  margin: 2px 0 0;
-  font-family: Roboto, sans-serif;
-}
-.sa-card-body {
-  padding: 20px;
-}
-.sa-fields-row {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-.sa-field {
-  flex: 1;
-}
 
-// (search + select are now a single mat-autocomplete field — no extra wrappers needed)
-
-// Overlay panel appended to body — ::ng-deep required to reach option content
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option .sa-opt-code {
+::ng-deep .mat-mdc-autocomplete-panel.sa-comp-panel .sa-opt-code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   color: #1c5d95;
   background: #eff6ff;
   border: 1px solid #bfdbfe;
   border-radius: 4px;
   padding: 2px 6px;
-  margin-right: 10px;
+  margin-right: 12px;
   letter-spacing: 0.05em;
   flex-shrink: 0;
   min-width: 28px;
-  line-height: 1;
+  line-height: 14px;
+}
+
+@media (max-width: 720px) {
+  .sa-page {
+    padding: 16px 16px 80px;
+  }
+  .sa-fields-row {
+    grid-template-columns: 1fr;
+  }
 }
 
 .disable {

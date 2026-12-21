@@ -31,3 +31,8 @@
 .padding-0 {
   padding: 0px !important;
 }
+
+// The busy ring (<ws-spinner>) in the confirm button while the action runs.
+.dialog-btn-spinner {
+  margin-right: 8px;
+}

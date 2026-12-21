@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs'
+import { of, Subject, throwError } from 'rxjs'
 
 import { AppTocCertificateModalComponent } from './app-toc-certificate-modal.component'
 
@@ -10,7 +10,6 @@ describe('AppTocCertificateModalComponent', () => {
   let dialogRef: any
   let sanitizer: any
   let editorService: any
-  let loader: any
 
   const template = (url: string) => ({ cert_templates: { t1: { url } } })
 
@@ -18,8 +17,7 @@ describe('AppTocCertificateModalComponent', () => {
     dialogRef = { close: jest.fn() }
     sanitizer = { bypassSecurityTrustUrl: jest.fn((u: string) => `safe:${u}`) }
     editorService = { getBatchforCert: jest.fn().mockReturnValue(batchResponse) }
-    loader = { changeLoad: { next: jest.fn() } }
-    return new AppTocCertificateModalComponent(dialogRef, { content: { identifier: 'do_1' }, ...data }, sanitizer, editorService, loader)
+    return new AppTocCertificateModalComponent(dialogRef, { content: { identifier: 'do_1' }, ...data }, sanitizer, editorService)
   }
 
   describe('loading the certificate', () => {
@@ -35,11 +33,12 @@ describe('AppTocCertificateModalComponent', () => {
       })
     })
 
-    it('shows the loader while fetching', () => {
-      const c = build(of([template('http://x/cert.svg')]))
+    it('shows the in-dialog placeholder until the batch lookup answers', () => {
+      const c = build(new Subject<any>())
+      expect(c.isLoading).toBe(true)
       c.ngOnInit()
 
-      expect(loader.changeLoad.next).toHaveBeenCalledWith(true)
+      expect(c.isLoading).toBe(true)
     })
 
     it('takes the certificate url from the first template and sanitises it', () => {
@@ -128,19 +127,28 @@ describe('AppTocCertificateModalComponent', () => {
 
       expect(c.isLoading).toBe(false)
     })
+  })
+})
 
-    it('clears the global loader, which used to stay up for the rest of the session', () => {
-      const c = build(throwError(() => new Error('500')))
-      c.ngOnInit()
+describe('AppTocCertificateModalComponent template', () => {
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const fs = require('fs')
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const path = require('path')
+  const html: string = fs.readFileSync(path.join(__dirname, 'app-toc-certificate-modal.component.html'), 'utf8')
 
-      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
-    })
+  it('shows one loader, a certificate-shaped placeholder, instead of the full-screen ripple', () => {
+    expect(html).toContain('@if (isLoading)')
+    expect(html).toContain('<ws-skeleton-group class="certificate-skeleton"')
+    expect(html).not.toContain('loader-ripple')
   })
 
-  it('clears the global loader on success too', () => {
-    const c = build(of([template('http://x/cert.svg')]))
-    c.ngOnInit()
-
-    expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+  it('shows the empty message only once loading has finished without a certificate', () => {
+    const loading = html.indexOf('@if (isLoading)')
+    const image = html.indexOf('} @else if (img)')
+    const empty = html.indexOf('Please add certificate after publishing')
+    expect(loading).toBeGreaterThan(-1)
+    expect(image).toBeGreaterThan(loading)
+    expect(empty).toBeGreaterThan(image)
   })
 })

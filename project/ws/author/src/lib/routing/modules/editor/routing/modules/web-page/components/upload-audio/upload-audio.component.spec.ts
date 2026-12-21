@@ -13,7 +13,15 @@ describe('UploadAudioComponent', () => {
   beforeEach(() => {
     snackBar = { openFromComponent: jest.fn() }
     uploadService = { upload: jest.fn().mockReturnValue(of({ result: { artifactUrl: 'https://host.example/path/audio.mp3' } })) }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     dialogRef = { close: jest.fn() }
     data = {
       id: 'do_1',

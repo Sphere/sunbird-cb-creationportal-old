@@ -7,14 +7,10 @@ import { HorizontalScrollerComponent } from './horizontal-scroller.component'
 import { MatButtonModule } from '@angular/material/button'
 import { MatIconModule } from '@angular/material/icon'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
+import { SkeletonModule } from '../../components/skeleton/skeleton.module'
 @NgModule({
   declarations: [HorizontalScrollerComponent],
-  imports: [
-    CommonModule,
-    MatButtonModule,
-    MatIconModule,
-    MatProgressSpinnerModule,
-  ],
+  imports: [SkeletonModule, CommonModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule],
   exports: [HorizontalScrollerComponent],
 })
-export class HorizontalScrollerModule { }
+export class HorizontalScrollerModule {}

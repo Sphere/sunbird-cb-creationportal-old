@@ -69,7 +69,16 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
       activeLocale: { locals: ['en'] },
     }
     ref = { detach: jest.fn(), detectChanges: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      reloadTo: jest.fn(),
+    }
     authInitService = {
       ordinals: fullOrdinals(),
       currentPageAction: jest.fn(),
@@ -273,6 +282,8 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
     const stored = (children: any[], over: any = {}) =>
       editorService.readcontentV3.mockReturnValue(of({ identifier: 'do_course', versionKey: 'vkRoot', children, ...over }))
     const updates = () => editorService.updateNewContentV3.mock.calls
+    /** competencyInfo of the Immunisation competency with these levels -- an array of objects. */
+    const info = (levels: unknown[], name = 'Immunisation') => [{ id: '42', name, levels }]
     const updatedIds = () => updates().map((call: any[]) => call[1])
     const rootCall = () => updates().at(-1)
     let dismissed: BehaviorSubject<any>
@@ -316,7 +327,29 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
         }),
       )
       expect(snackBar.open).not.toHaveBeenCalled()
-      expect(router.navigate).toHaveBeenCalledWith(['/author/editor/do_course/collection'])
+      // One card into a full load of the builder: no in-app navigation (a second loader) first.
+      expect(loader.reloadTo).toHaveBeenCalledWith('/author/editor/do_course/collection', 'Opening the updated self assessment')
+      expect(router.navigate).not.toHaveBeenCalled()
+    })
+
+    it('gives each renamed child its own competencyInfo in the same write as its name', async () => {
+      await component.eventSelection('en', competency())
+      expect(updates()[0][0].request.content.competencyInfo).toEqual(info([{ level: 1, name: 'Basic' }]))
+      expect(updates()[1][0].request.content.competencyInfo).toEqual(info([{ level: 2, name: 'Advanced' }]))
+    })
+
+    it('names the competency in competencyInfo as competencies_v1 does, Hindi included', async () => {
+      await component.eventSelection('hi', competency({ 'lang-hi-name': 'टीकाकरण' }))
+      expect(updates()[0][0].request.content.competencyInfo).toEqual(info([{ level: 1, name: 'Basic' }], 'टीकाकरण'))
+      expect(rootCall()[0].request.content.competencyInfo).toEqual(
+        info(
+          [
+            { level: 1, name: 'Basic', identifier: 'do_m1' },
+            { level: 2, name: 'Advanced', identifier: 'do_m2' },
+          ],
+          'टीकाकरण',
+        ),
+      )
     })
 
     it('falls back to a generic level name and the level number', async () => {
@@ -375,12 +408,15 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
           contentType: 'Resource',
           primaryCategory: 'Learning Resource',
           isAssessment: true,
+          competencyInfo: info([{ level: 2, name: 'Informed' }]),
         })
-        expect(rootCall()[0].request.content.competencyLevels).toEqual([
-          { level: 1, name: 'Aware', identifier: 'do_A' },
-          { level: 2, name: 'Informed', identifier: 'do_L2' },
-          { level: 3, name: 'Skilled', identifier: 'do_B' },
-        ])
+        expect(rootCall()[0].request.content.competencyInfo).toEqual(
+          info([
+            { level: 1, name: 'Aware', identifier: 'do_A' },
+            { level: 2, name: 'Informed', identifier: 'do_L2' },
+            { level: 3, name: 'Skilled', identifier: 'do_B' },
+          ]),
+        )
       })
 
       it('links an added level in one hierarchy save that lists every child in level order', async () => {
@@ -408,11 +444,11 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
             isNew: false,
             root: true,
             metadata: {
-              competencyLevels: [
+              competencyInfo: info([
                 { level: 1, name: 'Aware', identifier: 'do_A' },
                 { level: 2, name: 'Informed', identifier: 'do_L2' },
                 { level: 3, name: 'Skilled', identifier: 'do_B' },
-              ],
+              ]),
             },
           },
         })
@@ -424,9 +460,14 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
         snackBar.open.mockReturnValue({ afterDismissed: () => closed.asObservable() })
         await component.eventSelection('en', competency())
         expect(snackBar.open).toHaveBeenCalledWith('Added Level 2 for this competency. Add questions to it.', 'OK', expect.anything())
-        expect(router.navigate).not.toHaveBeenCalled()
+        expect(loader.reloadTo).not.toHaveBeenCalled()
+        // The card is taken down so the message can be read...
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
         closed.next()
-        expect(router.navigate).toHaveBeenCalledWith(['/author/editor/do_course/collection'])
+        // ...and put back up with the same words the startup screen will carry on with.
+        expect(loader.setLabel).toHaveBeenLastCalledWith('Opening the updated self assessment')
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(true)
+        expect(loader.reloadTo).toHaveBeenCalledWith('/author/editor/do_course/collection', 'Opening the updated self assessment')
       })
 
       it('keeps a child whose level the new competency does not have, and says so', async () => {
@@ -436,30 +477,37 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
         ])
         await component.eventSelection('en', competency({ levels: [{ levelNumber: 1, levelName: 'Aware' }] }))
         expect(updatedIds()).toEqual(['do_A', 'do_course'])
-        expect(rootCall()[0].request.content.competencyLevels).toEqual([
-          { level: 1, name: 'Aware', identifier: 'do_A' },
-          { level: 5, name: 'Master', identifier: 'do_E' },
-        ])
+        expect(rootCall()[0].request.content.competencyInfo).toEqual(
+          info([
+            { level: 1, name: 'Aware', identifier: 'do_A' },
+            { level: 5, name: 'Master', identifier: 'do_E' },
+          ]),
+        )
         expect(snackBar.open.mock.calls[0][0]).toContain('"Level 5 : Master" is not a level of this competency')
       })
 
-      it('takes the level from the stored map for a child without a level name', async () => {
-        stored([{ identifier: 'do_X', name: 'Assessment' }], { competencyLevels: '[{"level":2,"name":"Old","identifier":"do_X"}]' })
+      it('takes the level from the stored competencyInfo for a child without a level name', async () => {
+        stored([{ identifier: 'do_X', name: 'Assessment' }], {
+          competencyInfo: [{ id: '9', name: 'Old', levels: [{ level: 2, name: 'Old', identifier: 'do_X' }] }],
+        })
         await component.eventSelection('en', competency())
         expect(updates()[0][0].request.content.name).toBe('Level 2 : Advanced')
         expect(editorService.createV2.mock.calls[0][0].name).toBe('Level 1 : Basic')
       })
     })
 
-    describe('competencyLevels and the root update', () => {
-      it('records the renamed children on the root', async () => {
+    describe('competencyInfo and the root update', () => {
+      it('records the renamed children on the root, next to an unchanged-shape competencies_v1', async () => {
         await component.eventSelection('en', competency())
         const [body, id] = rootCall()
         expect(id).toBe('do_course')
-        expect(body.request.content.competencyLevels).toEqual([
-          { level: 1, name: 'Basic', identifier: 'do_m1' },
-          { level: 2, name: 'Advanced', identifier: 'do_m2' },
-        ])
+        expect(body.request.content.competencyInfo).toEqual(
+          info([
+            { level: 1, name: 'Basic', identifier: 'do_m1' },
+            { level: 2, name: 'Advanced', identifier: 'do_m2' },
+          ]),
+        )
+        expect(body.request.content.competencies_v1).toEqual([{ competencyName: 'Immunisation', competencyId: '42' }])
       })
 
       it('updates the root with its current versionKey, read after the hierarchy save', async () => {
@@ -486,19 +534,21 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
           id === 'do_m2' ? throwError(() => new Error('rename failed')) : of({}),
         )
         await component.eventSelection('en', competency())
-        expect(rootCall()[0].request.content.competencyLevels).toEqual([
-          { level: 1, name: 'Basic', identifier: 'do_m1' },
-          { level: 2, name: 'Old advanced', identifier: 'do_m2' },
-        ])
+        expect(rootCall()[0].request.content.competencyInfo).toEqual(
+          info([
+            { level: 1, name: 'Basic', identifier: 'do_m1' },
+            { level: 2, name: 'Old advanced', identifier: 'do_m2' },
+          ]),
+        )
         expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
       })
 
-      it('sends no map when no child has a level name', async () => {
+      it('records the competency with no levels when no child has a level name', async () => {
         editorService.updateNewContentV3.mockImplementation((_body: any, id: string) =>
           id === 'do_course' ? of({}) : throwError(() => new Error('rename failed')),
         )
         await component.eventSelection('en', competency())
-        expect(rootCall()[0].request.content).not.toHaveProperty('competencyLevels')
+        expect(rootCall()[0].request.content.competencyInfo).toEqual(info([]))
       })
     })
 
@@ -512,8 +562,8 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
         expect(editorService.updateContentV4).not.toHaveBeenCalled()
         expect(rootCall()[0].request.content.versionKey).toBe('do_course')
         expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
-        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
-        expect(router.navigate).toHaveBeenCalledWith(['/author/editor/do_course/collection'])
+        expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
+        expect(loader.reloadTo).toHaveBeenCalledWith('/author/editor/do_course/collection', 'Opening the updated self assessment')
       })
 
       it('still updates the course when it has no children loaded and the read fails', async () => {
@@ -521,7 +571,7 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
         component.contentMeta = { identifier: 'do_course' } as any
         await component.eventSelection('en', competency())
         expect(updatedIds()).toEqual(['do_course'])
-        expect(rootCall()[0].request.content).not.toHaveProperty('competencyLevels')
+        expect(rootCall()[0].request.content.competencyInfo).toEqual(info([]))
       })
 
       it('adds every level to a self assessment with no children', async () => {
@@ -531,20 +581,20 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
         expect(editorService.updateContentV4.mock.calls[0][0].request.data.hierarchy.do_course.children).toEqual(['do_L1', 'do_L2'])
       })
 
-      it('reports a level whose create failed and leaves it out of the map', async () => {
+      it('reports a level whose create failed and leaves it out of competencyInfo', async () => {
         stored([{ identifier: 'do_A', name: 'Level 1 : Basic' }])
         editorService.createV2.mockReturnValue(throwError(() => new Error('create failed')))
         await component.eventSelection('en', competency())
         expect(editorService.updateContentV4).not.toHaveBeenCalled()
-        expect(rootCall()[0].request.content.competencyLevels).toEqual([{ level: 1, name: 'Basic', identifier: 'do_A' }])
+        expect(rootCall()[0].request.content.competencyInfo).toEqual(info([{ level: 1, name: 'Basic', identifier: 'do_A' }]))
         expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
       })
 
-      it('reports created levels whose hierarchy save failed and leaves them out of the map', async () => {
+      it('reports created levels whose hierarchy save failed and leaves them out of competencyInfo', async () => {
         stored([{ identifier: 'do_A', name: 'Level 1 : Basic' }])
         editorService.updateContentV4.mockReturnValue(throwError(() => new Error('save failed')))
         await component.eventSelection('en', competency())
-        expect(rootCall()[0].request.content.competencyLevels).toEqual([{ level: 1, name: 'Basic', identifier: 'do_A' }])
+        expect(rootCall()[0].request.content.competencyInfo).toEqual(info([{ level: 1, name: 'Basic', identifier: 'do_A' }]))
         expect(snackBar.open.mock.calls[0][0]).toContain('Level 2 could not be updated')
       })
 
@@ -561,6 +611,250 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
         await component.eventSelection('en', competency())
         expect(editorService.createV2).not.toHaveBeenCalled()
         expect(editorService.updateContentV4).not.toHaveBeenCalled()
+      })
+    })
+
+    describe('the step-by-step loader', () => {
+      const states = () => loader.setStep.mock.calls.map((call: any[]) => `${call[0]}:${call[1]}`)
+
+      it('lists the read, each rename, each added level and the save, and marks each one off', async () => {
+        stored([{ identifier: 'do_A', versionKey: 'vkA', name: 'Level 1 : Old' }])
+        editorService.createV2.mockReturnValue(of('do_L2'))
+        await component.eventSelection('en', competency())
+        expect(loader.startProgress).toHaveBeenCalledWith('Changing the competency', [], 'Immunisation')
+        expect(loader.addSteps).toHaveBeenNthCalledWith(1, [{ id: 'read', label: 'Reading the self assessment' }])
+        expect(loader.addSteps).toHaveBeenNthCalledWith(2, [
+          { id: 'rename-do_A', label: 'Level 1 : Basic' },
+          { id: 'add-2', label: 'Adding Level 2 : Advanced' },
+          { id: 'save', label: 'Saving the competency' },
+          { id: 'open', label: 'Opening the updated self assessment' },
+        ])
+        expect(states()).toEqual([
+          'read:active',
+          'read:done',
+          'rename-do_A:active',
+          'rename-do_A:done',
+          'add-2:active',
+          'add-2:done',
+          'save:active',
+          'save:done',
+          'open:active',
+        ])
+        // Adding a level is reported, so the card comes down for the message and goes back up
+        // for the reload once it is dismissed (the default snackbar here dismisses at once).
+        expect(loader.changeLoad.next.mock.calls.map((call: any[]) => call[0])).toEqual([true, false, true])
+        expect(loader.reloadTo).toHaveBeenCalledWith('/author/editor/do_course/collection', 'Opening the updated self assessment')
+      })
+
+      it('keeps the card up into the reload when there is nothing to report', async () => {
+        await component.eventSelection('en', competency())
+        expect(snackBar.open).not.toHaveBeenCalled()
+        expect(states()).toContain('open:active')
+        expect(loader.changeLoad.next).not.toHaveBeenCalledWith(false)
+        expect(loader.reloadTo).toHaveBeenCalledTimes(1)
+      })
+
+      it('marks a level that could not be added as failed', async () => {
+        stored([{ identifier: 'do_A', versionKey: 'vkA', name: 'Level 1 : Old' }])
+        editorService.createV2.mockReturnValue(throwError(() => new Error('create failed')))
+        await component.eventSelection('en', competency())
+        expect(states()).toEqual(expect.arrayContaining(['add-2:active', 'add-2:failed', 'save:done']))
+        expect(states()).not.toContain('add-2:done')
+      })
+
+      it('keeps the steps a language switch already started', async () => {
+        loader.progress.value = { title: 'Switching to Hindi', steps: [] }
+        await component.eventSelection('hi', competency())
+        expect(loader.startProgress).not.toHaveBeenCalled()
+        expect(loader.addSteps).toHaveBeenCalledWith([{ id: 'read', label: 'Reading the self assessment' }])
+      })
+
+      it('marks a failed read, rename and save as failed and still ends the loader', async () => {
+        editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+        editorService.updateNewContentV3.mockReturnValue(throwError(() => new Error('save failed')))
+        await component.eventSelection('en', competency())
+        expect(states()).toEqual(expect.arrayContaining(['read:failed', 'rename-do_m1:failed', 'rename-do_m2:failed', 'save:failed']))
+        expect(states()).not.toContain('save:done')
+        // The failures are reported, the card is taken down for the message, and the builder
+        // still opens once it is dismissed.
+        expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
+        expect(loader.reloadTo).toHaveBeenCalledWith('/author/editor/do_course/collection', 'Opening the updated self assessment')
+      })
+
+      it('takes the card down when a language switch lands on a competency with no levels', async () => {
+        loader.progress.value = { title: 'Switching to Hindi', steps: [] }
+        await component.eventSelection('hi', competency({ levels: [] }))
+        expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
+        expect(loader.reloadTo).not.toHaveBeenCalled()
+      })
+
+      it('leaves the loader alone for a competency with no levels when nothing put a card up', async () => {
+        await component.eventSelection('en', competency({ levels: [] }))
+        expect(loader.changeLoad.next).not.toHaveBeenCalled()
+      })
+
+      it('still opens the builder when the last read fails', async () => {
+        stored([{ identifier: 'do_A', versionKey: 'vkA', name: 'Level 1 : Old' }])
+        editorService.createV2.mockReturnValue(of('do_L2'))
+        const read = editorService.readcontentV3.getMockImplementation()
+        let calls = 0
+        editorService.readcontentV3.mockImplementation((...args: any[]) => {
+          calls += 1
+          return calls > 2 ? throwError(() => new Error('read failed')) : read(...args)
+        })
+        await component.eventSelection('en', competency())
+        expect(states()).toContain('open:active')
+        expect(loader.reloadTo).toHaveBeenCalledWith('/author/editor/do_course/collection', 'Opening the updated self assessment')
+      })
+    })
+  })
+  // ------------------------------------------------------ onLanguageSelected --
+
+  describe('onLanguageSelected (switching a self assessment language)', () => {
+    const english = (over: any = {}) => ({
+      entityId: 'UP-C2',
+      name: 'Pregnancy Identification',
+      description: 'English description',
+      levels: [{ levelNumber: 1, levelName: 'Understands anatomy' }],
+      ...over,
+    })
+    const hindi = (over: any = {}) => ({
+      entityId: 'UP-C2',
+      name: 'गर्भावस्था की पहचान',
+      description: 'हिंदी विवरण',
+      levels: [{ levelNumber: 1, levelName: 'शारीरिक रचना को समझना' }],
+      ...over,
+    })
+    const list = (entity: unknown) => editorService.getAllEntities.mockReturnValue(of({ result: { entity } }))
+
+    beforeEach(() => {
+      component.contentForm = fb.group({ lang: 'hi', competencies_v1: null })
+      component.courseData = { lang: 'en' } as any
+      component.contentMeta = { identifier: 'do_sa', lang: 'en' } as any
+      component.proficiencyList = [english()]
+      component.competencies_v1 = english()
+      jest.spyOn(component, 'eventSelection').mockResolvedValue(undefined)
+    })
+
+    it('takes the same competency from the new language list, so its name and levels are in that language', async () => {
+      list([hindi(), { entityId: 'UP-C9', name: 'अन्य' }])
+      await component.onLanguageSelected('hi')
+      expect(editorService.getAllEntities).toHaveBeenCalledWith('hi')
+      expect(component.eventSelection).toHaveBeenCalledWith('hi', hindi())
+      expect(component.competencies_v1).toEqual(hindi())
+      expect(component.proficiencyList).toHaveLength(2)
+      expect(component.searchComp).toBe(component.proficiencyList)
+      expect(component.competencySearchCtrl.value).toEqual(hindi())
+      expect(component.contentForm.controls['competencies_v1'].value).toEqual(hindi())
+      expect(component.contentForm.controls['lang'].value).toBe('hi')
+      expect(snackBar.open).not.toHaveBeenCalled()
+    })
+
+    it('matches on entityId whether it is a number or a string', async () => {
+      component.competencies_v1 = english({ entityId: 42 })
+      list([hindi({ entityId: '42' })])
+      await component.onLanguageSelected('hi')
+      expect(component.eventSelection).toHaveBeenCalledWith('hi', hindi({ entityId: '42' }))
+    })
+
+    it('keeps the language when the competency has no version in the new language, and says why', async () => {
+      list([hindi({ entityId: 'UP-C9' })])
+      await component.onLanguageSelected('hi')
+      expect(component.eventSelection).not.toHaveBeenCalled()
+      expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      expect(component.contentForm.controls['lang'].value).toBe('en')
+      expect(component.competencies_v1).toEqual(english())
+      expect(component.proficiencyList).toEqual([english()])
+      expect(snackBar.open.mock.calls[0][0]).toBe(
+        '"Pregnancy Identification" has no Hindi version in the competency list, so the language stays English.',
+      )
+    })
+
+    it('keeps the language when the new list cannot be loaded', async () => {
+      editorService.getAllEntities.mockReturnValue(throwError(() => new Error('down')))
+      await component.onLanguageSelected('hi')
+      expect(component.eventSelection).not.toHaveBeenCalled()
+      expect(component.contentForm.controls['lang'].value).toBe('en')
+      expect(snackBar.open.mock.calls[0][0]).toContain('could not be loaded')
+    })
+
+    it('keeps the language when the new list comes back empty', async () => {
+      list([])
+      await component.onLanguageSelected('hi')
+      expect(component.eventSelection).not.toHaveBeenCalled()
+      expect(component.contentForm.controls['lang'].value).toBe('en')
+    })
+
+    it('falls back to the loaded content language, then English, as the language to keep', async () => {
+      component.courseData = {} as any
+      component.contentMeta = { identifier: 'do_sa' } as any
+      component.contentForm.controls['lang'].setValue('en')
+      list([])
+      await component.onLanguageSelected('hi')
+      expect(component.contentForm.controls['lang'].value).toBe('en')
+    })
+
+    it('with no competency picked yet, changes only the language and offers that language list', async () => {
+      component.competencies_v1 = null
+      list([hindi()])
+      await component.onLanguageSelected('hi')
+      expect(editorService.getAllEntities).toHaveBeenLastCalledWith('hi')
+      expect(component.proficiencyList).toEqual([hindi()])
+      expect(component.eventSelection).not.toHaveBeenCalled()
+      expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      expect(component.contentForm.controls['lang'].value).toBe('hi')
+    })
+
+    it('after a switch, the list is not loaded again for the same language', async () => {
+      list([hindi()])
+      await component.onLanguageSelected('hi')
+      editorService.getAllEntities.mockClear()
+      component.competencies_v1 = null
+      await component.onLanguageSelected('hi')
+      expect(editorService.getAllEntities).not.toHaveBeenCalled()
+    })
+
+    it('switches back to English the same way', async () => {
+      component.courseData = { lang: 'hi' } as any
+      component.competencies_v1 = hindi()
+      component.contentForm.controls['lang'].setValue('en')
+      list([english()])
+      await component.onLanguageSelected('en')
+      expect(component.eventSelection).toHaveBeenCalledWith('en', english())
+    })
+
+    describe('the step-by-step loader', () => {
+      it('shows the list step, then hands over to the competency change once it matches', async () => {
+        list([hindi()])
+        await component.onLanguageSelected('hi')
+        expect(loader.startProgress).toHaveBeenCalledWith(
+          'Switching to Hindi',
+          [{ id: 'list', label: 'Loading the Hindi competency list' }],
+          'Pregnancy Identification',
+        )
+        expect(loader.setStep).toHaveBeenCalledWith('list', 'active')
+        expect(loader.setStep).toHaveBeenLastCalledWith('list', 'done')
+        expect(loader.changeLoad.next).not.toHaveBeenCalledWith(false)
+      })
+
+      it('turns the loader off when the language is kept', async () => {
+        list([hindi({ entityId: 'UP-C9' })])
+        await component.onLanguageSelected('hi')
+        expect(loader.setStep).not.toHaveBeenCalledWith('list', 'done')
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      })
+
+      it('turns the loader off when the list fails to load', async () => {
+        editorService.getAllEntities.mockReturnValue(throwError(() => new Error('down')))
+        await component.onLanguageSelected('hi')
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      })
+
+      it('shows no steps when only the language changes (no competency picked)', async () => {
+        component.competencies_v1 = null
+        list([hindi()])
+        await component.onLanguageSelected('hi')
+        expect(loader.startProgress).not.toHaveBeenCalled()
       })
     })
   })

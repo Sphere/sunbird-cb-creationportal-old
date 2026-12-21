@@ -5,77 +5,67 @@ ws-app-nav-bar {
   z-index: 1000;
 }
 
-// ── Route-change "Please wait..." loader (uniform with the author card loader) ──
-.route-loader-overlay {
+// ── Route-change indicator ────────────────────────────────────────────────
+// A clear layer mounted at once so nothing is clicked mid-navigation, with a 3px bar
+// along the top that appears only after 300ms (animation-delay + fill-mode backwards),
+// so a quick route change shows nothing at all.
+.route-progress {
   position: fixed;
   inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   z-index: 10000;
-  background: rgba(248, 250, 252, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
-  animation: route-loader-fade-in 0.2s ease;
+  cursor: progress;
 }
 
-@keyframes route-loader-fade-in {
+.route-progress__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  overflow: hidden;
+  background: rgba(28, 93, 149, 0.15);
+  animation: route-progress-in 0.2s ease 0.3s backwards;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 35%;
+    border-radius: 0 2px 2px 0;
+    background: #1c5d95;
+    animation: route-progress-run 1.2s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  }
+}
+
+@keyframes route-progress-in {
   from {
     opacity: 0;
   }
-  to {
-    opacity: 1;
-  }
 }
 
-.route-loader-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 32px 48px;
-  box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.1),
-    0 2px 8px rgba(0, 0, 0, 0.06);
-  animation: route-loader-pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-@keyframes route-loader-pop-in {
+@keyframes route-progress-run {
   from {
-    transform: scale(0.88);
-    opacity: 0;
+    transform: translateX(-100%);
   }
   to {
-    transform: scale(1);
-    opacity: 1;
+    transform: translateX(300%);
   }
 }
 
-.route-loader-spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #1c5d95;
-  border-radius: 50%;
-  animation: route-loader-spin 0.75s linear infinite;
-}
+// While the author "Please wait" card is drawn the bar hides itself (rule in the
+// global loader-card stylesheet), so the two never show together.
 
-@keyframes route-loader-spin {
-  to {
-    transform: rotate(360deg);
+@media (prefers-reduced-motion: reduce) {
+  .route-progress__bar {
+    animation: none;
   }
-}
 
-.route-loader-text {
-  font-size: 13px;
-  font-weight: 500;
-  color: #64748b;
-  font-family: Roboto, sans-serif;
-  margin: 0;
-  letter-spacing: 0.1px;
+  .route-progress__bar::after {
+    animation-duration: 3s;
+    animation-timing-function: linear;
+  }
 }
 
 .height-on-bottom {

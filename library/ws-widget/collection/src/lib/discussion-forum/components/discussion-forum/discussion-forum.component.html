@@ -16,37 +16,42 @@
         Comment
       </button>
       <div *ngIf="isPostingDiscussion" class="text-center">
-        <mat-spinner class="display-inline-block" [diameter]="30" [strokeWidth]="3"></mat-spinner>
+        <ws-spinner class="display-inline-block" size="30" />
       </div>
       <div></div>
     </div>
     <div></div>
   </div> -->
   <div class="discussion-body mb-6">
-    <div *ngIf="discussionFetchStatus === 'none'" class="no-conversation mat-toolbar" i18n>
-      There aren’t any conversations yet
-    </div>
-    <ws-widget-discussion-post [post]="reply" (deleteSuccess)="onDeletePost(i)"
-      *ngFor="let reply of discussionResult.result; let i = index"></ws-widget-discussion-post>
+    <div *ngIf="discussionFetchStatus === 'none'" class="no-conversation mat-toolbar" i18n>There aren’t any conversations yet</div>
+    <ws-widget-discussion-post
+      [post]="reply"
+      (deleteSuccess)="onDeletePost(i)"
+      *ngFor="let reply of discussionResult.result; let i = index"
+    ></ws-widget-discussion-post>
     <div *ngIf="discussionFetchStatus === 'fetching'" class="margin-top-s margin-bottom-s text-center">
-      <mat-spinner class="display-inline-block" [strokeWidth]="5"></mat-spinner>
+      <ws-spinner class="display-inline-block" size="40" />
     </div>
     <div class="text-center margin-top-s" *ngIf="discussionFetchStatus === 'hasMore'">
-      <button name="discussion-forum-show-more-posts-button" mat-stroked-button [color]="'primary'"
-        [disabled]="discussionFetchStatus === 'fetching'" class="width-1-1" type="button" i18n
-        (click)="fetchDiscussion()">
+      <button
+        name="discussion-forum-show-more-posts-button"
+        mat-stroked-button
+        [color]="'primary'"
+        [disabled]="discussionFetchStatus === 'fetching'"
+        class="width-1-1"
+        type="button"
+        i18n
+        (click)="fetchDiscussion()"
+      >
         Show More Posts
       </button>
     </div>
   </div>
-
 </div>
 
 <div [hidden]="!isRestricted">
   <div class="discussion-body mb-6">
-    <div class="no-conversation mat-toolbar" i18n>
-      Discussion Forum is disabled currently.
-    </div>
+    <div class="no-conversation mat-toolbar" i18n>Discussion Forum is disabled currently.</div>
   </div>
 </div>
 <!-- PID to corses of group and get all user of that group -->

@@ -7,3 +7,8 @@
   right: 50px;
   cursor: pointer;
 }
+
+// Device picker: the shared native select (src/styles/_ws-forms.scss).
+.viewer-device-select {
+  min-width: 180px;
+}

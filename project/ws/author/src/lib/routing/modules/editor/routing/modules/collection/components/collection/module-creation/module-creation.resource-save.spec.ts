@@ -77,7 +77,19 @@ describe('ModuleCreationComponent (resource save path)', () => {
     }
     router = { navigate: jest.fn(), navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      failActiveStep: jest.fn(),
+      release: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
+    loader.hold = jest.fn(() => loader.release)
     accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
     uploadService = { upload: jest.fn().mockReturnValue(of({ name: 'ok', artifactUrl: 'https://cdn/bucket/x.png' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
@@ -553,7 +565,7 @@ describe('ModuleCreationComponent (resource save path)', () => {
         identifier: 'do_new',
         nodeClicked: false,
       })
-      expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
+      expect(loader.release).toHaveBeenCalledTimes(1)
     })
 
     it('announces the file type when one is given', async () => {
@@ -642,11 +654,115 @@ describe('ModuleCreationComponent (resource save path)', () => {
       expect(storeService.selectedNodeChange.next).not.toHaveBeenCalled()
     })
 
-    it('drops the loader when creation fails', async () => {
+    it('drops the loader when creation fails, and says so', async () => {
       storeService.createChildOrSibling.mockResolvedValue(false)
       await component.setContentType('link')
-      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(loader.setStep).toHaveBeenCalledWith('create', 'failed')
+      expect(snackBar.open).toHaveBeenCalledWith('The resource could not be created. Try again.', 'OK', expect.anything())
+      expect(loader.release).toHaveBeenCalledTimes(1)
       expect(component.subAction).not.toHaveBeenCalled()
+      expect(editorService.updateContentV4).not.toHaveBeenCalled()
+    })
+
+    describe('one loader for the whole job, until the list shows the resource', () => {
+      const listed = { identifier: 'do_course', versionKey: 'vk', children: [{ identifier: 'do_new' }] }
+      const states = () => loader.setStep.mock.calls.map((call: any[]) => `${call[0]}:${call[1]}`)
+
+      it('holds the loader from the start, shows each step, and releases it only after the list is refreshed', async () => {
+        editorService.readcontentV3.mockReturnValue(of(listed))
+        component.resourceType = 'SCORM v1.1/1.2'
+        await component.setContentType('upload', 'zip')
+        expect(loader.startProgress).toHaveBeenCalledWith(
+          'Adding the resource',
+          [
+            { id: 'create', label: 'Creating the resource' },
+            { id: 'place', label: 'Adding it to the course' },
+            { id: 'refresh', label: 'Showing it in the course' },
+          ],
+          'SCORM v1.1/1.2',
+        )
+        expect(states()).toEqual(['create:active', 'create:done', 'place:active', 'refresh:active', 'place:done', 'refresh:done'])
+        expect(component.courseData).toBe(listed)
+        expect(snackBar.open).not.toHaveBeenCalled()
+        // The details open after the list has the resource, and the loader ends after both.
+        const order = (fn: jest.Mock) => fn.mock.invocationCallOrder.at(-1) as number
+        expect(order(editorService.readcontentV3)).toBeLessThan(order(component.subAction as unknown as jest.Mock))
+        expect(order(component.subAction as unknown as jest.Mock)).toBeLessThan(order(loader.release))
+      })
+
+      it('never turns the loader off on a timer', async () => {
+        jest.useFakeTimers()
+        try {
+          storeService.createChildOrSibling.mockReturnValue(new Promise(() => undefined))
+          void component.setContentType('link')
+          jest.advanceTimersByTime(60000)
+          expect(loader.changeLoad.next).not.toHaveBeenCalledWith(false)
+          expect(loader.release).not.toHaveBeenCalled()
+        } finally {
+          jest.useRealTimers()
+        }
+      })
+
+      it('names the module step when adding into a module', async () => {
+        component.addResourceModule = { module: true, courseID: 'do_course', modID: 'do_unit' } as any
+        storeService.getNewTreeHierarchy.mockReturnValue({ do_unit: { children: [] } })
+        await component.setContentType('link')
+        expect(loader.startProgress.mock.calls[0][1][1]).toEqual({ id: 'place', label: 'Adding it to the module' })
+      })
+
+      it('counts a save that failed but landed anyway as done', async () => {
+        editorService.updateContentV4.mockReturnValue(throwError(() => new Error('timeout')))
+        editorService.readcontentV3.mockReturnValue(of(listed))
+        await component.setContentType('link')
+        expect(states()).toEqual(expect.arrayContaining(['place:done', 'refresh:done']))
+        expect(snackBar.open).not.toHaveBeenCalled()
+        expect(loader.release).toHaveBeenCalledTimes(1)
+      })
+
+      it('says so when the course does not list the resource, and still ends the loader', async () => {
+        editorService.updateContentV4.mockReturnValue(throwError(() => new Error('down')))
+        await component.setContentType('link')
+        expect(states()).toEqual(expect.arrayContaining(['place:failed', 'refresh:failed']))
+        expect(snackBar.open.mock.calls[0][0]).toContain('did not confirm it was added')
+        expect(loader.release).toHaveBeenCalledTimes(1)
+      })
+
+      it('finds a resource added inside a module', async () => {
+        component.addResourceModule = { module: true, courseID: 'do_course', modID: 'do_unit' } as any
+        storeService.getNewTreeHierarchy.mockReturnValue({ do_unit: { children: [] } })
+        editorService.readcontentV3.mockReturnValue(
+          of({ identifier: 'do_course', children: [{ identifier: 'do_unit', children: [{ identifier: 'do_new' }] }] }),
+        )
+        await component.setContentType('link')
+        expect(states()).toContain('refresh:done')
+      })
+
+      it('reads the course again once when the refresh read fails', async () => {
+        editorService.readcontentV3
+          .mockReturnValueOnce(of({ identifier: 'do_course', children: [] }))
+          .mockReturnValueOnce(throwError(() => new Error('blip')))
+          .mockReturnValueOnce(of(listed))
+        await component.setContentType('link')
+        expect(component.courseData).toBe(listed)
+        expect(states()).toContain('refresh:done')
+      })
+
+      it('marks a failed module link as failed when the course does not list it', async () => {
+        component.addResourceModule = { module: true, courseID: 'do_course', modID: 'do_unit' } as any
+        editorService.resourceToModule.mockReturnValue(throwError(() => new Error('link failed')))
+        await component.setContentType('link')
+        expect(editorService.updateContentV4).not.toHaveBeenCalled()
+        expect(states()).toContain('place:failed')
+        expect(loader.release).toHaveBeenCalledTimes(1)
+      })
+
+      it('ends the loader and marks where it stopped on an unexpected error', async () => {
+        storeService.createChildOrSibling.mockRejectedValue(new Error('boom'))
+        await component.setContentType('link')
+        expect(loader.failActiveStep).toHaveBeenCalled()
+        expect(snackBar.open).toHaveBeenCalledWith('The resource could not be added. Try again.', 'OK', expect.anything())
+        expect(loader.release).toHaveBeenCalledTimes(1)
+      })
     })
   })
 

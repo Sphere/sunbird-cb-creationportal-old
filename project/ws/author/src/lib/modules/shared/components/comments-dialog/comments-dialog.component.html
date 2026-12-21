@@ -91,23 +91,31 @@
     </div>
 
     <form [formGroup]="commentsForm">
-      <mat-form-field
-        appearance="outline"
-        class="cd-field"
-        [ngClass]="{ 'mat-form-field-invalid': showError(commentsForm.controls.comments) }"
-      >
-        <mat-label i18n>Comments <span class="cd-req" aria-hidden="true">*</span></mat-label>
+      @let commentsCtrl = commentsForm.controls.comments;
+      @let commentsInvalid = showError(commentsCtrl) || (commentsCtrl.touched && commentsCtrl.invalid);
+      <div class="ws-field cd-field">
+        <label class="ws-label" for="comments-dialog-review-comments"
+          ><span i18n>Comments</span> <span class="ws-req" aria-hidden="true">*</span></label
+        >
         <textarea
           id="comments-dialog-review-comments"
-          matInput
+          class="ws-input"
+          [class.is-invalid]="commentsInvalid"
           formControlName="comments"
           rows="3"
           i18n-placeholder
           placeholder="Describe the outcome of your review..."
+          [attr.aria-invalid]="commentsInvalid ? true : null"
+          aria-describedby="comments-dialog-review-comments-help"
         ></textarea>
-        <mat-hint i18n>e.g. This content is accepted / rejected because...</mat-hint>
-        <mat-error *ngIf="showError(commentsForm.controls.comments)" i18n>Comment is mandatory</mat-error>
-      </mat-form-field>
+        <div class="ws-field-footer" id="comments-dialog-review-comments-help">
+          @if (commentsInvalid) {
+            <p class="ws-error" role="alert" i18n>Comment is mandatory</p>
+          } @else {
+            <span class="ws-hint" i18n>e.g. This content is accepted / rejected because...</span>
+          }
+        </div>
+      </div>
     </form>
 
     <ws-auth-status-track *ngIf="showNewFlow" [isDialog]="false" [content]="contentMeta"></ws-auth-status-track>
@@ -143,23 +151,31 @@
 
   <div class="cd-body">
     <form [formGroup]="commentsForm">
-      <mat-form-field
-        appearance="outline"
-        class="cd-field"
-        [ngClass]="{ 'mat-form-field-invalid': showError(commentsForm.controls.comments) }"
-      >
-        <mat-label i18n>Comments <span class="cd-req" aria-hidden="true">*</span></mat-label>
+      @let commentsCtrl = commentsForm.controls.comments;
+      @let commentsInvalid = showError(commentsCtrl) || (commentsCtrl.touched && commentsCtrl.invalid);
+      <div class="ws-field cd-field">
+        <label class="ws-label" for="comments-dialog-send-review-comments"
+          ><span i18n>Comments</span> <span class="ws-req" aria-hidden="true">*</span></label
+        >
         <textarea
           id="comments-dialog-send-review-comments"
-          matInput
+          class="ws-input"
+          [class.is-invalid]="commentsInvalid"
           formControlName="comments"
           rows="3"
           i18n-placeholder
           placeholder="Provide your comments for the reviewer..."
+          [attr.aria-invalid]="commentsInvalid ? true : null"
+          aria-describedby="comments-dialog-send-review-comments-help"
         ></textarea>
-        <mat-hint i18n>For example: Please provide a comment about the course...</mat-hint>
-        <mat-error *ngIf="showError(commentsForm.controls.comments)" i18n>Comment is mandatory</mat-error>
-      </mat-form-field>
+        <div class="ws-field-footer" id="comments-dialog-send-review-comments-help">
+          @if (commentsInvalid) {
+            <p class="ws-error" role="alert" i18n>Comment is mandatory</p>
+          } @else {
+            <span class="ws-hint" i18n>For example: Please provide a comment about the course...</span>
+          }
+        </div>
+      </div>
     </form>
 
     <ws-auth-status-track *ngIf="showNewFlow" [isDialog]="false" [content]="contentMeta"></ws-auth-status-track>

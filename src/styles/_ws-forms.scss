@@ -1,0 +1,606 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  Shared form controls — one look for every field in the app
+//
+//  Native elements, not mat-form-field (MDC form-field internals cannot be reliably
+//  restyled; see docs/claude/design-constitution.md). formControlName / ngModel /
+//  matAutocomplete all work on them.
+//
+//    <div class="ws-field">
+//      <label class="ws-label" for="x">Name <span class="ws-req">*</span></label>
+//      <input id="x" class="ws-input" formControlName="name" />
+//      <div class="ws-field-footer">
+//        <span class="ws-hint">Helper text</span>
+//        <span class="ws-counter">12 / 100</span>
+//      </div>
+//    </div>
+//
+//  Dropdown: <label class="ws-label" id="x-label">Language</label>
+//            <mat-select id="x" class="ws-input ws-dropdown" aria-labelledby="x-label"
+//                        formControlName="lang" placeholder="Select language">
+//              <mat-option value="en">English</mat-option>
+//            </mat-select>
+//            A bare mat-select (no mat-form-field): our field box, and the same white
+//            panel as every autocomplete list (.ws-select-panel, set app-wide in AppModule).
+//            Use it instead of a native <select>, whose popup the browser draws in its own style.
+//  Select:   <div class="ws-select"><select class="ws-input">…</select></div>  (legacy; prefer the dropdown)
+//  Icon:    <div class="ws-input-group"><mat-icon>search</mat-icon><input class="ws-input" /></div>
+//  Error:   <p class="ws-error" role="alert">…</p>   (or .ws-input.is-invalid / ng-invalid.ng-touched)
+//  Check:   <label class="ws-check"><input type="checkbox" /> <span>Text</span></label>
+//  Chips:   <div class="ws-chip-field" matAutocompleteOrigin #o="matAutocompleteOrigin">
+//             <mat-chip-grid>…<input class="ws-chip-input" [matAutocompleteConnectedTo]="o" …/></mat-chip-grid>
+//           </div>
+//
+//  No !important anywhere: these are plain classes, so a component can still adjust them.
+// ═══════════════════════════════════════════════════════════════════════════
+
+$ws-form-border: #b8c9d9;
+$ws-form-border-hover: #8aaac8;
+$ws-form-focus: #1c5d95;
+$ws-form-text: #1a2d45;
+$ws-form-muted: #64748b; // 4.7:1 on white, AA for small text
+$ws-form-placeholder: #94a3b8;
+$ws-form-error: #c0392b;
+$ws-form-disabled-bg: #f1f5f9;
+
+.ws-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  font-family: Roboto, sans-serif;
+}
+
+.ws-label {
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: $ws-form-text;
+}
+
+.ws-req {
+  color: $ws-form-error;
+  margin-left: 2px;
+}
+
+.ws-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 16px;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 22px;
+  color: $ws-form-text;
+  background: #ffffff;
+  border: 1px solid $ws-form-border;
+  border-radius: 8px;
+  outline: none;
+  // The focus ring is a shadow, so the 2px focus border never shifts the layout.
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &::placeholder {
+    color: $ws-form-placeholder;
+    opacity: 1;
+  }
+
+  &:hover:not(:disabled) {
+    border-color: $ws-form-border-hover;
+  }
+
+  &:focus,
+  &:focus-visible {
+    border-color: $ws-form-focus;
+    box-shadow: 0 0 0 1px $ws-form-focus;
+  }
+
+  &:disabled {
+    background: $ws-form-disabled-bg;
+    color: $ws-form-muted;
+    cursor: not-allowed;
+  }
+
+  &.is-invalid,
+  &.ng-invalid.ng-touched {
+    border-color: $ws-form-error;
+
+    &:focus,
+    &:focus-visible {
+      box-shadow: 0 0 0 1px $ws-form-error;
+    }
+  }
+}
+
+textarea.ws-input {
+  min-height: 96px;
+  resize: vertical;
+}
+
+// A native select with the app's chevron instead of the browser's.
+.ws-select {
+  position: relative;
+
+  .ws-input {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 40px;
+    cursor: pointer;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 16px;
+    width: 8px;
+    height: 8px;
+    margin-top: -6px;
+    border-right: 2px solid $ws-form-muted;
+    border-bottom: 2px solid $ws-form-muted;
+    transform: rotate(45deg);
+    pointer-events: none;
+  }
+}
+
+// ── Dropdown: a bare <mat-select class="ws-input ws-dropdown"> ──────────────
+// The box (border, padding, hover, focus ring, invalid) comes from .ws-input, or from
+// a page's own input class (e.g. .module-input). This styles what is inside: the text,
+// the placeholder, the chevron, and the open and disabled states.
+.ws-dropdown.mat-mdc-select {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  cursor: pointer;
+  --mat-select-trigger-text-font: Roboto, sans-serif;
+  --mat-select-trigger-text-size: 14px;
+  --mat-select-trigger-text-line-height: 22px;
+  --mat-select-trigger-text-weight: 400;
+  --mat-select-trigger-text-tracking: normal;
+  --mat-select-enabled-trigger-text-color: #{$ws-form-text};
+  --mat-select-disabled-trigger-text-color: #{$ws-form-muted};
+  --mat-select-placeholder-text-color: #{$ws-form-placeholder};
+
+  .mat-mdc-select-trigger {
+    min-height: 22px;
+    gap: 12px;
+  }
+
+  // The same chevron as the rest of the app, turning up while the list is open.
+  .mat-mdc-select-arrow-wrapper {
+    height: 22px;
+  }
+
+  .mat-mdc-select-arrow {
+    width: 8px;
+    height: 8px;
+    margin: -4px 4px 0;
+    border-right: 2px solid $ws-form-muted;
+    border-bottom: 2px solid $ws-form-muted;
+    transform: rotate(45deg);
+    transition: transform 0.15s ease;
+
+    svg {
+      display: none;
+    }
+  }
+
+  &[aria-expanded='true'] {
+    border-color: $ws-form-focus;
+    box-shadow: 0 0 0 1px $ws-form-focus;
+
+    .mat-mdc-select-arrow {
+      margin-top: 4px;
+      transform: rotate(-135deg);
+    }
+  }
+
+  &.mat-mdc-select-disabled {
+    background: $ws-form-disabled-bg;
+    cursor: not-allowed;
+  }
+}
+
+// A smaller dropdown for dense toolbars and side panels.
+.ws-dropdown--compact.mat-mdc-select {
+  min-height: 34px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  --mat-select-trigger-text-size: 13px;
+}
+
+// ── Option panel: every mat-select and mat-autocomplete list in the app ────
+// Added to each overlay pane through MAT_SELECT_CONFIG / MAT_AUTOCOMPLETE_DEFAULT_OPTIONS
+// (src/app/app.module.ts), so one white panel with a soft shadow is used everywhere.
+.ws-select-panel {
+  --mat-select-panel-background-color: #ffffff;
+  --mat-autocomplete-background-color: #ffffff;
+  --mat-select-container-elevation-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --mat-autocomplete-container-elevation-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --mat-autocomplete-container-shape: 8px;
+  --mat-option-label-text-font: Roboto, sans-serif;
+  --mat-option-label-text-size: 14px;
+  --mat-option-label-text-line-height: 20px;
+  --mat-option-label-text-weight: 400;
+  --mat-option-label-text-tracking: normal;
+  --mat-option-label-text-color: #{$ws-form-text};
+  --mat-option-hover-state-layer-color: #ebf4fd;
+  --mat-option-focus-state-layer-color: #ebf4fd;
+  --mat-option-selected-state-layer-color: #ebf4fd;
+  --mat-option-selected-state-label-text-color: #{$ws-form-focus};
+  --mat-pseudo-checkbox-minimal-selected-checkmark-color: #{$ws-form-focus};
+
+  .mat-mdc-select-panel,
+  .mat-mdc-autocomplete-panel {
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 4px 0;
+  }
+
+  // A small gap between the field and the list, on whichever side it opens.
+  .mat-mdc-select-panel {
+    margin-top: 4px;
+  }
+
+  // Material's own rule for a list that opens upward is more specific; match it.
+  &.mat-mdc-select-panel-above div.mat-mdc-select-panel {
+    margin-top: 0;
+    margin-bottom: 4px;
+    border-radius: 8px;
+  }
+
+  .mat-mdc-option {
+    min-height: 40px;
+    padding: 0 16px;
+  }
+
+  .mat-mdc-option.mdc-list-item--selected:not(.mdc-list-item--disabled) .mdc-list-item__primary-text {
+    font-weight: 500;
+  }
+
+  .mat-mdc-option.mdc-list-item--disabled {
+    opacity: 0.5;
+  }
+}
+
+// An input with a leading icon (search, link …).
+.ws-input-group {
+  position: relative;
+
+  > .mat-icon {
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 20px;
+    height: 20px;
+    margin-top: -10px;
+    font-size: 20px;
+    color: $ws-form-muted;
+    pointer-events: none;
+  }
+
+  .ws-input {
+    padding-left: 40px;
+  }
+}
+
+// A borderless input for a container that draws the border itself, such as a search pill.
+// Give the container .ws-search-shell so it shows focus like a field does.
+.ws-bare-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 22px;
+  color: $ws-form-text;
+
+  &::placeholder {
+    color: $ws-form-placeholder;
+    opacity: 1;
+  }
+}
+
+.ws-search-shell {
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:focus-within {
+    border-color: $ws-form-focus;
+    box-shadow: 0 0 0 1px $ws-form-focus;
+  }
+}
+
+// A date input with Material's datepicker button inside its right edge.
+//   <div class="ws-date"><input class="ws-input" [matDatepicker]="p" />
+//     <mat-datepicker-toggle class="ws-date__toggle" [for]="p" /><mat-datepicker #p /></div>
+.ws-date {
+  position: relative;
+
+  .ws-input {
+    padding-right: 48px;
+  }
+
+  .ws-date__toggle {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    transform: translateY(-50%);
+    color: $ws-form-muted;
+    // A 36px button so it fits inside the 40px field.
+    --mat-icon-button-state-layer-size: 36px;
+    --mdc-icon-button-state-layer-size: 36px;
+
+    .mat-mdc-icon-button {
+      padding: 6px;
+    }
+  }
+}
+
+// A Material chip list (mat-chip-grid + matChipInputFor) framed like .ws-input.
+// The chips and their autocomplete stay Material; only the frame around them is ours.
+// Pair the input with matAutocompleteOrigin on this frame so the panel is as wide as the field.
+.ws-chip-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 8px 4px 12px;
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid $ws-form-border;
+  border-radius: 8px;
+  cursor: text;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: $ws-form-border-hover;
+  }
+
+  &:focus-within {
+    border-color: $ws-form-focus;
+    box-shadow: 0 0 0 1px $ws-form-focus;
+  }
+
+  &.is-invalid {
+    border-color: $ws-form-error;
+
+    &:focus-within {
+      box-shadow: 0 0 0 1px $ws-form-error;
+    }
+  }
+
+  &.ws-chip-field--readonly {
+    background: $ws-form-disabled-bg;
+    cursor: default;
+  }
+
+  .mat-mdc-chip-grid {
+    width: 100%;
+  }
+
+  .mdc-evolution-chip-set__chips {
+    align-items: center;
+    gap: 4px 0;
+  }
+}
+
+.ws-chip-input {
+  min-width: 120px;
+  min-height: 30px;
+  padding: 0 4px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 22px;
+  color: $ws-form-text;
+
+  &::placeholder {
+    color: $ws-form-placeholder;
+    opacity: 1;
+  }
+
+  &:disabled {
+    cursor: default;
+  }
+}
+
+// A clear (×) button inside the right edge of a .ws-input-group.
+.ws-input-group--clearable .ws-input {
+  padding-right: 44px;
+}
+
+.ws-input-group__clear {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  transform: translateY(-50%);
+  color: $ws-form-muted;
+  --mat-icon-button-state-layer-size: 36px;
+  --mdc-icon-button-state-layer-size: 36px;
+
+  &.mat-mdc-icon-button {
+    padding: 6px;
+  }
+}
+
+.ws-field-footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 16px;
+}
+
+.ws-hint,
+.ws-counter,
+.ws-error {
+  margin: 0;
+  font-family: Roboto, sans-serif;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.ws-hint {
+  color: $ws-form-muted;
+}
+
+.ws-counter {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: $ws-form-muted;
+  font-variant-numeric: tabular-nums;
+}
+
+.ws-error {
+  color: $ws-form-error;
+}
+
+// A native checkbox in the brand colour, with no Material touch-target padding.
+.ws-check {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: $ws-form-text;
+  cursor: pointer;
+
+  input[type='checkbox'] {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    accent-color: $ws-form-focus;
+    cursor: pointer;
+  }
+
+  input[type='checkbox']:focus-visible {
+    outline: 2px solid $ws-form-focus;
+    outline-offset: 2px;
+  }
+}
+
+// ── Menus ───────────────────────────────────────────────────────────────────
+// Every mat-menu in the app (three-dot actions, language and source pickers, profile, apps):
+// the same white surface, border, radius and shadow as the dropdown lists (.ws-select-panel),
+// 40px rows, 14px Roboto, 20px icons in a muted tone. No class is needed on a menu.
+//  Danger: <button mat-menu-item class="ws-menu-item--danger">  (delete-type actions, in red)
+.mat-mdc-menu-panel {
+  --mat-menu-container-color: #ffffff;
+  --mat-menu-container-shape: 8px;
+  --mat-menu-container-elevation-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+  --mat-menu-item-label-text-font: Roboto, sans-serif;
+  --mat-menu-item-label-text-size: 14px;
+  --mat-menu-item-label-text-line-height: 20px;
+  --mat-menu-item-label-text-weight: 400;
+  --mat-menu-item-label-text-tracking: normal;
+  --mat-menu-item-label-text-color: #{$ws-form-text};
+  --mat-menu-item-icon-color: #{$ws-form-muted};
+  --mat-menu-item-icon-size: 20px;
+  --mat-menu-item-spacing: 12px;
+  --mat-menu-item-leading-spacing: 12px;
+  --mat-menu-item-trailing-spacing: 16px;
+  --mat-menu-item-with-icon-leading-spacing: 12px;
+  --mat-menu-item-with-icon-trailing-spacing: 16px;
+  --mat-menu-item-hover-state-layer-color: #ebf4fd;
+  --mat-menu-item-focus-state-layer-color: #ebf4fd;
+  --mat-menu-divider-color: #e2e8f0;
+  --mat-menu-divider-top-spacing: 4px;
+  --mat-menu-divider-bottom-spacing: 4px;
+
+  min-width: 160px;
+  max-width: 290px;
+  border: 1px solid #e2e8f0;
+
+  .mat-mdc-menu-content {
+    padding: 4px;
+  }
+
+  .mat-mdc-menu-item {
+    min-height: 40px;
+    border-radius: 6px;
+  }
+
+  // The state layer is opaque, so the row colour itself is the hover (no grey wash).
+  .mat-mdc-menu-item:not([disabled]):hover,
+  .mat-mdc-menu-item.cdk-program-focused,
+  .mat-mdc-menu-item.cdk-keyboard-focused,
+  .mat-mdc-menu-item-highlighted {
+    background-color: #ebf4fd;
+  }
+
+  .mat-mdc-menu-item.cdk-keyboard-focused {
+    outline: 2px solid $ws-form-focus;
+    outline-offset: -2px;
+  }
+
+  .mat-mdc-menu-item .mat-icon {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    line-height: 20px;
+  }
+
+  .mat-mdc-menu-item[disabled] {
+    opacity: 0.5;
+  }
+
+  .mat-mdc-menu-item.ws-menu-item--danger {
+    --mat-menu-item-label-text-color: #{$ws-form-error};
+    --mat-menu-item-icon-color: #{$ws-form-error};
+  }
+
+  .mat-mdc-menu-item.ws-menu-item--danger:not([disabled]):hover,
+  .mat-mdc-menu-item.ws-menu-item--danger.cdk-keyboard-focused,
+  .mat-mdc-menu-item.ws-menu-item--danger.cdk-program-focused {
+    background-color: #fdecea;
+  }
+}
+
+// ── Checkboxes ──────────────────────────────────────────────────────────────
+// A mat-checkbox looks like the native .ws-check: an 18px box in the theme blue, 14px label.
+.mat-mdc-checkbox {
+  --mat-checkbox-selected-icon-color: #{$ws-form-focus};
+  --mat-checkbox-selected-hover-icon-color: #{$ws-form-focus};
+  --mat-checkbox-selected-focus-icon-color: #{$ws-form-focus};
+  --mat-checkbox-selected-checkmark-color: #ffffff;
+  --mat-checkbox-unselected-icon-color: #{$ws-form-border-hover};
+  --mat-checkbox-unselected-hover-icon-color: #{$ws-form-focus};
+  --mat-checkbox-unselected-focus-icon-color: #{$ws-form-focus};
+  --mat-checkbox-selected-hover-state-layer-color: #{$ws-form-focus};
+  --mat-checkbox-selected-focus-state-layer-color: #{$ws-form-focus};
+  --mat-checkbox-selected-pressed-state-layer-color: #{$ws-form-focus};
+  --mat-checkbox-unselected-hover-state-layer-color: #{$ws-form-focus};
+  --mat-checkbox-unselected-focus-state-layer-color: #{$ws-form-focus};
+  --mat-checkbox-unselected-pressed-state-layer-color: #{$ws-form-focus};
+  --mat-checkbox-label-text-font: Roboto, sans-serif;
+  --mat-checkbox-label-text-size: 14px;
+  --mat-checkbox-label-text-line-height: 20px;
+  --mat-checkbox-label-text-weight: 400;
+  --mat-checkbox-label-text-tracking: normal;
+  --mat-checkbox-label-text-color: #{$ws-form-text};
+  --mat-checkbox-disabled-label-color: #{$ws-form-placeholder};
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-input,
+  .ws-chip-field,
+  .ws-search-shell,
+  .ws-dropdown .mat-mdc-select-arrow {
+    transition: none;
+  }
+}

@@ -44,13 +44,13 @@
         <ng-container i18n="search: more results">View More</ng-container>
       </button>
       <div *ngIf="searchRequestStatus === 'fetching'" class="margin-top-m flex flex-center">
-        <mat-spinner></mat-spinner>
+        <ws-spinner size="40" />
         <h2 class="h2-title">Loading...</h2>
       </div>
     </div>
   </mat-sidenav-content>
   <div *ngIf="searchRequestStatus === 'fetching'" class="margin-top-m flex flex-center">
-    <mat-spinner></mat-spinner>
+    <ws-spinner size="40" />
     <!-- <h2 class="h2-title">
       Loading...
     </h2> -->

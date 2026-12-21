@@ -22,3 +22,8 @@
 .mat-mdc-dialog-container {
   padding-bottom: 0px;
 }
+
+// The busy ring (<ws-spinner>) in the confirm button while the action runs.
+.dialog-btn-spinner {
+  margin-right: 8px;
+}

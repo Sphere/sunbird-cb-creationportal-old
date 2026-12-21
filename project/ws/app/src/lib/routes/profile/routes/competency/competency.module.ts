@@ -4,7 +4,6 @@ import { CommonModule } from '@angular/common'
 
 import { RouterModule } from '@angular/router'
 
-
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatCardModule } from '@angular/material/card'
 import { MatIconModule } from '@angular/material/icon'
@@ -17,19 +16,18 @@ import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 
 import { WidgetResolverModule } from '@ws-widget/resolver'
 
-
 import { CardDetailComponent } from './components/card-detail/card-detail.component'
 
 import { CompetencyHomeComponent } from './components/competency-home/competency-home.component'
 
 import { AchievementsComponent } from './components/achievements/achievements.component'
 
-import { HorizontalScrollerModule } from '@ws-widget/utils'
-
+import { HorizontalScrollerModule, SkeletonModule } from '@ws-widget/utils'
 
 @NgModule({
   declarations: [CardDetailComponent, CompetencyHomeComponent, AchievementsComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     RouterModule,
     FormsModule,

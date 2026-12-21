@@ -6,7 +6,7 @@ import { RouterModule } from '@angular/router'
 
 import { ActivityStripMultipleComponent } from './activity-strip-multiple.component'
 
-import { HorizontalScrollerModule } from '@ws-widget/utils'
+import { HorizontalScrollerModule, SkeletonModule } from '@ws-widget/utils'
 
 import { WidgetResolverModule } from '@ws-widget/resolver'
 
@@ -19,6 +19,7 @@ import { MatCardModule } from '@angular/material/card'
 @NgModule({
   declarations: [ActivityStripMultipleComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     RouterModule,
     HorizontalScrollerModule,
@@ -31,4 +32,4 @@ import { MatCardModule } from '@angular/material/card'
     MatCardModule,
   ],
 })
-export class ActivityStripMultipleModule { }
+export class ActivityStripMultipleModule {}

@@ -472,21 +472,24 @@ mat-sidenav-container {
   color: #1a2d45;
   line-height: 1.5;
   width: 100%;
-  height: 38px;
+  height: 40px;
   border-radius: 8px;
   background: #fff;
   border: 1px solid #b8c9d9;
   padding: 8px 12px;
   box-sizing: border-box;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
   &:hover {
     border-color: #8aaac8;
   }
+  // Focus ring as a shadow, like .ws-input: the border never thickens, so nothing shifts.
   &:focus {
     outline: none;
     border-color: #1c5d95;
-    border-width: 2px;
+    box-shadow: 0 0 0 1px #1c5d95;
   }
   &::placeholder {
     color: #94a3b8;

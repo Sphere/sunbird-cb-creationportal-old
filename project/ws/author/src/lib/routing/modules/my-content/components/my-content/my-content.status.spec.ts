@@ -1,4 +1,4 @@
-import { of, throwError } from 'rxjs'
+import { of, Subject, throwError } from 'rxjs'
 
 import { MyContentComponent } from './my-content.component'
 
@@ -25,7 +25,15 @@ describe('MyContentComponent (status filters and content actions)', () => {
       },
       activatedRoute: { queryParams: of({ status: 'draft' }) },
       router: { navigate: jest.fn(), navigateByUrl: jest.fn() },
-      loadService: { changeLoad: { next: jest.fn() } },
+      loadService: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        progress: { value: null },
+      },
       accessService: {
         userId: 'user-1',
         hasRole: jest.fn().mockReturnValue(false),
@@ -434,6 +442,67 @@ describe('MyContentComponent (status filters and content actions)', () => {
       expect(component.filterMenuItems).toEqual([{ type: 'existing' }])
     })
 
+    describe('the loading state', () => {
+      const ready = () => {
+        const { component, mocks } = build()
+        component.newDesign = false
+        component.status = 'allCourses'
+        return { component, mocks }
+      }
+
+      it('shows shimmer cards in place of the list instead of covering the page with the app loader', () => {
+        const { component, mocks } = ready()
+        const answer = new Subject<any>()
+        mocks.myContSvc.fetchContent.mockReturnValue(answer)
+        component.fetchContent(false)
+        expect(component.listLoading()).toBe('list')
+        expect(mocks.loadService.changeLoad.next).not.toHaveBeenCalled()
+        answer.next({ result: { content: [{ identifier: 'do_1' }], count: 1 } })
+        expect(component.listLoading()).toBeNull()
+        expect(component.cardContent).toEqual([{ identifier: 'do_1' }])
+      })
+
+      it('adds shimmer cards under the list while the next page loads', () => {
+        const { component, mocks } = ready()
+        mocks.myContSvc.fetchContent.mockReturnValue(new Subject<any>())
+        component.fetchContent(true)
+        expect(component.listLoading()).toBe('more')
+      })
+
+      it('clears the loading state when the list fails to load', () => {
+        const { component, mocks } = ready()
+        mocks.myContSvc.fetchContent.mockReturnValue(throwError(() => new Error('down')))
+        component.fetchContent(false)
+        expect(component.listLoading()).toBeNull()
+        expect(component.fetchError).toBe(true)
+      })
+
+      it('ignores an older answer that arrives after a newer request, so the list never shows the wrong tab', () => {
+        const { component, mocks } = ready()
+        const first = new Subject<any>()
+        const second = new Subject<any>()
+        mocks.myContSvc.fetchContent.mockReturnValueOnce(first).mockReturnValueOnce(second)
+        component.fetchContent(false)
+        component.fetchContent(false)
+        second.next({ result: { content: [{ identifier: 'do_new' }], count: 1 } })
+        first.next({ result: { content: [{ identifier: 'do_old' }], count: 1 } })
+        first.error(new Error('late failure'))
+        expect(component.cardContent).toEqual([{ identifier: 'do_new' }])
+        expect(component.fetchError).toBe(false)
+        expect(component.listLoading()).toBeNull()
+      })
+
+      it('keeps loading while only the older request has answered', () => {
+        const { component, mocks } = ready()
+        const first = new Subject<any>()
+        mocks.myContSvc.fetchContent.mockReturnValueOnce(first).mockReturnValueOnce(new Subject<any>())
+        component.fetchContent(false)
+        component.fetchContent(false)
+        first.next({ result: { content: [{ identifier: 'do_old' }], count: 1 } })
+        expect(component.listLoading()).toBe('list')
+      })
+    })
+
     it('appends the next page when loading more', () => {
       const { component, mocks } = build()
       component.newDesign = false
@@ -490,6 +559,73 @@ describe('MyContentComponent (status filters and content actions)', () => {
       mocks.myContSvc.fetchContent.mockReturnValue(of({ result: { content: [{ identifier: 'do_1' }], count: 1 } }))
       component.fetchContent(false)
       expect(mocks.editorService.getAllEntities).toHaveBeenCalledWith('en')
+    })
+
+    describe('competency names in each card language', () => {
+      const english = [{ entityId: '101', name: 'Birth Planning' }]
+      const hindi = [{ entityId: '101', name: 'जन्म योजना' }]
+      const lists = (mocks: any) =>
+        mocks.editorService.getAllEntities.mockImplementation((language: string) =>
+          of({ result: { entity: language === 'hi' ? hindi : english } }),
+        )
+      const page = (mocks: any, content: any[]) =>
+        mocks.myContSvc.fetchContent.mockReturnValue(of({ result: { content, count: content.length } }))
+
+      it('loads one list per language on the page and gives each card its own', () => {
+        const { component, mocks } = build()
+        component.newDesign = false
+        component.status = 'allCourses'
+        lists(mocks)
+        page(mocks, [
+          { identifier: 'do_en', lang: 'en' },
+          { identifier: 'do_hi', lang: 'hi' },
+          { identifier: 'do_hi2', lang: 'hi' },
+        ])
+        component.fetchContent(false)
+        expect(mocks.editorService.getAllEntities).toHaveBeenCalledTimes(2)
+        expect(component.competencyListFor({ lang: 'hi' })).toEqual(hindi)
+        expect(component.competencyListFor({ lang: 'en' })).toEqual(english)
+        // the first card's list is still kept as before
+        expect(component.proficiencyList).toEqual(english)
+      })
+
+      it('treats a stored full language name, or none, as its code', () => {
+        const { component, mocks } = build()
+        component.newDesign = false
+        component.status = 'allCourses'
+        lists(mocks)
+        page(mocks, [{ identifier: 'do_1', lang: 'Hindi' }, { identifier: 'do_2' }])
+        component.fetchContent(false)
+        expect(mocks.editorService.getAllEntities).toHaveBeenCalledWith('hi')
+        expect(mocks.editorService.getAllEntities).toHaveBeenCalledWith('en')
+        expect(component.competencyListFor({ lang: 'Hindi' })).toEqual(hindi)
+        expect(component.competencyListFor({})).toEqual(english)
+      })
+
+      it('does not load a language list again for the next page', () => {
+        const { component, mocks } = build()
+        component.newDesign = false
+        component.status = 'allCourses'
+        lists(mocks)
+        page(mocks, [{ identifier: 'do_1', lang: 'hi' }])
+        component.fetchContent(false)
+        page(mocks, [{ identifier: 'do_2', lang: 'hi' }])
+        component.fetchContent(true)
+        expect(mocks.editorService.getAllEntities).toHaveBeenCalledTimes(1)
+        expect(component.proficiencyList).toEqual(hindi)
+      })
+
+      it('leaves a card on its stored names when its list fails to load', () => {
+        const { component, mocks } = build()
+        component.newDesign = false
+        component.status = 'allCourses'
+        mocks.editorService.getAllEntities.mockReturnValue(throwError(() => new Error('down')))
+        page(mocks, [{ identifier: 'do_1', lang: 'hi' }])
+        expect(() => component.fetchContent(false)).not.toThrow()
+        // an empty list: the card shows the competency names the content stores
+        expect(component.competencyListFor({ lang: 'hi' })).toEqual([])
+        expect(component.competencyListFor({ lang: 'hi' })).toBe(component.competencyListFor({ lang: 'hi' }))
+      })
     })
 
     it('records the failure and empties the list when the search fails', () => {

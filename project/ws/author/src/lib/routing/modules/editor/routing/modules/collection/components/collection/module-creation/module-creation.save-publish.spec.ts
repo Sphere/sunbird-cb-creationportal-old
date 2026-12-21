@@ -126,7 +126,16 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
     router = { navigateByUrl: jest.fn(), navigate: jest.fn(), url: '/author/editor/do_course/collection' }
     profanityService = { startProfanity: jest.fn().mockReturnValue(of({})) }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'a.pdf' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
@@ -427,70 +436,128 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencies_v1).toEqual(flattened)
     })
 
-    describe('competencyLevels on a self assessment root save', () => {
+    describe('competencyInfo on a self assessment root save', () => {
       const children = [
         { identifier: 'do_l1', name: 'Level 1 : Basic' },
         { identifier: 'do_l3', name: 'Level 3 : Expert' },
       ]
-      const expected = [
+      const competencies_v1 = JSON.stringify([{ competencyName: 'Comp', competencyId: '42' }])
+      const info = (levels: unknown[], competency = { id: '42', name: 'Comp' }) => [{ ...competency, levels }]
+      const expected = info([
         { level: 1, name: 'Basic', identifier: 'do_l1' },
         { level: 3, name: 'Expert', identifier: 'do_l3' },
-      ]
+      ])
       const sent = () => editorService.updateNewContentV3.mock.calls[0][0].request.content
 
       beforeEach(() => {
         component.isSelfAssessment = true
         storeService.parentNode = ['do_course']
-        component.courseData = { identifier: 'do_course', lang: 'en', children } as any
+        component.courseData = { identifier: 'do_course', lang: 'en', children, competencies_v1 } as any
         contentService.upDatedContent = { do_course: { category: 'Resource', name: 'Renamed' } }
       })
 
-      it('adds the map to a self assessment saved before the map existed', async () => {
+      it('adds competencyInfo (an array of objects) to a self assessment saved without it', async () => {
         await component.triggerSaves().toPromise()
-        expect(sent().competencyLevels).toEqual(expected)
+        expect(sent().competencyInfo).toEqual(expected)
+        // competencies_v1 is left exactly as it was: this save does not send it at all.
+        expect(sent()).not.toHaveProperty('competencies_v1')
       })
 
-      it('replaces a stored map that no longer matches the children', async () => {
-        component.courseData.competencyLevels = JSON.stringify([{ level: 2, name: 'Basic', identifier: 'do_l1' }])
+      it('replaces a stored value that no longer matches the children', async () => {
+        component.courseData.competencyInfo = info([{ level: 2, name: 'Basic', identifier: 'do_l1' }])
         await component.triggerSaves().toPromise()
-        expect(sent().competencyLevels).toEqual(expected)
+        expect(sent().competencyInfo).toEqual(expected)
       })
 
-      it('does not resend a map that is already right', async () => {
-        component.courseData.competencyLevels = expected
+      it('keeps the competency name already recorded for the same competency (content language)', async () => {
+        component.courseData.competencyInfo = info([{ level: 1, name: 'Basic', identifier: 'do_l1' }], { id: '42', name: 'तुलना' })
         await component.triggerSaves().toPromise()
-        expect(sent()).not.toHaveProperty('competencyLevels')
+        expect(sent().competencyInfo).toEqual(
+          info(
+            [
+              { level: 1, name: 'Basic', identifier: 'do_l1' },
+              { level: 3, name: 'Expert', identifier: 'do_l3' },
+            ],
+            { id: '42', name: 'तुलना' },
+          ),
+        )
+      })
+
+      it('does not resend a value whose only difference from competencies_v1 is the recorded name', async () => {
+        component.courseData.competencyInfo = info(expected[0].levels, { id: '42', name: 'तुलना' })
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('reads a stored value that arrives as a JSON string', async () => {
+        component.courseData.competencyInfo = JSON.stringify(expected)
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('does not resend a value that is already right', async () => {
+        component.courseData.competencyInfo = expected
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('follows a competency picked in this save', async () => {
+        contentService.upDatedContent = { do_course: { category: 'Resource', competencies_v1: { name: 'New', entityId: 7 } } }
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(
+          info(
+            [
+              { level: 1, name: 'Basic', identifier: 'do_l1' },
+              { level: 3, name: 'Expert', identifier: 'do_l3' },
+            ],
+            { id: '7', name: 'New' },
+          ),
+        )
       })
 
       it('leaves a course that is not a self assessment alone', async () => {
         component.isSelfAssessment = false
         await component.triggerSaves().toPromise()
-        expect(sent()).not.toHaveProperty('competencyLevels')
+        expect(sent()).not.toHaveProperty('competencyInfo')
       })
 
       it('only touches the root, not a level child being saved', async () => {
         storeService.parentNode = ['do_other']
         await component.triggerSaves().toPromise()
-        expect(sent()).not.toHaveProperty('competencyLevels')
+        expect(sent()).not.toHaveProperty('competencyInfo')
       })
 
-      it('sends no map when no child has a level name', async () => {
+      it('sends nothing when the root names no competency', async () => {
+        component.courseData.competencies_v1 = undefined
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('records the competency with no levels when no child has a level name', async () => {
         component.courseData.children = [{ identifier: 'do_x', name: 'Assessment' }]
         await component.triggerSaves().toPromise()
-        expect(sent()).not.toHaveProperty('competencyLevels')
+        expect(sent().competencyInfo).toEqual(info([]))
       })
 
-      it('keeps a stored (backfilled) link for a child whose name shows no level', async () => {
+      it('keeps a stored (backfilled) level for a child whose name shows no level', async () => {
         component.courseData.children = [...children, { identifier: 'do_l2', name: 'Diagnostic Testing' }]
-        component.courseData.competencyLevels = JSON.stringify([...expected, { level: 2, name: 'Diagnostic Testing', identifier: 'do_l2' }])
+        component.courseData.competencyInfo = info([
+          { level: 1, name: 'Basic', identifier: 'do_l1' },
+          { level: 2, name: 'Diagnostic Testing', identifier: 'do_l2' },
+          { level: 3, name: 'Expert', identifier: 'do_l3' },
+        ])
         await component.triggerSaves().toPromise()
-        expect(sent()).not.toHaveProperty('competencyLevels')
+        expect(sent()).not.toHaveProperty('competencyInfo')
       })
 
-      it('drops the stored link of a child that is no longer there', async () => {
-        component.courseData.competencyLevels = [...expected, { level: 2, name: 'Gone', identifier: 'do_gone' }]
+      it('drops the stored level of a child that is no longer there', async () => {
+        component.courseData.competencyInfo = info([
+          { level: 1, name: 'Basic', identifier: 'do_l1' },
+          { level: 2, name: 'Gone', identifier: 'do_gone' },
+          { level: 3, name: 'Expert', identifier: 'do_l3' },
+        ])
         await component.triggerSaves().toPromise()
-        expect(sent().competencyLevels).toEqual(expected)
+        expect(sent().competencyInfo).toEqual(expected)
       })
 
       it('reads hand-typed level names such as "L1 ..." and "Level 3-..."', async () => {
@@ -499,7 +566,7 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
           { identifier: 'do_l3', name: 'Level 3-Expert' },
         ]
         await component.triggerSaves().toPromise()
-        expect(sent().competencyLevels).toEqual(expected)
+        expect(sent().competencyInfo).toEqual(expected)
       })
     })
 
@@ -1214,7 +1281,7 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
     })
 
     it('uses the stored map before the position for a child without a level name', () => {
-      component.courseData = { competencyLevels: JSON.stringify([{ level: 4, name: 'X', identifier: 'do_x' }]) } as any
+      component.courseData = { competencyInfo: [{ id: '1', name: 'C', levels: [{ level: 4, name: 'X', identifier: 'do_x' }] }] } as any
       expect(component.selfAssessmentLevel({ identifier: 'do_x', name: 'Assessment', index: 2 })).toBe(4)
       expect(component.selfAssessmentLevel({ identifier: 'do_y', name: 'Assessment', index: 2 })).toBe(2)
     })

@@ -6,25 +6,26 @@
 </div>
 <mat-dialog-content>
   <form [formGroup]="userActionForm">
-    <label class="sr-only" for="auth-expiry-comments" i18n>Reason for extending or deleting</label>
-    <mat-form-field appearance="fill" class="width-1-1">
+    @let commentsMissing = isSubmitPressed && !userActionForm.controls.comments.value;
+    <div class="ws-field dialog-comments">
+      <label class="ws-label" for="auth-expiry-comments"
+        ><span i18n>Reason for extending or deleting</span> <span class="ws-req" aria-hidden="true">*</span></label
+      >
       <textarea
         id="auth-expiry-comments"
+        class="ws-input"
+        [class.is-invalid]="commentsMissing"
         rows="3"
-        matInput
-        placeholder=" For eg. This content is extended because..."
+        placeholder="For eg. This content is extended because..."
         name="name"
         formControlName="comments"
         required
+        [attr.aria-invalid]="commentsMissing ? true : null"
       ></textarea>
-      <mat-error
-        i18n
-        *ngIf="isSubmitPressed && !userActionForm.controls.comments.value"
-        i18n="Comments Error|Explains Comments is mandatory field"
-      >
-        Comments is mandatory
-      </mat-error>
-    </mat-form-field>
+      @if (commentsMissing) {
+        <p class="ws-error" role="alert" i18n="Comments Error|Explains Comments is mandatory field">Comments is mandatory</p>
+      }
+    </div>
     <div class="flex flex-col md:flex-row">
       <div class="mat-form-field w-full pt-2">
         <span>
@@ -38,18 +39,25 @@
         </div>
       </div>
       <div *ngIf="userActionForm.controls.isExtend.value" class="w-full pt-2">
-        <span>
-          <b i18n>Set New Expiry date</b>
-          <br />
-        </span>
-        <label class="sr-only" for="auth-expiry-new-date" i18n>New expiry date</label>
-        <mat-form-field class="example-full-width">
-          <input id="auth-expiry-new-date" matInput formControlName="expiryDate" [min]="minDate" [matDatepicker]="picker" />
-          <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-          <mat-datepicker #picker></mat-datepicker>
-        </mat-form-field>
-        <div class="flex relative mat-form-field-appearance-fill padding-0" *ngIf="isSubmitPressed && showError">
-          <div class="mat-form-field-subscript-wrapper mat-error" i18n>Update expiry date</div>
+        @let dateMissing = isSubmitPressed && showError;
+        <div class="ws-field">
+          <label class="ws-label" for="auth-expiry-new-date" i18n>Set New Expiry date</label>
+          <div class="ws-date">
+            <input
+              id="auth-expiry-new-date"
+              class="ws-input"
+              [class.is-invalid]="dateMissing"
+              formControlName="expiryDate"
+              [min]="minDate"
+              [matDatepicker]="picker"
+              [attr.aria-invalid]="dateMissing ? true : null"
+            />
+            <mat-datepicker-toggle class="ws-date__toggle" [for]="picker"></mat-datepicker-toggle>
+            <mat-datepicker #picker></mat-datepicker>
+          </div>
+          @if (dateMissing) {
+            <p class="ws-error" role="alert" i18n>Update expiry date</p>
+          }
         </div>
       </div>
     </div>
@@ -67,7 +75,7 @@
     <div class="margin-top-s margin-bottom-s right-align">
       <button cdkFocusInitial mat-dialog-close [disabled]="onAction" mat-raised-button i18n>Cancel</button>
       <button class="margin-left-s" (click)="submitData()" [disabled]="onAction" mat-raised-button color="primary">
-        <mat-spinner [diameter]="25" color="primary" *ngIf="onAction"></mat-spinner>
+        <ws-spinner *ngIf="onAction" class="dialog-btn-spinner" size="18" />
         <ng-container *ngIf="!onAction" i18n>Proceed</ng-container>
       </button>
     </div>

@@ -22,7 +22,15 @@ describe('MyContentComponent (my-content module)', () => {
       },
       activatedRoute: { queryParams: of({ status: 'draft' }) },
       router: { navigate: jest.fn(), navigateByUrl: jest.fn() },
-      loadService: { changeLoad: { next: jest.fn() } },
+      loadService: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        progress: { value: null },
+      },
       accessService: {
         userId: 'user-1',
         hasRole: jest.fn().mockReturnValue(false),

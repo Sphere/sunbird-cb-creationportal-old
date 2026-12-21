@@ -107,7 +107,15 @@ describe('AuthTableOfContentsComponent', () => {
       createChildOrSibling: jest.fn().mockResolvedValue(true),
     }
     editorStore = { currentContent: '', changeActiveCont: { next: jest.fn() } }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = {
       collectionConfig: {
         childrenConfig: {

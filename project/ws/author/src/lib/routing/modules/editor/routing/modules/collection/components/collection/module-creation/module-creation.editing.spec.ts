@@ -64,7 +64,16 @@ describe('ModuleCreationComponent (resource authoring)', () => {
       getNodeModifyData: jest.fn().mockReturnValue({}),
     }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     uploadService = { upload: jest.fn().mockReturnValue(of({ name: 'ok', artifactUrl: 'https://cdn/bucket/x.png' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
     initService = {
@@ -573,6 +582,14 @@ describe('ModuleCreationComponent (resource authoring)', () => {
       expect(component.updatedVersionKey).toBe('vkV2')
       expect(component.moduleButtonName).toBe('Save')
       expect(component.editItem).toBe('do_res')
+    })
+
+    it('still shows the resource and ends the loader when the re-read fails', async () => {
+      editorService.readContentV2.mockReturnValue(throwError(() => new Error('down')))
+      await component.editContent(content())
+      expect(component.editItem).toBe('do_res')
+      expect(component.showAddModuleForm).toBe(true)
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
     })
 
     it('does not re-read a CourseUnit', async () => {

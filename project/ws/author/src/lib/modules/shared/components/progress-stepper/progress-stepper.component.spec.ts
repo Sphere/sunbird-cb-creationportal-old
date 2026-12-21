@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 
+import { SkeletonModule } from '@ws-widget/utils'
 import { AuthInitService } from '@ws/author/src/lib/services/init.service'
 
 import { ProgressStepperComponent } from './progress-stepper.component'
@@ -11,6 +12,7 @@ describe('ProgressStepperComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       declarations: [ProgressStepperComponent],
+      imports: [SkeletonModule],
       providers: [AuthInitService],
     }).compileComponents()
   })
@@ -147,11 +149,53 @@ describe('ProgressStepperComponent', () => {
       expect(btn).toBeFalsy()
     })
 
-    it('should hide the Next button while navigating', () => {
+    it('keeps the Next button in place but disabled while navigating', () => {
       component.isNavigating = true
       fixture.detectChanges()
-      const btn = fixture.nativeElement.querySelector('.stepper-next-btn')
-      expect(btn).toBeFalsy()
+      const btn: HTMLButtonElement = fixture.nativeElement.querySelector('.stepper-next-btn')
+      expect(btn).toBeTruthy()
+      expect(btn.disabled).toBe(true)
+      expect(btn.getAttribute('aria-busy')).toBe('true')
+    })
+
+    it('still honours nextDisabled when not navigating', () => {
+      component.nextDisabled = true
+      fixture.detectChanges()
+      const btn: HTMLButtonElement = fixture.nativeElement.querySelector('.stepper-next-btn')
+      expect(btn.disabled).toBe(true)
+    })
+  })
+
+  describe('navigation indicator', () => {
+    const steps = [
+      { label: '1. Introduction', key: 'Introduction', activeStep: false, completed: true },
+      { label: '2. Course Details', key: 'CourseDetails', activeStep: false, completed: true },
+      { label: '3. Course Builder', key: 'CourseBuilder', activeStep: true, completed: false },
+    ]
+
+    it('shows one ring, on the step being opened, and no second "Please wait" pill', () => {
+      component.steps = steps
+      component.isNavigating = true
+      component.navigatingStep = 'CourseDetails'
+      fixture.detectChanges()
+      const el: HTMLElement = fixture.nativeElement
+      expect(el.querySelectorAll('ws-spinner').length).toBe(1)
+      expect(el.querySelector('.step.navigating ws-spinner')).toBeTruthy()
+      expect(el.querySelector('.nav-wait')).toBeNull()
+    })
+
+    it('stays quiet for screen readers while idle', () => {
+      fixture.detectChanges()
+      const status: HTMLElement = fixture.nativeElement.querySelector('.nav-wait-sr')
+      expect(status.getAttribute('role')).toBe('status')
+      expect(status.textContent?.trim()).toBe('')
+    })
+
+    it('tells screen readers it is waiting while a step opens', () => {
+      component.isNavigating = true
+      fixture.detectChanges()
+      const status: HTMLElement = fixture.nativeElement.querySelector('.nav-wait-sr')
+      expect(status.textContent?.trim()).toBe('Please wait...')
     })
 
     it('should emit onNext when the Next button is clicked', () => {

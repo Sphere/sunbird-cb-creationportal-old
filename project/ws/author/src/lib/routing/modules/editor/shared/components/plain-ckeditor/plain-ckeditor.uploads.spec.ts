@@ -40,7 +40,15 @@ describe('PlainCKEditorComponent (toolbar uploads)', () => {
     uploadService = { upload: jest.fn().mockReturnValue(of({ name: 'ok', artifactUrl: 'https://h/bucket/img.png' })) }
     configurationSvc = { prefChangeNotifier: of(null) }
     accessControlSvc = { locale: 'en', userId: 'u1', userName: 'User One' }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     cdr = { detach: jest.fn(), detectChanges: jest.fn() }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'assetId' } })) }
 

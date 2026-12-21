@@ -65,7 +65,15 @@ describe('FileUploadComponent (transfer)', () => {
       resetOriginalMetaWithHierarchy: jest.fn(),
     }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'https://cdn/bucket/f.pdf' })) }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = {
       authConfig: new Proxy({}, { get: () => ({ type: 'string', defaultValue: { Resource: [{ value: '' }] } }) }),
     }

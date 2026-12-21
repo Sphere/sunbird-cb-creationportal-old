@@ -9,8 +9,6 @@ import { DomSanitizer } from '@angular/platform-browser'
 
 import { EditorService } from '@ws/author/src/lib/routing/modules/editor/services/editor.service'
 
-import { LoaderService } from 'project/ws/author/src/lib/services/loader.service'
-
 import { SafeContentService } from '@ws-widget/utils'
 
 // import { WidgetContentService } from '@ws-widget/collection'
@@ -30,12 +28,13 @@ export class AppTocCertificateModalComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public content: any,
     private sanitizer: DomSanitizer,
     private editorService: EditorService,
-    private loader: LoaderService,
     // private contentSvc: WidgetContentService,
   ) {}
 
   ngOnInit() {
-    this.loader.changeLoad.next(true)
+    // The dialog shows its own placeholder while the certificate loads (isLoading). The
+    // global "Please wait" card is not used here: it sat behind the dialog, so the user saw
+    // two loaders, or none, and it blocked the page underneath.
     const req = {
       request: {
         filters: {
@@ -56,17 +55,16 @@ export class AppTocCertificateModalComponent implements OnInit {
         this.settled()
       },
       // Without this the request could only ever succeed: a failure left both the
-      // dialog and the global loader spinning with nothing shown and no way back.
+      // dialog stuck on its loading placeholder with no way back.
       () => {
         this.settled()
       },
     )
   }
 
-  /** Clears both the in-dialog spinner and the global loader, on either outcome. */
+  /** Ends the loading state on either outcome, so the dialog never hangs on its placeholder. */
   private settled() {
     this.isLoading = false
-    this.loader.changeLoad.next(false)
   }
   async downloadCertificate() {
     this.isLoading = true

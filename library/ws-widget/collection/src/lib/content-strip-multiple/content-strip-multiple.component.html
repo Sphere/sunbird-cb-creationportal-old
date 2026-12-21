@@ -2,7 +2,7 @@
 
 <ng-template #otherTemplate>
   <div *ngIf="showParentLoader" class="text-center my-2">
-    <mat-spinner class="inline-block"></mat-spinner>
+    <ws-spinner class="inline-block" size="40" />
   </div>
   <ng-container *ngIf="showParentError" [wsResolverWidget]="widgetData.errorWidget"></ng-container>
   <ng-container *ngIf="showParentNoData" [wsResolverWidget]="widgetData.noDataWidget"></ng-container>
@@ -74,7 +74,7 @@
               <ng-container [wsResolverWidget]="stripsResultDataMap[key]?.stripInfo?.widget"></ng-container>
             </div>
             <div *ngIf="stripsResultDataMap[key]?.showOnLoader" class="text-center my-2">
-              <mat-spinner [diameter]="40" [strokeWidth]="3"></mat-spinner>
+              <ws-spinner size="40" />
             </div>
             <ng-container
               *ngIf="stripsResultDataMap[key]?.showOnNoData"

@@ -181,18 +181,18 @@
             </div>
             <div class="width-3-4 pl-2">
               <label class="sr-only" for="home-all-content-search-input" i18n>Search for content</label>
-              <mat-form-field class="w-full" appearance="none" [floatLabel]="'never'">
-                <mat-icon matPrefix class="m-auto searchinput flex">search</mat-icon>
+              <div class="flex items-center">
+                <mat-icon class="m-auto searchinput flex" aria-hidden="true">search</mat-icon>
                 <input
                   id="home-all-content-search-input"
+                  class="ws-bare-input"
                   type="text"
                   (keyup.enter)="search()"
-                  matInput
                   #searchInput
                   name="searchBox"
                   placeholder="Search for content"
                 />
-              </mat-form-field>
+              </div>
             </div>
           </div>
           <div class="flex margin-left-xs">

@@ -5,20 +5,21 @@
   </mat-chip>
 </mat-chip-set>
 <div class="flex">
-  <mat-form-field class="width-expand margin-right-m" appearance="fill" floatLabel="never">
-    <mat-icon matSuffix>dashboard</mat-icon>
-    <mat-label i18n>Search content</mat-label>
+  <div class="ws-input-group width-expand margin-right-m">
+    <mat-icon aria-hidden="true">search</mat-icon>
+    <label class="sr-only" [for]="searchInputId" i18n>Search content</label>
     <input
       [id]="searchInputId"
       name="content-search-input"
-      matInput
+      class="ws-input resize-none"
       [(ngModel)]="query"
       (ngModelChange)="debounceSubject.next(true)"
       autocomplete="off"
-      class="resize-none"
+      i18n-placeholder
+      placeholder="Search content"
       required
     />
-  </mat-form-field>
+  </div>
   <div class="btn-filter">
     <button
       name="content-filter-menu-button"

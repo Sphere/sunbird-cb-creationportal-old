@@ -1,6 +1,7 @@
 @import 'ws-vars';
 @import 'ws-mixins';
 @import './utility.scss';
+@import 'ws-forms';
 
 @include print {
   * {
@@ -174,30 +175,7 @@ iframe {
   border: 0;
 }
 
-.mat-menu-panel,
-.mat-mdc-menu-panel {
-  max-width: 290px !important;
-  background-color: #ffffff !important;
-  --mat-menu-container-color: #ffffff;
-  border-radius: 8px !important;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.12),
-    0 1px 4px rgba(0, 0, 0, 0.08) !important;
-}
-
-.mat-mdc-menu-content,
-.mat-menu-content {
-  background-color: #ffffff !important;
-  padding: 4px 0 !important;
-}
-
-.mat-mdc-menu-item,
-.mat-menu-item {
-  background-color: transparent !important;
-  &:hover {
-    background-color: rgba(28, 93, 149, 0.06) !important;
-  }
-}
+// Menus (every mat-menu): see the "Menus" section of _ws-forms.scss.
 
 // Select dropdown panel — clean white surface + on-theme option states
 .mat-mdc-select-panel {

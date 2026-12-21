@@ -17,6 +17,7 @@ describe('DashboardComponent', () => {
     loaderService = {
       changeLoadState: jest.fn(),
       changeLoad: new Subject<boolean>(),
+      setLabel: jest.fn(),
     }
     accessService = { hasRole: jest.fn().mockReturnValue(true) }
     component = new DashboardComponent(snackBar, svc, router, loaderService, accessService)

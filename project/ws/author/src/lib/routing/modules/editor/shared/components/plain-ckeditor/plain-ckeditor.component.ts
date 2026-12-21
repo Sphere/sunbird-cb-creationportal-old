@@ -106,10 +106,8 @@ export class PlainCKEditorComponent implements AfterViewInit, OnInit, OnDestroy 
   @Input() id = ''
   @Input() editMeta = ''
   @Input() location:
-    | typeof CONTENT_BASE_STATIC
-    | typeof CONTENT_BASE_STREAM
-    | typeof CONTENT_BASE_WEBHOST
-    | typeof CONTENT_BASE_WEBHOST_ASSETS = CONTENT_BASE_WEBHOST_ASSETS
+    typeof CONTENT_BASE_STATIC | typeof CONTENT_BASE_STREAM | typeof CONTENT_BASE_WEBHOST | typeof CONTENT_BASE_WEBHOST_ASSETS =
+    CONTENT_BASE_WEBHOST_ASSETS
   @Output() value = new EventEmitter<string>()
   config: any
   configsecond: any
@@ -499,6 +497,7 @@ export class PlainCKEditorComponent implements AfterViewInit, OnInit, OnDestroy 
             const form = new FormData()
             const fileName = file.name.replaceAll(/[^A-Za-z0-9.]/g, '')
             form.set('content', file, file.name.replaceAll(/[^A-Za-z0-9.]/g, ''))
+            this.loaderService.setLabel('Uploading the image')
             this.loaderService.changeLoad.next(true)
             console.log('contentId: this.id, contentType: this.location', this.id, this.location)
 
@@ -699,6 +698,7 @@ export class PlainCKEditorComponent implements AfterViewInit, OnInit, OnDestroy 
             }
             const form = new FormData()
             form.set('content', file, file.name.replaceAll(/[^A-Za-z0-9.]/g, ''))
+            this.loaderService.setLabel('Uploading the file')
             this.loaderService.changeLoad.next(true)
             this.uploadService.upload(form, { contentId: this.id, contentType: this.location }).subscribe(
               data => {

@@ -6,25 +6,26 @@
 </div>
 <mat-dialog-content>
   <form [formGroup]="commentsForm">
-    <label class="sr-only" for="restore-dialog-comments" i18n>Reason for restoring</label>
-    <mat-form-field appearance="fill" class="width-1-1">
+    @let commentsMissing = isSubmitPressed && !commentsForm.controls.comments.value;
+    <div class="ws-field dialog-comments">
+      <label class="ws-label" for="restore-dialog-comments"
+        ><span i18n>Reason for restoring</span> <span class="ws-req" aria-hidden="true">*</span></label
+      >
       <textarea
         id="restore-dialog-comments"
+        class="ws-input"
+        [class.is-invalid]="commentsMissing"
         rows="3"
-        matInput
-        placeholder=" For eg. This content is restored because..."
+        placeholder="For eg. This content is restored because..."
         name="name"
         formControlName="comments"
         required
+        [attr.aria-invalid]="commentsMissing ? true : null"
       ></textarea>
-      <mat-error
-        i18n
-        *ngIf="isSubmitPressed && !commentsForm.controls.comments.value"
-        i18n="Comments Error|Explains Comments is mandatory field"
-      >
-        Comments is mandatory
-      </mat-error>
-    </mat-form-field>
+      @if (commentsMissing) {
+        <p class="ws-error" role="alert" i18n="Comments Error|Explains Comments is mandatory field">Comments is mandatory</p>
+      }
+    </div>
     <div class="mat-form-field mt-4">
       <div class="flex w-100">
         <mat-checkbox formControlName="action" i18n></mat-checkbox>
@@ -40,7 +41,7 @@
     <div class="margin-top-s margin-bottom-s right-align">
       <button cdkFocusInitial mat-dialog-close [disabled]="onAction" mat-raised-button i18n>Cancel</button>
       <button class="margin-left-s" (click)="submitData()" [disabled]="onAction" mat-raised-button color="primary">
-        <mat-spinner [diameter]="25" color="primary" *ngIf="onAction"></mat-spinner>
+        <ws-spinner *ngIf="onAction" class="dialog-btn-spinner" size="18" />
         <ng-container *ngIf="!onAction" i18n>Yes</ng-container>
       </button>
     </div>

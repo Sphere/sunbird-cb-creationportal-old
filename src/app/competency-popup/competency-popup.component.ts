@@ -18,6 +18,8 @@ import { NOTIFICATION_TIME } from '@ws/author/src/lib/constants/constant'
 
 import { LoaderService } from '@ws/author/src/lib/services/loader.service'
 
+import { competencyLanguage, courseCompetencyInfo, officialLevelName, parseCompetencyInfo } from '@ws/author/src/lib/utils/competency-info'
+
 @Component({
   standalone: false,
   selector: 'ws-competency-popup',
@@ -76,21 +78,9 @@ export class CompetencyPopupComponent implements OnInit {
    * array (`['English']`) and with display names, so normalise before asking the
    * entity API, which matches on the code.
    */
-  private static readonly LANG_CODES: { [name: string]: string } = {
-    english: 'en',
-    hindi: 'hi',
-    kannada: 'kn',
-    assamese: 'as',
-    odia: 'or',
-  }
-
-  private normaliseLang(value: any): string {
-    const raw = Array.isArray(value) ? value[0] : value
-    if (typeof raw !== 'string') {
-      return ''
-    }
-    const trimmed = raw.trim()
-    return CompetencyPopupComponent.LANG_CODES[trimmed.toLowerCase()] || trimmed
+  /** The language code for the competency service (older content stores full names such as "English"). */
+  private normaliseLang(value: unknown): string {
+    return competencyLanguage(value)
   }
 
   /**
@@ -223,7 +213,18 @@ export class CompetencyPopupComponent implements OnInit {
       competency: this.disableLevel,
       competencies_v1: arr2,
     }
+    // competencyInfo sits next to competencies_v1 (left exactly as above): the competency with the
+    // levels this course covers and their official names. A self assessment's root keeps its own
+    // (with each level's child), which this level-less path must never overwrite.
+    if (!this.disableLevel && this.parentData?.competency !== true) {
+      meta.competencyInfo = courseCompetencyInfo(
+        arr2,
+        (_id, level) => officialLevelName(proficiency.levels, level),
+        parseCompetencyInfo(this.parentData?.competencyInfo),
+      )
+    }
 
+    this.loader.setLabel('Adding the competency')
     this.loader.changeLoad.next(true)
     this.editorService.updateNewContentV3({ request: { content: meta } }, this.parentData.identifier).subscribe(
       (response: any) => {

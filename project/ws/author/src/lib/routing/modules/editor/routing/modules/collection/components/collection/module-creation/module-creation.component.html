@@ -1,12 +1,4 @@
 <div class="main-model">
-  <div class="overlay" *ngIf="isLoading">
-    <div class="loader-container">
-      <div class="loader-ripple">
-        <div></div>
-        <div></div>
-      </div>
-    </div>
-  </div>
   <div class="mc-builder-wrap" *ngIf="!isSettingsPage">
     <div class="mc-builder">
       <div class="mc-left-col">
@@ -866,7 +858,9 @@
             </span>
 
             <div class="margin-top-s" *ngIf="isSaveModuleFormEnable">
-              <span style="color: #808080" *ngIf="content?.contentType === 'Course'">Course Thumbnail</span>
+              <span style="color: #808080" *ngIf="content?.contentType === 'Course'">{{
+                isSelfAssessment ? 'Self Assessment Thumbnail' : 'Course Thumbnail'
+              }}</span>
             </div>
             <div class="mc-thumbnail-row module-txt-block margin-top-s" *ngIf="content?.contentType === 'CourseUnit'">
               <label class="sr-only" for="mc-module-thumbnail-file" i18n>Upload module thumbnail</label>

@@ -54,7 +54,16 @@ describe('CurateComponent', () => {
     }
     dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }) }
     router = { navigateByUrl: jest.fn() }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     authInitService = { ordinals: { subTitles: ['en', 'hi'] } }
     accessService = {
       rootOrg: 'sunbird',

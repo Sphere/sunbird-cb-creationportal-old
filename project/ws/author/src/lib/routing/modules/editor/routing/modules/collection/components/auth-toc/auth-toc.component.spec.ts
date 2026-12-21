@@ -83,7 +83,15 @@ describe('AuthTocComponent', () => {
       resetOriginalMeta: jest.fn(),
       resetOriginalMetaWithHierarchy: jest.fn(),
     }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = {
       collectionConfig: { childrenConfig: { CourseUnit: { searchFilter: { a: 1 } } } },
     }

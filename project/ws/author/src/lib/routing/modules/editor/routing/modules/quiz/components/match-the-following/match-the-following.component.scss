@@ -125,7 +125,9 @@
   box-sizing: border-box;
   border: 2px solid #cecece;
   border-radius: 4px;
-  box-shadow: 0 5px 5px -3px rgba(0, 0, 0, 0.2), 0 8px 10px 1px rgba(0, 0, 0, 0.14),
+  box-shadow:
+    0 5px 5px -3px rgba(0, 0, 0, 0.2),
+    0 8px 10px 1px rgba(0, 0, 0, 0.14),
     0 3px 14px 2px rgba(0, 0, 0, 0.12);
 }
 
@@ -149,17 +151,28 @@
   color: #1a2d45;
   line-height: 1.5;
   width: 100%;
-  height: 38px;
+  height: 40px;
   border-radius: 8px;
   background: #fff;
   border: 1px solid #b8c9d9;
   padding: 8px 12px;
   box-sizing: border-box;
-  transition: border-color 0.15s;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 
-  &:hover { border-color: #8aaac8; }
-  &:focus { outline: none; border-color: #1C5D95; border-width: 2px; }
-  &::placeholder { color: #94A3B8; }
+  &:hover {
+    border-color: #8aaac8;
+  }
+  // Focus ring as a shadow, like .ws-input: the border never thickens, so nothing shifts.
+  &:focus {
+    outline: none;
+    border-color: #1c5d95;
+    box-shadow: 0 0 0 1px #1c5d95;
+  }
+  &::placeholder {
+    color: #94a3b8;
+  }
 }
 
 .mat-button,

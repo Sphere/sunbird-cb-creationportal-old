@@ -6,7 +6,7 @@
 <div role="main" class="flex search justify-center px-4 mt-12 container-balanced">
   <div class="w-full md:w-10/12 lg:w-6/12">
     <h1 class="text-center mat-title" i18n>What do you want to learn?</h1>
-    <div role="form" class="flex border border-solid search-border">
+    <div role="form" class="flex border border-solid search-border ws-search-shell">
       <div [ngClass]="{ 'border-right': languageSearch?.length }" class="flex items-center">
         <button class="lang-btn margin-right-s" *ngIf="languageSearch?.length" mat-button [matMenuTriggerFor]="sortLang">
           <span class="uppercase">
@@ -17,21 +17,22 @@
       </div>
       <div class="w-full search">
         <form (submit)="search(query.value)" class="w-full search-form flex">
-          <mat-form-field class="w-full" appearance="none">
+          <div class="w-full" matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin">
             <label class="sr-only" for="search-home-query" i18n>Search</label>
             <input
               id="search-home-query"
               name="searchQuery"
+              class="ws-bare-input"
               [matAutocomplete]="auto"
+              [matAutocompleteConnectedTo]="searchOrigin"
               [formControl]="query"
               type="text"
-              matInput
               placeholder="Search"
               i18-aria-label
               aria-label="Query"
               i18n-placeholder="search content"
             />
-          </mat-form-field>
+          </div>
           <mat-autocomplete (optionSelected)="search($event.option.value)" #auto="matAutocomplete">
             <mat-option *ngIf="query.value" [value]="query.value">{{ query.value }}</mat-option>
             <mat-option *ngFor="let query of autoCompleteResults" [value]="query._source.searchTerm">

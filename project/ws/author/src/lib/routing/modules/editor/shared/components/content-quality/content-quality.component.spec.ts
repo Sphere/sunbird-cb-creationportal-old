@@ -92,7 +92,15 @@ describe('ContentQualityComponent', () => {
     }
     configurationsService = { userProfile: { userId: 'u1' } }
     breakpointObserver = { observe: jest.fn().mockReturnValue(of({ matches: false })) }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = { authAdditionalConfig: {} }
     qualityService = {
       fetchresult: jest.fn().mockReturnValue(of({ result: { resources: [] } })),

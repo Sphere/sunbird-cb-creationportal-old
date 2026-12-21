@@ -53,7 +53,16 @@ describe('UploadComponent (translation + permissions)', () => {
     }
     dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => of(false) }) }
     router = { navigateByUrl: jest.fn() }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     accessService = {
       rootOrg: 'other',
       userId: 'u1',

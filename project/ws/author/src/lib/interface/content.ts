@@ -160,8 +160,8 @@ export namespace NSContent {
 
   export interface IContentMeta {
     competencies_v1: any
-    /** Self assessment only: which child is which competency level -- read with parseCompetencyLevels. */
-    competencyLevels?: unknown
+    /** The competency and its levels, next to competencies_v1 -- read with parseCompetencyInfo (utils/competency-info.ts). */
+    competencyInfo?: unknown
     competency: any
     issueCertification: any
     cneName: string

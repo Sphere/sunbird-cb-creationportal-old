@@ -52,7 +52,7 @@ import { EditorContentService } from '@ws/author/src/lib/routing/modules/editor/
 
 import { EditorService } from '@ws/author/src/lib/routing/modules/editor/services/editor.service'
 
-import { Observable, of, Subscription } from 'rxjs'
+import { lastValueFrom, Observable, of, Subscription } from 'rxjs'
 
 // import { InterestService } from '../../../../../../../../../app/src/lib/routes/profile/routes/interest/services/interest.service'
 
@@ -101,6 +101,15 @@ import _ from 'lodash'
 
 import { EditMetaBaseComponent } from './edit-meta-base.component'
 import { NO_CONFIG_DEFAULT, configDefault, emptiedFieldValue, isBooleanConfigField } from '@ws/author/src/lib/utils/config-default'
+import {
+  CompetencyInfo,
+  competencyLanguage,
+  courseCompetencyInfo,
+  officialLevelName,
+  parseCompetencyInfo,
+  relabelCompetencies,
+  sameCompetencyInfo,
+} from '@ws/author/src/lib/utils/competency-info'
 
 @Component({
   standalone: false,
@@ -349,6 +358,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
       if (response !== true) {
         return
       }
+      this.loader.setLabel('Adding the competency')
       this.loader.changeLoad.next(true)
       let id = this.parentContent || ''
       this.editorService.readcontentV3(id).subscribe(async (data: any) => {
@@ -373,6 +383,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
 
     dialogRef.afterClosed().subscribe((confirm: any) => {
       if (confirm) {
+        this.loader.setLabel('Removing the competency')
         this.loader.changeLoad.next(true)
         this.editorService.checkReadAPI(id).subscribe(async (res: any) => {
           data = await res.result.content
@@ -380,7 +391,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
           let arr1: string[] = []
           let arr2: { competencyName: any; competencyId: any; level: any }[] = []
           let requestBody: any
-          let meta
+          let meta: Record<string, unknown>
           if (data.competencySearch === undefined) {
             meta = {
               versionKey: data.versionKey,
@@ -418,6 +429,11 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
             }
           }
 
+          // competencyInfo follows the levels left in competencies_v1 (never on a self assessment
+          // root, whose competencyInfo lists its level children).
+          if (data.competency !== true) {
+            meta.competencyInfo = this.courseCompetencyInfo(meta.competencies_v1, data.competencyInfo)
+          }
           requestBody = {
             request: {
               content: meta,
@@ -543,6 +559,94 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
   }
 
   /**
+   * The author picked another course language. The course's competencies are named in the
+   * language they were added in, so they are named again from the new language's competency list
+   * (same ids and levels): competencies_v1 names and competencyInfo names. That is saved at once
+   * with the new lang -- competencies are saved as they are added or removed, not with the page --
+   * so names and language never disagree. A competency the new list lacks keeps its name, and
+   * the author is told. A self assessment root is left alone: course settings handles its language.
+   */
+  async onCourseLanguageChange(lang: string): Promise<void> {
+    const language = competencyLanguage(lang) || 'en'
+    const id = this.parentContent || ''
+    const languageName = this.languageList.find((item: any) => item.value === language)?.name || language
+    const data = id
+      ? ((await lastValueFrom(this.editorService.checkReadAPI(id)).catch((_error: unknown) => undefined)) as any)?.result?.content
+      : undefined
+    const current = this.parseCompetencies(data?.competencies_v1)
+    if (!data || data.competency === true || current.length === 0) {
+      // Nothing to rename: the list on screen follows the new language.
+      this.getAllEntity()
+      return
+    }
+
+    const response = (await lastValueFrom(this.editorService.getAllEntities(language)).catch((_error: unknown) => undefined)) as any
+    const entities: any[] = Array.isArray(response?.result?.entity) ? response.result.entity : []
+    if (entities.length === 0) {
+      this.getAllEntity()
+      this.snackBar.open(`There is no competency list in ${languageName}, so the competency names stay as they are.`, 'OK', {
+        duration: NOTIFICATION_TIME * 6000,
+      })
+      return
+    }
+
+    const { competencies, missing, changed } = relabelCompetencies(current, entities)
+    const previous = parseCompetencyInfo(data.competencyInfo)
+    const competencyInfo = courseCompetencyInfo(
+      competencies,
+      (competencyId, level) => officialLevelName(entities.find(entity => String(entity?.entityId) === competencyId)?.levels, level),
+      previous,
+    )
+    if (changed || !sameCompetencyInfo(competencyInfo, previous)) {
+      const requestBody = {
+        request: {
+          content: { versionKey: data.versionKey, lang, competencies_v1: competencies, competencyInfo },
+        },
+      }
+      const saved = await lastValueFrom(this.editorService.updateNewContentV3(requestBody, id))
+        .then(() => true)
+        .catch((_error: unknown) => false)
+      if (!saved) {
+        this.getAllEntity()
+        this.snackBar.open('The competency names could not be changed to the new language. Choose the language again to retry.', 'OK', {
+          duration: NOTIFICATION_TIME * 6000,
+        })
+        return
+      }
+      this.competencies = competencies
+    }
+    this.getAllEntity()
+    if (missing.length > 0) {
+      const names = missing.map(name => `"${name}"`).join(', ')
+      this.snackBar.open(
+        `${names} ${missing.length > 1 ? 'have' : 'has'} no ${languageName} version in the competency list, so ${
+          missing.length > 1 ? 'their names stay' : 'its name stays'
+        } as ${missing.length > 1 ? 'they are' : 'it is'}.`,
+        'OK',
+        { duration: NOTIFICATION_TIME * 6000 },
+      )
+    }
+  }
+
+  /**
+   * A course's competencyInfo for these competencies_v1 entries: names as stored before (they
+   * are in the course's language), else from the competency list already loaded for this page.
+   */
+  private courseCompetencyInfo(competencies_v1: unknown, stored: unknown): CompetencyInfo[] {
+    const entities: any[] = Array.isArray(this.proficiencyList) ? this.proficiencyList : []
+    const previous = parseCompetencyInfo(stored)
+    const entity = (id: string) => entities.find(item => String(item?.entityId) === id)
+    return courseCompetencyInfo(
+      competencies_v1,
+      (id, level) =>
+        previous.find(info => info.id === id)?.levels.find(item => item.level === level)?.name ||
+        officialLevelName(entity(id)?.levels, level),
+      previous,
+      id => previous.find(info => info.id === id)?.name || entity(id)?.name || '',
+    )
+  }
+
+  /**
    * competencies_v1 comes back from the API as a JSON string, but is already an
    * array once it has been written in memory. Tolerate both, and malformed data.
    */
@@ -614,6 +718,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
     // synchronous stale seeding below isn't shown before the latest data lands.
     // Show the global "Please wait" loader for the duration of the fetch.
     this.metaLoaded = false
+    this.loader.setLabel('Loading the course details')
     this.loader.changeLoad.next(true)
     const url = this.router.url
     const id = url.split('/')
@@ -659,6 +764,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
         // Latest server data is now in the form — safe to reveal the gated fields.
         this.metaLoaded = true
         if (res.children.length > 0) {
+          this.loader.setLabel('Loading the course details')
           this.loader.changeLoad.next(true)
           res.children.forEach((element: any) => {
             if (element.duration) {
@@ -759,7 +865,12 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
     }
   }
   getAllEntity() {
-    const lang = (this.contentMeta as any)?.lang || this.configSvc.activeLocale?.locals[0] || 'en'
+    // The language picked in the form wins over the stored one (it is saved later, with the page).
+    const lang =
+      competencyLanguage(this.contentForm?.controls?.lang?.value) ||
+      competencyLanguage((this.contentMeta as any)?.lang) ||
+      this.configSvc.activeLocale?.locals[0] ||
+      'en'
     this.editorService.getAllEntities(lang).subscribe((res: any) => {
       this.proficiencyList = res.result.entity
       let combinedArray = ''
@@ -1218,6 +1329,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
       next: (result: File) => {
         if (result) {
           formdata.append('content', result, fileName)
+          this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)
           this.uploadService
             .upload(formdata, {
@@ -1285,6 +1397,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
 
   addEmployee(event: MatAutocompleteSelectedEvent, field: string) {
     if (event.option.value && event.option.value.id) {
+      this.loader.setLabel('Adding the person')
       this.loader.changeLoad.next(true)
       const observable =
         ['trackContacts', 'publisherDetails'].includes(field) && this.accessService.authoringConfig.doUniqueCheck

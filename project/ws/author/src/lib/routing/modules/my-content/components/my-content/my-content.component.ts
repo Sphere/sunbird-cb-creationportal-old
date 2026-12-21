@@ -2,7 +2,7 @@ import { AuthExpiryDateConfirmComponent } from '@ws/author/src/lib/modules/share
 
 import { FlatTreeControl } from '@angular/cdk/tree'
 
-import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core'
+import { ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, ViewChild, signal } from '@angular/core'
 
 import { FormGroup } from '@angular/forms'
 
@@ -54,8 +54,12 @@ import * as l from 'lodash'
 import { ConfigurationsService, getRolesFromProfile, isActivationKey } from '@ws-widget/utils'
 
 import { EditorService } from '@ws/author/src/lib/routing/modules/editor/services/editor.service'
+import { competencyLanguage } from '@ws/author/src/lib/utils/competency-info'
 
 import { AI_STUDIO_FEATURES, AIStudioFeature, aiStudioFeaturesFor, hasAnyAIStudioRole } from '../../../ai-studio/ai-studio.features'
+
+/** What a card gets while its language's competency list is not loaded. */
+const NO_COMPETENCIES: any[] = []
 
 @Component({
   standalone: false,
@@ -122,6 +126,15 @@ export class MyContentComponent implements OnInit, OnDestroy {
   public filters: any[] = []
   public status = 'draft'
   public fetchError = false
+  /**
+   * The list is loading: 'list' replaces it with shimmer cards, 'more' adds shimmer cards
+   * under it. The page itself stays usable -- this used to cover it with the app loader.
+   */
+  readonly listLoading = signal<'list' | 'more' | null>(null)
+  /** The shimmer cards shown while the list loads. */
+  readonly skeletonCards = [1, 2, 3, 4, 5, 6]
+  /** Counts list requests, so a slower, older response never overwrites a newer one. */
+  private fetchSeq = 0
   contentType: string[] = []
   complexityLevel: string[] = []
   unit: string[] = []
@@ -243,6 +256,12 @@ export class MyContentComponent implements OnInit, OnDestroy {
   currentStatus = 'Drafts'
   createCourseBtn = true
   proficiencyList: any
+  /**
+   * Competency lists by language code. A page can hold English and Hindi content side by side,
+   * so each card is matched against its own language's list (competencyListFor) -- one list in
+   * the first card's language showed the wrong language's names on the others.
+   */
+  competencyLists: Record<string, any[]> = {}
   public filterMenuItems: any = []
 
   dataSource: any
@@ -1557,6 +1576,44 @@ export class MyContentComponent implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * The competency list in a content's own language. Until it loads (or when it fails) the card
+   * gets one shared empty list, so it shows the competency names the content stores -- the same
+   * array every time, so change detection does not rebuild the card's chips on each pass.
+   */
+  competencyListFor(content: any): any[] {
+    return this.competencyLists[competencyLanguage(content?.lang) || 'en'] ?? NO_COMPETENCIES
+  }
+
+  /**
+   * Load the competency list of every language among these contents, once per language. The
+   * list in the first content's language is also kept as proficiencyList, as before.
+   */
+  private loadCompetencyLists(contents: any[]): void {
+    const firstLanguage = competencyLanguage((contents?.[0] as any)?.lang) || 'en'
+    const languages = new Set((contents || []).map((content: any) => competencyLanguage(content?.lang) || 'en'))
+    languages.add(firstLanguage)
+    for (const language of languages) {
+      if (this.competencyLists[language]) {
+        if (language === firstLanguage) {
+          this.proficiencyList = this.competencyLists[language]
+        }
+        continue
+      }
+      this.editorService.getAllEntities(language).subscribe({
+        next: (res: any) => {
+          const list = Array.isArray(res?.result?.entity) ? res.result.entity : []
+          this.competencyLists = { ...this.competencyLists, [language]: list }
+          if (language === firstLanguage) {
+            this.proficiencyList = list
+          }
+          this.cdr.detectChanges()
+        },
+        // The cards fall back to the competency names the content stores.
+        error: (_error: unknown) => undefined,
+      })
+    }
+  }
   fetchContent(loadMoreFlag: boolean, changeFilter = true) {
     const searchV6Data = this.myContSvc.getSearchBody(
       this.status,
@@ -1791,7 +1848,8 @@ export class MyContentComponent implements OnInit, OnDestroy {
         break
     }
 
-    this.loadService.changeLoad.next(true)
+    const request = ++this.fetchSeq
+    this.listLoading.set(loadMoreFlag ? 'more' : 'list')
 
     const observable =
       this.status === 'expiry' || this.newDesign
@@ -1805,10 +1863,13 @@ export class MyContentComponent implements OnInit, OnDestroy {
             }),
           )
         : this.myContSvc.fetchContent(requestData)
-    this.loadService.changeLoad.next(true)
     observable.subscribe(
       data => {
-        this.loadService.changeLoad.next(false)
+        if (request !== this.fetchSeq) {
+          // A newer request (another tab, filter or search) has started: this answer is stale.
+          return
+        }
+        this.listLoading.set(null)
         if (changeFilter) {
           this.filterMenuItems = data && data.result && data.result.facets ? data.result.facets : this.filterMenuItems
           this.dataSource.data = this.filterMenuItems
@@ -1820,11 +1881,7 @@ export class MyContentComponent implements OnInit, OnDestroy {
             : data && data.result.content
               ? data.result.content
               : []
-        const lang = (this.cardContent[0] as any)?.lang || 'en'
-        this.editorService.getAllEntities(lang).subscribe((res: any) => {
-          this.proficiencyList = res.result.entity
-          this.cdr.detectChanges()
-        })
+        this.loadCompetencyLists(this.cardContent)
         if (this.status === 'draft' || this.status === 'selfAssessmentDraft') {
           console.log('this.status = ', this.status)
           const filteredContent =
@@ -1838,16 +1895,17 @@ export class MyContentComponent implements OnInit, OnDestroy {
         this.count[this.status] = this.totalContent
         this.showLoadMore = this.pagination.offset * this.pagination.limit + this.pagination.limit < this.totalContent ? true : false
         this.fetchError = false
-        // Root component's loader subscription calls detectChanges() BEFORE this
-        // point (on loadService.changeLoad.next(false)), so cardContent changes
-        // are not picked up automatically. Force a CD pass now that all state is set.
+        // Force a CD pass now that all state is set (cardContent is a plain field).
         this.cdr.detectChanges()
       },
       () => {
+        if (request !== this.fetchSeq) {
+          return
+        }
         this.fetchError = true
         this.cardContent = []
         this.showLoadMore = false
-        this.loadService.changeLoad.next(false)
+        this.listLoading.set(null)
         this.cdr.detectChanges()
       },
     )
@@ -1929,6 +1987,7 @@ export class MyContentComponent implements OnInit, OnDestroy {
   }
 
   deleteContent(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Deleting')
     this.loadService.changeLoad.next(true)
     this.myContSvc
       // .deleteContent(request.identifier, request.contentType === 'Knowledge Board')
@@ -1968,6 +2027,7 @@ export class MyContentComponent implements OnInit, OnDestroy {
   }
 
   restoreContent(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Restoring the content')
     this.loadService.changeLoad.next(true)
     this.myContSvc.restoreContent(request.identifier).subscribe(
       () => {
@@ -2004,6 +2064,7 @@ export class MyContentComponent implements OnInit, OnDestroy {
   }
 
   createContent(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Creating the copy in another language')
     this.loadService.changeLoad.next(true)
     this.myContSvc.createInAnotherLanguage(request.identifier, request.locale).subscribe(
       (id: string) => {
@@ -2094,6 +2155,7 @@ export class MyContentComponent implements OnInit, OnDestroy {
   }
 
   unPublishOrDraft(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Updating the status')
     this.loadService.changeLoad.next(true)
     // this.myContSvc.upPublishOrDraft(request.identifier, request.status !== 'Unpublished').subscribe(
     this.myContSvc.upPublishOrDraft(request.identifier).subscribe(
@@ -2159,6 +2221,7 @@ export class MyContentComponent implements OnInit, OnDestroy {
         comment: commentsForm.controls.comments.value,
         operation: operationValue,
       }
+      this.loadService.setLabel('Updating the status')
       this.loadService.changeLoad.next(true)
       this.myContSvc.forwardBackward(body, content.data.identifier, content.data.status).subscribe(
         () => {

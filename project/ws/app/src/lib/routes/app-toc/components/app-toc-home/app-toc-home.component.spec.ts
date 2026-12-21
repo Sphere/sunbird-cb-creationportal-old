@@ -114,6 +114,20 @@ describe('AppTocHomeComponent', () => {
     })
   })
 
+  describe('isSelfAssessment', () => {
+    it('is true only for a self assessment root, so a course without the flag is never called one', () => {
+      const component = build()
+      component.content = content({ competency: true })
+      expect(component.isSelfAssessment).toBe(true)
+      component.content = content({ competency: false })
+      expect(component.isSelfAssessment).toBe(false)
+      component.content = content({ competency: undefined })
+      expect(component.isSelfAssessment).toBe(false)
+      component.content = null
+      expect(component.isSelfAssessment).toBe(false)
+    })
+  })
+
   describe('panel messages', () => {
     it('loads and groups the comments by role', () => {
       progressSvc.getComments.mockReturnValue(
@@ -150,6 +164,13 @@ describe('AppTocHomeComponent', () => {
 
     it('defaults the preview language to English', () => {
       const component = build()
+      currentMessage.next('preview')
+      expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
+    })
+
+    it('asks for the code of a language stored by its full name', () => {
+      const component = build()
+      component.content = content({ lang: 'English' })
       currentMessage.next('preview')
       expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
     })

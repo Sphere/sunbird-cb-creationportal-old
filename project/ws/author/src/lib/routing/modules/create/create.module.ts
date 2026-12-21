@@ -19,10 +19,11 @@ import { EditorContentService } from '../editor/services/editor-content.service'
 import { EditorService } from '../editor/services/editor.service'
 
 import { CatalogSelectModule } from './../editor/shared/components/catalog-select/catalog-select.module'
+import { MatSelectModule } from '@angular/material/select'
 
 @NgModule({
   declarations: [CreateComponent, CreateCourseComponent],
-  imports: [CommonModule, SharedModule, RouterModule, CatalogSelectModule],
+  imports: [MatSelectModule, CommonModule, SharedModule, RouterModule, CatalogSelectModule],
   providers: [CreateService, UploadService, EditorContentService, EditorService],
 })
 export class CreateModule {}

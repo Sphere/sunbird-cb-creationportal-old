@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing'
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms'
-import { BehaviorSubject, of } from 'rxjs'
+import { BehaviorSubject, of, Subject, throwError } from 'rxjs'
 
 import { CourseSettingsComponent } from './course-settings.component'
 
@@ -73,7 +73,15 @@ describe('CourseSettingsComponent (content loading)', () => {
       contentService,
       configSvc,
       { detach: jest.fn(), detectChanges: jest.fn() } as any,
-      { changeLoad: { next: jest.fn() } } as any,
+      {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        endProgress: jest.fn(),
+        progress: { value: null },
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+      } as any,
       authInitService,
       accessService,
       { post: jest.fn(() => of({})) } as any,
@@ -219,6 +227,60 @@ describe('CourseSettingsComponent (content loading)', () => {
     })
   })
 
+  // ------------------------------------------------- competency list language --
+
+  describe('the competency list language', () => {
+    const englishEntry = { entityId: 'UP-C2', name: 'Pregnancy Identification and Antenatal care' }
+    const hindiEntry = { entityId: 'UP-C2', name: 'गर्भावस्था की पहचान और प्रसव पूर्व देखभाल' }
+    const selfAssessment = (over: any = {}) => meta({ competency: true, competencies_v1: '[{"competencyId":"UP-C2"}]', ...over })
+
+    it('starts with the English list, before the content is known', () => {
+      expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
+    })
+
+    it('loads the Hindi list for a Hindi self assessment and restores its competency from it', () => {
+      editorService.getAllEntities.mockReturnValue(of({ result: { entity: [hindiEntry] } }))
+      setContent(selfAssessment({ lang: 'hi' }))
+      expect(editorService.getAllEntities).toHaveBeenLastCalledWith('hi')
+      expect(component.proficiencyList).toEqual([hindiEntry])
+      expect(component.searchComp).toBe(component.proficiencyList)
+      expect(component.competencies_v1).toBe(hindiEntry)
+    })
+
+    it('does not load the list again for an English self assessment', () => {
+      editorService.getAllEntities.mockClear()
+      setContent(selfAssessment({ lang: 'en' }))
+      setContent(selfAssessment())
+      expect(editorService.getAllEntities).not.toHaveBeenCalled()
+    })
+
+    it('does not load a list for content that is not a self assessment', () => {
+      editorService.getAllEntities.mockClear()
+      setContent(meta({ lang: 'hi' }))
+      expect(editorService.getAllEntities).not.toHaveBeenCalled()
+    })
+
+    it('ignores a slower earlier list that arrives after the current one', () => {
+      const english = new Subject<any>()
+      const hindi = new Subject<any>()
+      component = build()
+      component.ordinals = authInitService.ordinals
+      component.createForm()
+      editorService.getAllEntities.mockReturnValue(hindi)
+      setContent(selfAssessment({ lang: 'hi' }))
+      hindi.next({ result: { entity: [hindiEntry] } })
+      english.next({ result: { entity: [englishEntry] } })
+      expect(component.proficiencyList).toEqual([hindiEntry])
+    })
+
+    it('keeps the list on screen when a load fails', () => {
+      component.proficiencyList = [englishEntry]
+      editorService.getAllEntities.mockReturnValue(throwError(() => new Error('down')))
+      setContent(selfAssessment({ lang: 'hi' }))
+      expect(component.proficiencyList).toEqual([englishEntry])
+    })
+  })
+
   // ---------------------------------------------------------- initializeForm --
 
   describe('initializeForm', () => {
@@ -266,10 +328,62 @@ describe('CourseSettingsComponent (content loading)', () => {
       expect(component.competencies_v1).toBeFalsy()
     })
 
-    it('does nothing when the stored competency is not in the list', () => {
+    it('does nothing when the stored competency is in no language list', async () => {
       component.contentMeta = meta({ competencies_v1: [{ competencyId: '99' }] })
       component.initializeForm()
+      await new Promise(resolve => setTimeout(resolve))
       expect(component.competencies_v1).toBeFalsy()
+    })
+
+    describe('a competency missing from the page language list', () => {
+      const english = { entityId: 'UP-C14', name: 'Normal delivery' }
+      const flush = () => new Promise(resolve => setTimeout(resolve))
+
+      it('is shown from the other language list instead of leaving the field blank', async () => {
+        // the list on screen is the Hindi one, which has no UP-C14
+        ;(component as any).competencyListLanguage = 'hi'
+        component.contentMeta = meta({ lang: 'hi', competencies_v1: '[{"competencyId":"UP-C14"}]' })
+        editorService.getAllEntities.mockReturnValue(of({ result: { entity: [english] } }))
+        component.initializeForm()
+        await flush()
+        expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
+        expect(editorService.getAllEntities).not.toHaveBeenCalledWith('hi')
+        expect(component.competencies_v1).toBe(english)
+        expect(component.competencySearchCtrl.value).toBe(english)
+        expect(component.contentForm.controls.competencies_v1.value).toBe(english)
+        // the search still offers the page language's competencies
+        expect(component.proficiencyList).toEqual([competency])
+      })
+
+      it('looks in Hindi for an English page', async () => {
+        component.contentMeta = meta({ competencies_v1: '[{"competencyId":"UP-C14"}]' })
+        editorService.getAllEntities.mockReturnValue(of({ result: { entity: [english] } }))
+        component.initializeForm()
+        await flush()
+        expect(editorService.getAllEntities).toHaveBeenCalledWith('hi')
+        expect(component.competencies_v1).toBe(english)
+      })
+
+      it('keeps a competency the author picked while the other list was loading', async () => {
+        const picked = { entityId: '7', name: 'Picked' }
+        const later = new Subject<any>()
+        component.contentMeta = meta({ lang: 'hi', competencies_v1: '[{"competencyId":"UP-C14"}]' })
+        editorService.getAllEntities.mockReturnValue(later)
+        component.initializeForm()
+        component.competencies_v1 = picked
+        later.next({ result: { entity: [english] } })
+        later.complete()
+        await flush()
+        expect(component.competencies_v1).toBe(picked)
+      })
+
+      it('leaves the field empty when the other list fails to load', async () => {
+        component.contentMeta = meta({ lang: 'hi', competencies_v1: '[{"competencyId":"UP-C14"}]' })
+        editorService.getAllEntities.mockReturnValue(throwError(() => new Error('down')))
+        component.initializeForm()
+        await flush()
+        expect(component.competencies_v1).toBeFalsy()
+      })
     })
 
     it('reports rather than throws on a malformed stored competency', () => {

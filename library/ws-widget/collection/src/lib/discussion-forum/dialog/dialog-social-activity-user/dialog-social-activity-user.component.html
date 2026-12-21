@@ -1,36 +1,19 @@
 <div mat-dialog-content>
-  <mat-tab-group
-    mat-stretch-tabs
-    dynamicHeight
-    [selectedIndex]="selectedTabIndex"
-    (selectedTabChange)="tabChange($event)"
-  >
+  <mat-tab-group mat-stretch-tabs dynamicHeight [selectedIndex]="selectedTabIndex" (selectedTabChange)="tabChange($event)">
     <mat-tab>
       <ng-template mat-tab-label>
         <span i18n>Likes</span>
-        <ng-container *ngIf="activityUsersResult.like.data?.total"
-          >&nbsp;({{ activityUsersResult.like.data?.total }})
-        </ng-container>
+        <ng-container *ngIf="activityUsersResult.like.data?.total">&nbsp;({{ activityUsersResult.like.data?.total }}) </ng-container>
       </ng-template>
       <ng-template matTabContent>
         <div *ngFor="let user of activityUsersResult.like.data?.users">
-          <ng-container
-            *ngTemplateOutlet="userTemplate; context: { $implicit: user }"
-          ></ng-container>
+          <ng-container *ngTemplateOutlet="userTemplate; context: { $implicit: user }"></ng-container>
           <mat-divider></mat-divider>
         </div>
-        <div
-          *ngIf="activityUsersResult.like.fetchStatus === 'fetching'"
-          class="text-center margin-top-m"
-        >
-          <mat-spinner></mat-spinner>
+        <div *ngIf="activityUsersResult.like.fetchStatus === 'fetching'" class="text-center margin-top-m">
+          <ws-spinner size="40" />
         </div>
-        <div
-          *ngIf="
-            activityUsersResult.like.data?.total > activityUsersResult.like.data?.users?.length
-          "
-          class="text-right"
-        >
+        <div *ngIf="activityUsersResult.like.data?.total > activityUsersResult.like.data?.users?.length" class="text-right">
           <button
             name="user-likes-see-more-button"
             [disabled]="activityUsersResult.like.fetchStatus === 'fetching'"
@@ -42,18 +25,9 @@
             See More
           </button>
         </div>
+        <h3 *ngIf="activityUsersResult.like.fetchStatus === 'none'" class="text-center margin-top-m" i18n>No likes</h3>
         <h3
-          *ngIf="activityUsersResult.like.fetchStatus === 'none'"
-          class="text-center margin-top-m"
-          i18n
-        >
-          No likes
-        </h3>
-        <h3
-          *ngIf="
-            activityUsersResult.like.fetchStatus === 'error' &&
-            !activityUsersResult.like.data?.users?.length
-          "
+          *ngIf="activityUsersResult.like.fetchStatus === 'error' && !activityUsersResult.like.data?.users?.length"
           class="text-center margin-top-m"
           i18n
         >
@@ -64,29 +38,17 @@
     <mat-tab>
       <ng-template mat-tab-label>
         <span i18n>Up Votes</span>
-        <ng-container *ngIf="activityUsersResult.upvote.data?.total">
-          &nbsp;({{ activityUsersResult.upvote.data?.total }})
-        </ng-container>
+        <ng-container *ngIf="activityUsersResult.upvote.data?.total"> &nbsp;({{ activityUsersResult.upvote.data?.total }}) </ng-container>
       </ng-template>
       <ng-template matTabContent>
         <div *ngFor="let user of activityUsersResult.upvote.data?.users">
-          <ng-container
-            *ngTemplateOutlet="userTemplate; context: { $implicit: user }"
-          ></ng-container>
+          <ng-container *ngTemplateOutlet="userTemplate; context: { $implicit: user }"></ng-container>
           <mat-divider></mat-divider>
         </div>
-        <div
-          *ngIf="activityUsersResult.upvote.fetchStatus === 'fetching'"
-          class="text-center margin-top-m"
-        >
-          <mat-spinner></mat-spinner>
+        <div *ngIf="activityUsersResult.upvote.fetchStatus === 'fetching'" class="text-center margin-top-m">
+          <ws-spinner size="40" />
         </div>
-        <div
-          *ngIf="
-            activityUsersResult.upvote.data?.total > activityUsersResult.upvote.data?.users?.length
-          "
-          class="text-right"
-        >
+        <div *ngIf="activityUsersResult.upvote.data?.total > activityUsersResult.upvote.data?.users?.length" class="text-right">
           <button
             name="user-upvotes-see-more-button"
             [disabled]="activityUsersResult.upvote.fetchStatus === 'fetching'"
@@ -98,18 +60,9 @@
             See More
           </button>
         </div>
+        <h3 *ngIf="activityUsersResult.upvote.fetchStatus === 'none'" class="text-center margin-top-m" i18n>No up votes</h3>
         <h3
-          *ngIf="activityUsersResult.upvote.fetchStatus === 'none'"
-          class="text-center margin-top-m"
-          i18n
-        >
-          No up votes
-        </h3>
-        <h3
-          *ngIf="
-            activityUsersResult.upvote.fetchStatus === 'error' &&
-            !activityUsersResult.upvote.data?.users?.length
-          "
+          *ngIf="activityUsersResult.upvote.fetchStatus === 'error' && !activityUsersResult.upvote.data?.users?.length"
           class="text-center margin-top-m"
           i18n
         >
@@ -126,24 +79,13 @@
       </ng-template>
       <ng-template matTabContent>
         <div *ngFor="let user of activityUsersResult.downvote.data?.users">
-          <ng-container
-            *ngTemplateOutlet="userTemplate; context: { $implicit: user }"
-          ></ng-container>
+          <ng-container *ngTemplateOutlet="userTemplate; context: { $implicit: user }"></ng-container>
           <mat-divider></mat-divider>
         </div>
-        <div
-          *ngIf="activityUsersResult.downvote.fetchStatus === 'fetching'"
-          class="text-center margin-top-m"
-        >
-          <mat-spinner></mat-spinner>
+        <div *ngIf="activityUsersResult.downvote.fetchStatus === 'fetching'" class="text-center margin-top-m">
+          <ws-spinner size="40" />
         </div>
-        <div
-          *ngIf="
-            activityUsersResult.downvote.data?.total >
-            activityUsersResult.downvote.data?.users?.length
-          "
-          class="text-right"
-        >
+        <div *ngIf="activityUsersResult.downvote.data?.total > activityUsersResult.downvote.data?.users?.length" class="text-right">
           <button
             name="user-downvotes-see-more-button"
             [disabled]="activityUsersResult.downvote.fetchStatus === 'fetching'"
@@ -155,18 +97,9 @@
             See More
           </button>
         </div>
+        <h3 *ngIf="activityUsersResult.downvote.fetchStatus === 'none'" class="text-center margin-top-m" i18n>No down votes</h3>
         <h3
-          *ngIf="activityUsersResult.downvote.fetchStatus === 'none'"
-          class="text-center margin-top-m"
-          i18n
-        >
-          No down votes
-        </h3>
-        <h3
-          *ngIf="
-            activityUsersResult.downvote.fetchStatus === 'error' &&
-            !activityUsersResult.downvote.data?.users?.length
-          "
+          *ngIf="activityUsersResult.downvote.fetchStatus === 'error' && !activityUsersResult.downvote.data?.users?.length"
           class="text-center margin-top-m"
           i18n
         >

@@ -5,3 +5,8 @@
 .iframe {
   height: calc(100vh - 70px);
 }
+
+// Device picker: the shared native select (src/styles/_ws-forms.scss).
+.viewer-device-select {
+  min-width: 180px;
+}

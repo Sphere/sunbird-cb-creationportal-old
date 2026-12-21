@@ -6,7 +6,7 @@ import { RouterModule } from '@angular/router'
 
 import { ContentStripSingleComponent } from './content-strip-single.component'
 
-import { HorizontalScrollerModule } from '@ws-widget/utils'
+import { HorizontalScrollerModule, SkeletonModule } from '@ws-widget/utils'
 
 import { WidgetResolverModule } from '@ws-widget/resolver'
 
@@ -19,6 +19,7 @@ import { MatCardModule } from '@angular/material/card'
 @NgModule({
   declarations: [ContentStripSingleComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     RouterModule,
     HorizontalScrollerModule,

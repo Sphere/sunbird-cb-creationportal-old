@@ -36,6 +36,10 @@ export class AppTocBannerComponent implements OnInit, OnChanges, OnDestroy {
 
   @Input() banners: NsAppToc.ITocBanner | null = null
   @Input() content: NsContent.IContent | null = null
+  /** A self assessment root (competency: true) is labelled as one, not as a course. */
+  get isSelfAssessment(): boolean {
+    return (this.content as { competency?: unknown } | null)?.competency === true
+  }
   @Input() resumeData: NsContent.IContinueLearningData | null = null
   @Input() forPreview = false
   contentProgress = 0

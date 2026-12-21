@@ -81,7 +81,15 @@ describe('EditMetaComponent (field assignment)', () => {
       getAllEntities: jest.fn().mockReturnValue(of({ result: { entity: [] } })),
       checkRole: jest.fn().mockReturnValue(of([])),
     }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     ;(window as any).env = { azureBucket: 'bucket' }
 
     component = new EditMetaComponent(

@@ -34,6 +34,7 @@ import { BackNavigateService } from './services/backNavigate.service'
 import { CourseSettingsComponent } from './components/course-settings/course-settings.component'
 
 import { ContentQualityService } from './services/content-quality.service'
+import { MatSelectModule } from '@angular/material/select'
 
 @NgModule({
   declarations: [
@@ -46,6 +47,7 @@ import { ContentQualityService } from './services/content-quality.service'
     CourseSettingsComponent,
   ],
   imports: [
+    MatSelectModule,
     CommonModule,
     TextFieldModule,
     DefaultThumbnailModule,

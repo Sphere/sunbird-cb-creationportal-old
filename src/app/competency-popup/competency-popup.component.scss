@@ -169,6 +169,7 @@
   }
 }
 .cp-section-label {
+  display: block;
   font-size: 10px;
   font-weight: 700;
   color: #94a3b8;
@@ -179,9 +180,9 @@
 }
 
 // ── Competency autocomplete field ─────────────────────────────────────────
+// The field is the shared native .ws-field / .ws-input-group (src/styles/_ws-forms.scss).
 .cp-field {
   width: 100%;
-  display: block;
 }
 ::ng-deep .cp-field .mat-mdc-form-field-hint {
   font-size: 11px !important;

@@ -67,7 +67,15 @@ describe('CourseSettingsComponent (interactions)', () => {
       activeLocale: { locals: ['en'] },
     }
     ref = { detach: jest.fn(), detectChanges: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+    }
     authInitService = {
       ordinals: fullOrdinals(),
       currentPageAction: jest.fn(),

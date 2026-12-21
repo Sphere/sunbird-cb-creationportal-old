@@ -66,6 +66,7 @@ import { SearchRootComponent } from './routes/search-root/search-root.component'
 import { SearchRoutingModule } from './search-routing.module'
 
 import { SearchInputHomeComponent } from './components/search-input-home/search-input-home.component'
+import { SkeletonModule } from '@ws-widget/utils'
 
 @NgModule({
   declarations: [
@@ -80,6 +81,7 @@ import { SearchInputHomeComponent } from './components/search-input-home/search-
     HomeComponent,
   ],
   imports: [
+    SkeletonModule,
     CommonModule,
     SearchRoutingModule,
     BtnPageBackModule,

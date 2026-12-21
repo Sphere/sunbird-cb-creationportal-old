@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common'
 
+import { SkeletonModule } from '@ws-widget/utils'
 import { NgModule } from '@angular/core'
 
 import { PipeContentRouteModule } from '@ws-widget/collection'
@@ -22,7 +23,15 @@ import { AIStudioModule } from '../ai-studio/ai-studio.module'
 
 @NgModule({
   declarations: [MyContentComponent, ContentCardComponent, ContentCardV2Component],
-  imports: [CommonModule, SharedModule, MyContentRoutingModule, PipeContentRouteModule, PipeDurationTransformModule, AIStudioModule],
+  imports: [
+    CommonModule,
+    SharedModule,
+    SkeletonModule,
+    MyContentRoutingModule,
+    PipeContentRouteModule,
+    PipeDurationTransformModule,
+    AIStudioModule,
+  ],
   providers: [MyContentService],
 })
 export class MyContentModule {}

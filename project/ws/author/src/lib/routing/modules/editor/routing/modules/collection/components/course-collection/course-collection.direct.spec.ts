@@ -148,7 +148,16 @@ describe('CourseCollectionComponent (direct instantiation)', () => {
       publishData: jest.fn(),
       isBackButtonClickedFromAssessmentAction: jest.fn(),
     }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     dialog = {
       open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }),
       closeAll: jest.fn(),

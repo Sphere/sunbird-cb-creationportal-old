@@ -10,11 +10,12 @@ import { MatDialogModule } from '@angular/material/dialog'
 import { MatIconModule } from '@angular/material/icon'
 import { MatDividerModule } from '@angular/material/divider'
 import { UserImageModule } from '../../../_common/user-image/user-image.module'
-
+import { SkeletonModule } from '@ws-widget/utils'
 
 @NgModule({
   declarations: [DialogSocialActivityUserComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     MatTabsModule,
     MatDividerModule,
@@ -24,4 +25,4 @@ import { UserImageModule } from '../../../_common/user-image/user-image.module'
     UserImageModule,
   ],
 })
-export class DialogSocialActivityUserModule { }
+export class DialogSocialActivityUserModule {}

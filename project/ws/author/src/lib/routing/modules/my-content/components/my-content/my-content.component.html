@@ -993,20 +993,18 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                 </div>
                 <div class="width-3-4 pl-2">
                   <label class="sr-only" for="my-content-search-input" i18n>Search by course name</label>
-                  <mat-form-field class="w-full" appearance="none" [floatLabel]="'never'">
-                    <input
-                      id="my-content-search-input"
-                      type="text"
-                      (keyup.enter)="search()"
-                      matInput
-                      #searchInput
-                      name="searchBox"
-                      placeholder="Search by course name"
-                      i18n-placeholder
-                      aria-label="Search by course name"
-                      i18n-aria-label
-                    />
-                  </mat-form-field>
+                  <input
+                    id="my-content-search-input"
+                    class="ws-bare-input"
+                    type="text"
+                    (keyup.enter)="search()"
+                    #searchInput
+                    name="searchBox"
+                    placeholder="Search by course name"
+                    i18n-placeholder
+                    aria-label="Search by course name"
+                    i18n-aria-label
+                  />
                 </div>
                 @if (queryFilter) {
                   <button
@@ -1062,11 +1060,14 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
               </div>
             </div>
             <div class="content-scroll-container">
-              <div *ngIf="cardContent" [ngClass]="listview ? 'list-view-grid' : 'card-view-grid'">
+              @if (listLoading() === 'list') {
+                <ng-container [ngTemplateOutlet]="listSkeleton" />
+              }
+              <div *ngIf="cardContent && listLoading() !== 'list'" [ngClass]="listview ? 'list-view-grid' : 'card-view-grid'">
                 <ng-template #oldDesign>
                   <div *ngFor="let content of cardContent">
                     <ws-auth-root-content-card
-                      [competencyData]="proficiencyList"
+                      [competencyData]="competencyListFor(content)"
                       [data]="content"
                       [forExpiry]="status === 'expiry'"
                       [changeView]="listview"
@@ -1090,12 +1091,40 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                   </div>
                 </ng-container>
               </div>
+              @if (listLoading() === 'more') {
+                <ng-container [ngTemplateOutlet]="listSkeleton" />
+              }
+              <ng-template #listSkeleton>
+                <ws-skeleton-group
+                  class="mc-skeleton"
+                  [ngClass]="listview ? 'list-view-grid' : 'card-view-grid'"
+                  [class.is-list]="listview"
+                  [label]="'Loading ' + pageTitle"
+                >
+                  @for (card of skeletonCards; track card) {
+                    <div class="mc-skeleton-card">
+                      @if (!status.toLowerCase().includes('self')) {
+                        <ws-skeleton class="mc-skeleton-thumb" shape="block" />
+                      }
+                      <div class="mc-skeleton-lines">
+                        <ws-skeleton shape="line" width="72%" height="16px" />
+                        <ws-skeleton shape="line" width="48%" />
+                        <ws-skeleton shape="pill" width="88px" height="22px" />
+                      </div>
+                    </div>
+                  }
+                </ws-skeleton-group>
+              </ng-template>
             </div>
 
             <div style="display: none" class="text-right margin-right-xxl margin-bottom-m" *ngIf="showLoadMore">
               <button mat-raised-button [color]="'primary'" (click)="loadMore()" i18n>Load More...</button>
             </div>
-            <div class="list-state" aria-live="polite" *ngIf="!fetchError && cardContent && !cardContent.length">
+            <div
+              class="list-state"
+              aria-live="polite"
+              *ngIf="!fetchError && cardContent && !cardContent.length && listLoading() !== 'list'"
+            >
               <img class="list-state-art" alt="" src="cbp-assets/icons/cuate.svg" />
               @if (queryFilter) {
                 <h3 class="list-state-title" i18n>No results for “{{ queryFilter }}”</h3>
@@ -1116,7 +1145,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                 }
               }
             </div>
-            <div class="list-state is-error" role="alert" *ngIf="fetchError">
+            <div class="list-state is-error" role="alert" *ngIf="fetchError && listLoading() !== 'list'">
               <mat-icon class="list-state-icon">error_outline</mat-icon>
               <h3 class="list-state-title" i18n>Could not load {{ pageTitle }}</h3>
               <p class="list-state-text" i18n>Check your connection and try again.</p>

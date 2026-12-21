@@ -1,26 +1,26 @@
 <div class="text-center signup-container">
   <h2 class="mat-title" i18n="section heading create new goal">Sign up</h2>
   <form class="example-form" [formGroup]="signupForm">
-    <mat-form-field appearance="outline" class="w-full">
-      <mat-label>First Name</mat-label>
-      <input id="signup-first-name" type="text" matInput placeholder="First name" formControlName="fname" />
-    </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full">
-      <mat-label>Last Name</mat-label>
-      <input id="signup-last-name" type="text" matInput placeholder="Last name" formControlName="lname" />
-    </mat-form-field>
+    <div class="ws-field w-full signup-field">
+      <label class="ws-label" for="signup-first-name">First Name</label>
+      <input id="signup-first-name" type="text" class="ws-input" placeholder="First name" formControlName="fname" />
+    </div>
+    <div class="ws-field w-full signup-field">
+      <label class="ws-label" for="signup-last-name">Last Name</label>
+      <input id="signup-last-name" type="text" class="ws-input" placeholder="Last name" formControlName="lname" />
+    </div>
     <!-- <mat-form-field appearance="outline" class="w-full">
       <mat-label>Mobile Number</mat-label>
       <input type="number" matInput placeholder="Mobile number" formControlName="mobile">
     </mat-form-field> -->
-    <mat-form-field appearance="outline" class="w-full">
-      <mat-label>Email</mat-label>
-      <input id="signup-email" type="email" matInput placeholder="Email" formControlName="email" />
-    </mat-form-field>
-    <mat-form-field appearance="outline" class="w-full">
-      <mat-label>Unique Code</mat-label>
-      <input id="signup-unique-code" type="text" matInput placeholder="Unique code" formControlName="code" />
-    </mat-form-field>
+    <div class="ws-field w-full signup-field">
+      <label class="ws-label" for="signup-email">Email</label>
+      <input id="signup-email" type="email" class="ws-input" placeholder="Email" formControlName="email" />
+    </div>
+    <div class="ws-field w-full signup-field">
+      <label class="ws-label" for="signup-unique-code">Unique Code</label>
+      <input id="signup-unique-code" type="text" class="ws-input" placeholder="Unique code" formControlName="code" />
+    </div>
     <div class="border"></div>
 
     <div class="mt-4 flex justify-end">

@@ -1,8 +1,8 @@
-<div class="outer" [ngClass]="{ dim: isLoading }">
+<div class="outer" [class.dim]="dimmed()">
   <!-- <ws-auth-root-navigation></ws-auth-root-navigation> -->
   <router-outlet></router-outlet>
 </div>
 
-@if (isLoading) {
+@if (isLoading()) {
   <ws-auth-loader-card />
 }

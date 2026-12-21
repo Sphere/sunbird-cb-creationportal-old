@@ -68,6 +68,7 @@ import {
   PipeNameTransformModule,
   PipeCountTransformModule,
   PipeAssessmentDurationTransformModule,
+  SkeletonModule,
 } from '@ws-widget/utils'
 
 import {
@@ -144,6 +145,7 @@ import { AssessmentDetailComponent } from './components/assessment-detail/assess
   imports: [
     CommonModule,
     SharedModule,
+    SkeletonModule,
     RouterModule,
     AppTocRoutingModule,
     MatToolbarModule,

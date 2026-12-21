@@ -38,7 +38,11 @@
       [routerLink]="['/author/editor/' + content?.identifier + '/collection']"
       class="edit-course"
     >
-      <ng-container i18n>Edit the course</ng-container>
+      @if (isSelfAssessment) {
+        <ng-container i18n>Edit the self assessment</ng-container>
+      } @else {
+        <ng-container i18n>Edit the course</ng-container>
+      }
     </button>
   </div>
 </div>
@@ -157,7 +161,7 @@
                       <span>{{ content.gatingEnabled === true ? 'Yes' : 'No' }}</span>
                     </div>
                     <div *ngIf="content?.courseVisibility">
-                      <span class="text">Private Course : </span>
+                      <span class="text">{{ isSelfAssessment ? 'Private Self Assessment' : 'Private Course' }} : </span>
                       <span>
                         {{ content.courseVisibility === true ? 'Yes' : 'No' }}
                       </span>
