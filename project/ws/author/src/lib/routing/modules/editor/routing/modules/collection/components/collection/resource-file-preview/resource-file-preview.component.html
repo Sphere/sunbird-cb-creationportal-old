@@ -29,7 +29,7 @@
       }
     </span>
     <div class="rf__meta">
-      <p class="rf__name" [title]="fileName()">{{ fileName() }}</p>
+      <p class="rf__name" [title]="fileName()">{{ shownName() }}</p>
       <p class="rf__type">{{ label() }}</p>
     </div>
     <button type="button" class="rf__remove" (click)="remove.emit(); $event.stopPropagation()">
@@ -66,43 +66,106 @@
         @if (pdfFailed()) {
           <p class="rf__note rf__note--error">This PDF could not be shown here. Check the file, or remove it and upload it again.</p>
         } @else if (src()) {
-          @defer (on viewport) {
-            <div class="rf__pdf">
-              <ngx-extended-pdf-viewer
-                [src]="src()"
-                height="480px"
-                zoom="page-width"
-                [textLayer]="false"
-                [showSidebarButton]="false"
-                [showFindButton]="false"
-                [showOpenFileButton]="false"
-                [showPrintButton]="false"
-                [showDownloadButton]="false"
-                [showSecondaryToolbarButton]="false"
-                [showPresentationModeButton]="false"
-                [showRotateCwButton]="false"
-                [showRotateCcwButton]="false"
-                [showHandToolButton]="false"
-                [showSpreadButton]="false"
-                [showPropertiesButton]="false"
-                [showBookModeButton]="false"
-                [showSinglePageModeButton]="false"
-                [showVerticalScrollButton]="false"
-                [showHorizontalScrollButton]="false"
-                [showWrappedScrollButton]="false"
-                [showInfiniteScrollButton]="false"
-                [showDrawEditor]="false"
-                [showTextEditor]="false"
-                [showStampEditor]="false"
-                [showHighlightEditor]="false"
-                [showCommentEditor]="false"
-                [showSignatureEditor]="false"
-                (pdfLoadingFailed)="onPdfFailed()"
-              />
+          <div class="rf__pdf">
+            <div class="rf__pdfbar" role="toolbar" aria-label="PDF preview">
+              <button
+                type="button"
+                class="rf__tool"
+                aria-label="Previous page"
+                [disabled]="pdfPage() <= 1"
+                (click)="goToPage(pdfPage() - 1)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <span class="rf__pages" aria-live="polite">
+                @if (pdfPages()) {
+                  Page {{ pdfPage() }} of {{ pdfPages() }}
+                } @else {
+                  Loading…
+                }
+              </span>
+              <button
+                type="button"
+                class="rf__tool"
+                aria-label="Next page"
+                [disabled]="!pdfPages() || pdfPage() >= pdfPages()"
+                (click)="goToPage(pdfPage() + 1)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+              <span class="rf__spacer"></span>
+              <button type="button" class="rf__tool" aria-label="Zoom out" [disabled]="!pdfPages()" (click)="zoomBy(-1)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5 12h14" />
+                </svg>
+              </button>
+              <button type="button" class="rf__zoom" [disabled]="!pdfPages()" (click)="fitPage()" title="Show the whole page">
+                {{ zoomLabel() }}
+              </button>
+              <button type="button" class="rf__tool" aria-label="Zoom in" [disabled]="!pdfPages()" (click)="zoomBy(1)">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+              </button>
             </div>
-          } @placeholder {
-            <div class="rf__frame-placeholder">Loading the preview…</div>
-          }
+            @defer (on viewport) {
+              <div class="rf__pdfdoc">
+                <ngx-extended-pdf-viewer
+                  [src]="src()"
+                  [height]="pdfHeight"
+                  [zoom]="pdfZoom()"
+                  [page]="pdfPage()"
+                  (pageChange)="pdfPage.set($event)"
+                  (pagesLoaded)="onPagesLoaded($event)"
+                  (pdfLoadingFailed)="onPdfFailed()"
+                  [showToolbar]="false"
+                  [textLayer]="false"
+                  backgroundColor="#eef2f6"
+                />
+                @if (!pdfPages()) {
+                  <div class="rf__pdfloading">Loading the preview…</div>
+                }
+              </div>
+            } @placeholder {
+              <div class="rf__frame-placeholder">Loading the preview…</div>
+            }
+          </div>
         } @else {
           <p class="rf__note">The preview appears once the upload finishes.</p>
         }
