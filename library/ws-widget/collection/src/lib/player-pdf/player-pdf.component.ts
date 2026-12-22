@@ -80,8 +80,10 @@ export class PlayerPdfComponent
   private routerSubs: Subscription | null = null
   public isInFullScreen = false
   zoomType: string | null = null
-  pdfHeight = 'calc(100vh - 224px)'
-  pdfMobileHeight = '300px'
+  // The viewer fills .pdf-viewer-wrap (the space under the page bar), on every screen and in
+  // full screen, instead of a guessed calc() that left a blank strip under the document.
+  pdfHeight = '100%'
+  pdfMobileHeight = '100%'
   pdfZoom = '28%'
   sidebarOpen = false
   constructor(
@@ -110,14 +112,14 @@ export class PlayerPdfComponent
   // }
 
   fullScreenState(fsState: any) {
-    this.isInFullScreen = fsState.state
-    if (fsState) {
-      this.pdfHeight = '100vh'
-      this.pdfMobileHeight = 'calc(100vh - 50px)'
+    this.isInFullScreen = !!(fsState && fsState.state)
+    // The event is an object, so it used to count as "in full screen" every time: leaving full
+    // screen never restored the normal size. Only its state says which way it went.
+    this.pdfHeight = '100%'
+    this.pdfMobileHeight = '100%'
+    if (this.isInFullScreen) {
       this.pdfZoom = '40%'
     } else {
-      this.pdfHeight = 'calc(100vh - 224px)'
-      this.pdfMobileHeight = '200px'
       this.pdfZoom = '28%'
       // const diplayedPagesCount = fsState.mode.includes('portrait') ? 2 : 1
       // if (this.currentPage.value + diplayedPagesCount >= this.totalPages) {

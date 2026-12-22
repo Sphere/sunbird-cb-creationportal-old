@@ -851,6 +851,72 @@ describe('ModuleCreationComponent (resource authoring)', () => {
       component.editAssessmentRes({ identifier: 'do_quiz', name: 'Old' })
       expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
     })
+    describe('the answer popup setting of an assessment', () => {
+      beforeEach(() => {
+        component.isSelfAssessment = false
+        component.updatedVersionKey = 'vkUpd'
+      })
+
+      it('is saved with the name when the author changed it, so opening the builder keeps it', () => {
+        const content = {
+          identifier: 'do_quiz',
+          name: 'Same',
+          mimeType: 'application/json',
+          isAssessment: true,
+          isCorrectAnswerPopUp: false,
+        }
+        component.content = content
+        component.savedCorrectAnswerPopUp = true
+        component.moduleName = 'Same'
+        component.editAssessmentRes(content)
+        expect(editorService.updateNewContentV3).toHaveBeenCalledWith(
+          { request: { content: { name: 'Same', versionKey: 'vkUpd', isCorrectAnswerPopUp: false } } },
+          'do_quiz',
+        )
+        expect(component.savedCorrectAnswerPopUp).toBe(false)
+        expect(initService.updateAssessment).toHaveBeenCalledWith(content)
+      })
+
+      it('goes along with a rename', () => {
+        const content = { identifier: 'do_quiz', name: 'Old', mimeType: 'application/json', isAssessment: true, isCorrectAnswerPopUp: true }
+        component.content = content
+        component.savedCorrectAnswerPopUp = true
+        component.moduleName = 'New'
+        component.editAssessmentRes(content)
+        expect(editorService.updateNewContentV3).toHaveBeenCalledWith(
+          { request: { content: { name: 'New', versionKey: 'vkUpd', isCorrectAnswerPopUp: true } } },
+          'do_quiz',
+        )
+      })
+
+      it('needs no save when neither the name nor the setting changed', () => {
+        const content = {
+          identifier: 'do_quiz',
+          name: 'Same',
+          mimeType: 'application/json',
+          isAssessment: true,
+          isCorrectAnswerPopUp: true,
+        }
+        component.content = content
+        component.savedCorrectAnswerPopUp = true
+        component.moduleName = 'Same'
+        component.editAssessmentRes(content)
+        jest.advanceTimersByTime(50)
+        expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+        expect(initService.updateAssessment).toHaveBeenCalledWith(content)
+      })
+
+      it('is not sent for a quiz, which has no such setting', () => {
+        const content = { identifier: 'do_quiz', name: 'Old', mimeType: 'application/json', isAssessment: false }
+        component.content = content
+        component.moduleName = 'New'
+        component.editAssessmentRes(content)
+        expect(editorService.updateNewContentV3).toHaveBeenCalledWith(
+          { request: { content: { name: 'New', versionKey: 'vkUpd' } } },
+          'do_quiz',
+        )
+      })
+    })
   })
 
   // ---------------------------------------------------------- addAssessment --
@@ -874,6 +940,28 @@ describe('ModuleCreationComponent (resource authoring)', () => {
       expect(component.editItem).toBe('')
       expect(initService.updateAssessment).toHaveBeenCalled()
       expect(loader.changeLoadState).toHaveBeenLastCalledWith(false)
+    })
+
+    it('saves the answer popup setting of an assessment with the name', async () => {
+      component.content = { mimeType: 'application/json', isAssessment: true, isCorrectAnswerPopUp: false }
+      component.resourceLinkForm.controls.name.setValue('Final test')
+      component.updatedVersionKey = 'vkUpd'
+      await component.addAssessment()
+      expect(editorService.updateNewContentV3).toHaveBeenCalledWith(
+        { request: { content: { name: 'Final test', versionKey: 'vkUpd', isCorrectAnswerPopUp: false } } },
+        'do_res',
+      )
+    })
+
+    it('saves an untouched answer popup setting as on, the same default as Save', async () => {
+      component.content = { mimeType: 'application/json', isAssessment: true }
+      component.resourceLinkForm.controls.name.setValue('Final test')
+      component.updatedVersionKey = 'vkUpd'
+      await component.addAssessment()
+      expect(editorService.updateNewContentV3).toHaveBeenCalledWith(
+        { request: { content: { name: 'Final test', versionKey: 'vkUpd', isCorrectAnswerPopUp: true } } },
+        'do_res',
+      )
     })
 
     it('does not mount when the rename returns nothing', async () => {

@@ -1,59 +1,82 @@
-<mat-toolbar [color]="pageNavbar.color" [ngStyle]="pageNavbar?.styles" class="mat-primary mat-elevation-z3 viewer-navbar">
-  <!-- <ws-widget-btn-page-back-nav *ngIf="!isPreview" [widgetData]="{
-      url: isTypeOfCollection
-        ? collectionType === 'Playlist'
-          ? '/app/playlist/me/' + collectionId
-          : (forPreview ? '/author' : '/app') + '/toc/' + collectionId + '/overview'
-        : (forPreview ? '/author' : '/app') + '/toc/' + resourceId + '/overview'
-    }"></ws-widget-btn-page-back-nav> -->
-  <!-- <mat-toolbar [color]="pageNavbar.color" [ngStyle]="pageNavbar?.styles" class="mat-primary mat-elevation-z3">
-  <ws-widget-btn-page-back *ngIf="!forChannel" [widgetData]="{
-      url: isTypeOfCollection
-        ? collectionType === 'Playlist'
-          ? '/app/playlist/me/' + collectionId
-          : (forPreview ? '/author' : '/app') + '/toc/' + collectionId + '/overview'
-        : (forPreview ? '/author' : '/app') + '/toc/' + resourceId + '/overview'
-    }"></ws-widget-btn-page-back>
-  <mat-icon style="cursor: pointer;" (click)="back()" *ngIf="forChannel">arrow_back</mat-icon> -->
-  <a *ngIf="logo" i18n-matTooltip matTooltip="Home" mat-button routerLink="/author/home">
-    <img [src]="appIcon" alt="Application Logo" width="150" class="logo-style" />
-  </a>
-  <!--   <a mat-icon-button class="width-auto" [routerLink]="prevResourceUrl" *ngIf="isTypeOfCollection"
-    [disabled]="!prevResourceUrl" queryParamsHandling="preserve" accesskey="<">
-    <mat-icon>skip_previous</mat-icon><span *ngIf="logo">PREV</span>
-  </a> -->
-  <!-- <h1 *ngIf="logo" class="width-expand text-center text-truncate">
-    {{ resourceName }}
-  </h1> -->
-  <!-- [disabled]="!nextResourceUrl" -->
-  <!--   <a mat-icon-button class="width-auto mr-10" [routerLink]="nextResourceUrl"
-    *ngIf="isTypeOfCollection && nextResourceUrl" queryParamsHandling="preserve" accesskey=">">
-    <span *ngIf="logo">NEXT</span>
-    <mat-icon>skip_next</mat-icon>
-  </a> -->
-  <!-- <a mat-icon-button class="width-auto mr-10" routerLink="/author/cbp/me" *ngIf="isTypeOfCollection && !nextResourceUrl"
-    accesskey=">">
-    <span *ngIf="logo" class="finish">FINISH</span>
-  </a> -->
-  <!-- <a mat-icon-button> -->
-  <!-- <ws-widget-btn-fullscreen [widgetType]="'actionButton'" [widgetSubType]="'actionButtonFullscreen'"
-    [widgetData]="{ fsContainer: frameReference }"></ws-widget-btn-fullscreen> -->
-  <span class="spacer width-1-1"></span>
-  <mat-icon class="material-icons white-icon margin-right-l pointer" routerLink="/author/home">arrow_back</mat-icon>
-  <span class="text-style margin-right-l pointer" routerLink="/author/home">Back to Dashboard</span>
-  <button type="button" class="btn-reset text-style margin-right-l pointer flex-cls" (click)="sendForReview('review')" *ngIf="isCreator">
-    Send For Review <mat-icon class="material-icons white-icon pointer margin-left-l">arrow_forward</mat-icon>
-  </button>
-  <button type="button" class="btn-reset text-style margin-right-l pointer flex-cls" (click)="sendForReview('review')" *ngIf="isReviewer">
-    Finish Review <mat-icon class="material-icons white-icon pointer margin-left-l">arrow_forward</mat-icon>
-  </button>
-  <button type="button" class="btn-reset text-style margin-right-l pointer flex-cls" (click)="sendForReview('publish')" *ngIf="isPublisher">
-    Finish Publish <mat-icon class="material-icons white-icon pointer margin-left-l">arrow_forward</mat-icon>
-  </button>
-
-  <!-- </a> -->
-  <!--   <a href="javascript:void(0)" mat-icon-button *ngIf="isTypeOfCollection" role="link" class="width-auto"
-    [ngClass]="{'xsmall': !logo}" (click)="toggleSideBar()" accesskey="M">
-    <mat-icon>menu</mat-icon>
-  </a> -->
+<!-- The player's top bar: where you are (the resource), the way back, and the one action for
+     your role. The older commented-out prev/next/fullscreen controls lived here; Previous / Next
+     are under the player and full screen is in each player's own bar. -->
+<mat-toolbar [color]="pageNavbar.color" [ngStyle]="pageNavbar?.styles" class="mat-primary viewer-navbar">
+  @if (logo) {
+    <a class="vt-logo" matTooltip="Home" routerLink="/author/home">
+      <img [src]="appIcon" alt="Aastrika Sphere home" width="120" class="logo-style" />
+    </a>
+  }
+  @if (resourceName || screenContent?.name; as name) {
+    <span class="vt-divider" aria-hidden="true"></span>
+    <div class="vt-title">
+      <span class="vt-eyebrow">{{ isReviewer ? 'Reviewing' : isPublisher ? 'Publishing' : 'Preview' }}</span>
+      <span class="vt-name" [title]="name">{{ name }}</span>
+    </div>
+  }
+  <span class="spacer"></span>
+  <div class="vt-actions">
+    <a class="vt-btn vt-btn--ghost" routerLink="/author/home" aria-label="Back to Dashboard">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M19 12H5M12 19l-7-7 7-7" />
+      </svg>
+      <span class="vt-btn__label">Back to Dashboard</span>
+    </a>
+    @if (isCreator) {
+      <button type="button" class="vt-btn vt-btn--primary" (click)="sendForReview('review')">
+        Send for review
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </button>
+    }
+    @if (isReviewer) {
+      <button type="button" class="vt-btn vt-btn--primary" (click)="sendForReview('review')">
+        Finish review
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </button>
+    }
+    @if (isPublisher) {
+      <button type="button" class="vt-btn vt-btn--primary" (click)="sendForReview('publish')">
+        Finish publish
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </button>
+    }
+  </div>
 </mat-toolbar>

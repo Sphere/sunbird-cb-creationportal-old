@@ -11,6 +11,18 @@
       >
     </div>
   </div>
+  @if (collection) {
+    <header class="toc-head">
+      <p class="toc-head__eyebrow">Course contents</p>
+      <h2 class="toc-head__title" [title]="collection.title">{{ collection.title }}</h2>
+      <p class="toc-head__meta">
+        {{ queue.length }} {{ queue.length === 1 ? 'resource' : 'resources' }}
+        @if (currentPosition) {
+          <span aria-hidden="true">·</span> Viewing {{ currentPosition }} of {{ queue.length }}
+        }
+      </p>
+    </header>
+  }
   <section *ngIf="!collection">
     <div *ngIf="errorWidgetData?.widgetData?.errorType" [wsResolverWidget]="errorWidgetData"></div>
   </section>
@@ -187,16 +199,19 @@
         <div [ngSwitch]="content.mimeType">
           <div class="flex items-center type-row" *ngSwitchCase="'application/pdf'">
             <mat-icon class="type-icon" aria-hidden="true">picture_as_pdf</mat-icon>
+            <span class="type-name">PDF</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>
           <div class="flex items-center type-row" *ngSwitchCase="'audio/mpeg'">
             <mat-icon class="type-icon" aria-hidden="true">headset</mat-icon>
+            <span class="type-name">Audio</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>
           <div class="flex items-center type-row" *ngSwitchCase="'video/mp4'">
             <mat-icon class="type-icon" aria-hidden="true">play_circle_outline</mat-icon>
+            <span class="type-name">Video</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>
@@ -228,6 +243,7 @@
           </div>
           <div class="flex items-center type-row" *ngSwitchCase="'text/x-url'">
             <mat-icon class="type-icon" aria-hidden="true">link</mat-icon>
+            <span class="type-name">Link</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>

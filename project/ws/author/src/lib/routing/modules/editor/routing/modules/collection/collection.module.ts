@@ -55,6 +55,8 @@ import { MatTableModule } from '@angular/material/table'
 
 import { ModuleCreationComponent } from './components/collection/module-creation/module-creation.component'
 import { SkeletonModule } from '@ws-widget/utils'
+import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer'
+import { ResourceFilePreviewComponent } from './components/collection/resource-file-preview/resource-file-preview.component'
 
 @NgModule({
   declarations: [
@@ -66,6 +68,7 @@ import { SkeletonModule } from '@ws-widget/utils'
     AuthTocComponent,
     CourseHeaderComponent,
     ModuleCreationComponent,
+    ResourceFilePreviewComponent,
     ContentQualityComponent,
     FormatDurationPipe,
     MimeTypePipe,
@@ -92,6 +95,7 @@ import { SkeletonModule } from '@ws-widget/utils'
     MatProgressBarModule,
     MatRadioModule,
     MatTableModule,
+    NgxExtendedPdfViewerModule,
   ],
 })
 export class CollectionModule {}

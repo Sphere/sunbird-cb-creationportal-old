@@ -412,20 +412,37 @@
   -webkit-appearance: none;
   margin: 0;
 }
+// Hours / minutes / seconds boxes (duration and in-video quiz timestamp): the same outlined
+// compact field as every other input, each followed by its unit.
 .numberInput {
-  border: none !important;
-  width: 48px;
-  height: 35px;
+  border: 1px solid #b8c9d9 !important;
+  width: 56px;
+  height: 40px;
   flex-shrink: 0;
-  border-radius: 4px;
+  border-radius: 8px;
   background: #fff;
   display: flex;
   justify-content: center;
   align-items: center;
-  box-shadow: 0px 0px 4px 0px rgba(0, 0, 0, 0.15);
   text-align: center;
-  margin-left: 10px;
-  margin-right: 10px;
+  margin: 0;
+  padding: 0 8px;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  color: #1a2d45;
+
+  &:focus {
+    outline: none;
+    border-color: #1c5d95 !important;
+    box-shadow: 0 0 0 3px rgba(28, 93, 149, 0.15);
+  }
+}
+
+.time-unit {
+  margin: 0 12px 0 6px;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  color: #64748b;
 }
 /* CSS */
 .accordion-item {
@@ -796,6 +813,11 @@ textarea.module-input {
   align-items: center;
   justify-content: space-between;
   min-height: 20px;
+
+  // The count stays on the right whether or not an error shows on the left.
+  .mt-hint {
+    margin-left: auto;
+  }
 }
 
 // ── File upload area ─────────────────────────────────────────────────────
@@ -1238,8 +1260,33 @@ ul li {
 .duration-style {
   display: flex;
   flex-direction: row;
-  // height: 3rem;
+  flex-wrap: wrap;
   align-items: center;
+  row-gap: 8px;
+
+  .duration-text,
+  .timestamp-text {
+    min-width: 88px;
+    color: #334155;
+    font-family: Roboto, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+  }
+}
+
+// The uploaded-file card and the upload card share one block in the add-resource form,
+// which already pads its fields: no second indent.
+.rd-file-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mc-preview-note {
+  margin: 0;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  color: #64748b;
 }
 .overlay {
   position: fixed;
@@ -2349,5 +2396,78 @@ ul li {
   &:hover {
     background: #eaf1f8;
     border-color: #1c5d95;
+  }
+}
+
+// ── Questions card: every assessment and quiz, new or saved ────────────────────
+// What happens next (the builder) and the one action, with the answer popup option beside it.
+.qa-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 8px;
+  padding: 20px;
+  border: 1px solid #dbe4ee;
+  border-radius: 12px;
+  background: #f8fafc;
+  font-family: Roboto, sans-serif;
+}
+
+.qa-card__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #e8f0f8;
+  color: #1c5d95;
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+}
+
+.qa-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.qa-card__title {
+  margin: 0;
+  // Its own font: a global heading rule otherwise gives it the browser's serif.
+  font-family: Roboto, sans-serif;
+  color: #1a2d45;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 22px;
+}
+
+.qa-card__text {
+  margin: 0;
+  color: #475569;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.qa-card__option {
+  margin-top: 6px;
+}
+
+.qa-card__action {
+  flex-shrink: 0;
+  align-self: center;
+  // Outlined: the panel's Save is the one filled button on this screen.
+  border: 1px solid #1c5d95;
+  background: #fff;
+  color: #1c5d95;
+
+  &:hover {
+    background: #e8f0f8;
   }
 }
