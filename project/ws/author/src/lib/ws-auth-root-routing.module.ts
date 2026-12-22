@@ -7,6 +7,7 @@ import { RouterModule, Routes } from '@angular/router'
 import { GeneralGuard } from '../../../../../src/app/guards/general.guard'
 
 import { AuthRootComponent } from './components/root/root.component'
+import { AI_REVIEW_ADMIN_ROLE, AI_REVIEWER_ROLE } from './modules/shared/services/access-control.service'
 
 import { ViewerComponent } from './routing/components/viewer/viewer.component'
 
@@ -33,6 +34,18 @@ const routes: Routes = [
   {
     path: 'reviewerChecklist/:id',
     component: ReviewerChecklist,
+  },
+  {
+    // AI review of a course, opened from the course page. The service checks that the
+    // user is this course's creator, a reviewer or a publisher; the roles here only keep
+    // the page away from people who could never pass that check.
+    path: 'ai-review',
+    loadChildren: () => import('./routing/modules/ai-review/ai-review.module').then(u => u.AiReviewModule),
+    // AI review needs AI_REVIEWER or AI_REVIEW_ADMIN (lower-cased by the portal). A course review
+    // also needs an AI reviewer to be the course's creator, reviewer or publisher; an admin may
+    // review any course (checked on the page and by the service).
+    data: { requiredRoles: [AI_REVIEWER_ROLE, AI_REVIEW_ADMIN_ROLE] },
+    canActivate: [GeneralGuard],
   },
   {
     path: 'editor',

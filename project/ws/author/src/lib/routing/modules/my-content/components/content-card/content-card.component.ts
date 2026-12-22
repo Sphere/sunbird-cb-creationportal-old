@@ -231,6 +231,11 @@ export class ContentCardComponent implements OnInit, OnChanges {
       case 'lang':
         returnValue = this.accessService.hasAccess({ ...this.data, status: 'Draft' })
         break
+      case 'aiReview':
+        // Courses only, for users with the AI_REVIEWER role who are the course's creator or one of
+        // its reviewers or publishers. The service checks the course membership too.
+        returnValue = this.data.contentType === 'Course' && this.accessService.canAiReviewCourse(this.data)
+        break
     }
     return returnValue
   }
