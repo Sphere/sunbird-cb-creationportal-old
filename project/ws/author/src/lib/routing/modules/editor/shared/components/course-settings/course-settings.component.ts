@@ -1,3 +1,4 @@
+import { hasChip, uniqueChips } from '@ws/author/src/lib/modules/shared/utils/chips'
 import { COMMA, ENTER } from '@angular/cdk/keycodes'
 
 import {
@@ -108,6 +109,9 @@ import { isNumber } from 'lodash'
 
 import { EditMetaBaseComponent } from '../edit-meta/edit-meta-base.component'
 import { NO_CONFIG_DEFAULT, configDefault, emptiedFieldValue, isBooleanConfigField } from '@ws/author/src/lib/utils/config-default'
+
+/** Fields shown as chips; a saved list with repeats loads once each. */
+const CHIP_FIELDS = ['rolesMapped', 'creatorDetails', 'trackContacts', 'publisherDetails']
 
 /** The last step of a competency or language change, carried on by the builder's startup screen. */
 const OPEN_UPDATED_LABEL = 'Opening the updated self assessment'
@@ -1020,7 +1024,12 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
           this.contentMeta[v as keyof NSContent.IContentMeta] ||
           (isBooleanConfigField(this.authInitService.authConfig, v) && this.contentMeta[v as keyof NSContent.IContentMeta] === false)
         ) {
-          this.contentForm.controls[v].setValue(this.contentMeta[v as keyof NSContent.IContentMeta])
+          // A chip list saved with repeats (e.g. the same audience twice) loads once each.
+          this.contentForm.controls[v].setValue(
+            CHIP_FIELDS.includes(v)
+              ? uniqueChips(this.contentMeta[v as keyof NSContent.IContentMeta])
+              : this.contentMeta[v as keyof NSContent.IContentMeta],
+          )
         } else {
           if (v === 'expiryDate') {
             this.contentForm.controls[v].setValue(new Date(new Date().setMonth(new Date().getMonth() + 60)))
@@ -1406,7 +1415,7 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
       console.log('name: ', name)
     }
     const value = (event.value || '').trim()
-    if (value) {
+    if (value && !hasChip(this.contentForm.controls.creatorDetails.value, value)) {
       this.contentForm.controls.creatorDetails.value.push({ id: '', name: value })
       this.contentForm.controls.creatorDetails.setValue(this.contentForm.controls.creatorDetails.value)
     }
@@ -1419,6 +1428,11 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
     }
   }
 
+  /** True when this option is already a chip in the field, so the list does not offer it again. */
+  isChosen(fieldName: string, option: string): boolean {
+    return hasChip(this.contentForm?.controls[fieldName]?.value, option)
+  }
+
   addToFormControl(event: MatAutocompleteSelectedEvent, fieldName: string): void {
     const value = (event.option.value || '').trim()
     // if (this.contentForm.controls['rolesMapped'] == null) {
@@ -1426,7 +1440,7 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
     // }
     // console.log("addToFormControl", this.contentForm.controls['rolesMapped'], this.contentForm.controls[fieldName], this.contentForm.controls[fieldName].value)
 
-    if (value) {
+    if (value && !hasChip(this.contentForm.controls[fieldName].value, value)) {
       this.contentForm.controls[fieldName].value.push(value)
       this.contentForm.controls[fieldName].setValue(this.contentForm.controls[fieldName].value)
     }
@@ -1771,6 +1785,16 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
   addEmployee(event: MatAutocompleteSelectedEvent, field: string) {
     console.log('event', event, field)
     if (event.option.value && event.option.value.id) {
+      if (hasChip(this.contentForm.controls[field].value, { id: event.option.value.id, name: event.option.value.displayName })) {
+        // Already on the list: say so instead of adding the same person twice.
+        this[`${field}View` as keyof CourseSettingsComponent].nativeElement.value = ''
+        this[`${field}Ctrl` as keyof CourseSettingsComponent].setValue(null)
+        this.snackBar.openFromComponent(NotificationComponent, {
+          data: { type: Notify.DATA_PRESENT },
+          duration: NOTIFICATION_TIME * 1000,
+        })
+        return
+      }
       this.loader.setLabel('Adding the person')
       this.loader.changeLoad.next(true)
       const observable =

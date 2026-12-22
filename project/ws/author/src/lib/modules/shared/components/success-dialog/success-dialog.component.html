@@ -1,11 +1,32 @@
-<div class="sd-wrap">
-  <div class="sd-body">
-    <div class="sd-icon-wrap" [ngStyle]="{'background-color': data.backgroundColor}">
-      <mat-icon class="sd-icon" aria-hidden="true" [ngStyle]="{'color': data.color}">{{data.icon}}</mat-icon>
-    </div>
-    <h2 mat-dialog-title class="sd-title">{{data.message}}</h2>
-  </div>
-  <div class="sd-footer">
-    <button mat-flat-button class="sd-btn-ok" (click)="routeToDashboard()" i18n>Ok</button>
+<div class="ws-dialog ws-dialog--result" [attr.role]="tone === 'error' ? 'alertdialog' : null">
+  <span class="ws-dialog__result-icon ws-dialog__result-icon--{{ tone }}" aria-hidden="true">
+    @switch (tone) {
+      @case ('error') {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path class="ws-dialog__result-mark" d="M12 7v6" />
+          <path d="M12 17h.01" />
+        </svg>
+      }
+      @case ('info') {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path class="ws-dialog__result-mark" d="M9 14 4 9l5-5" />
+          <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+        </svg>
+      }
+      @default {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path class="ws-dialog__result-mark" d="M5 12.5l4.5 4.5L19 7.5" />
+        </svg>
+      }
+    }
+  </span>
+
+  <h2 mat-dialog-title class="ws-dialog__result-title">{{ title }}</h2>
+  @if (detail) {
+    <p class="ws-dialog__result-text">{{ detail }}</p>
+  }
+
+  <div class="ws-dialog__result-actions">
+    <button type="button" class="ws-btn ws-btn--primary ws-btn--block" cdkFocusInitial (click)="routeToDashboard()">Back to Home</button>
   </div>
 </div>

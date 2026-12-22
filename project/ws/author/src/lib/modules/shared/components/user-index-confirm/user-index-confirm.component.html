@@ -1,7 +1,22 @@
-<mat-dialog-content class="txt-block">
-  <span class="course-live">{{data.message}}</span>
-</mat-dialog-content>
-<div mat-dialog-actions class="button-block">
-  <button class="noButtonColor" mat-stroked-button (click)="onCancel('current')">No</button>
-  <button class="yesButtonColor" mat-raised-button (click)="onCancel('New')" cdkFocusInitial>Yes</button>
+<div class="ws-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5M12 8h.01" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Place it outside the module?</h2>
+    </div>
+  </header>
+
+  <div class="ws-dialog__body">
+    <p class="ws-dialog__text">{{ data?.message }}</p>
+  </div>
+
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" (click)="onCancel('current')">No</button>
+    <button type="button" class="ws-btn ws-btn--primary" cdkFocusInitial (click)="onCancel('New')">Yes, go ahead</button>
+  </footer>
 </div>

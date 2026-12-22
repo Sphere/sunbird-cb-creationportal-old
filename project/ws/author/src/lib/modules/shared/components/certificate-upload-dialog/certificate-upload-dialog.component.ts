@@ -721,14 +721,13 @@ export class CertificateDialogComponent implements OnInit, OnDestroy {
   /** Success and failure differ only in wording and colour, so they share a dialog. */
   private showResult(message: string, ok: boolean): void {
     this.dialog.open(SuccessDialogComponent, {
-      width: '450px',
-      height: '300x',
+      width: '420px',
+      maxWidth: '92vw',
       data: {
+        tone: ok ? 'success' : 'error',
+        title: ok ? 'Certificate attached' : 'Certificate not attached',
+        detail: ok ? 'Learners who complete the course will get this certificate.' : message,
         message,
-        icon: ok ? 'check_circle' : 'error',
-        color: ok ? '#2CB93A' : '#F44336',
-        backgroundColor: '#FFFFFF',
-        padding: '6px 11px 10px 6px !important',
         id: '',
         cert_upload: ok ? 'Yes' : 'No',
       },

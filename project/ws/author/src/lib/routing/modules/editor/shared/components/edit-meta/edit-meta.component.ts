@@ -1,3 +1,4 @@
+import { hasChip, uniqueChips } from '@ws/author/src/lib/modules/shared/utils/chips'
 import { COMMA, ENTER } from '@angular/cdk/keycodes'
 
 import {
@@ -110,6 +111,9 @@ import {
   relabelCompetencies,
   sameCompetencyInfo,
 } from '@ws/author/src/lib/utils/competency-info'
+
+/** Fields shown as chips; a saved list with repeats loads once each. */
+const CHIP_FIELDS = ['rolesMapped', 'creatorDetails', 'trackContacts', 'publisherDetails']
 
 @Component({
   standalone: false,
@@ -822,7 +826,12 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
           this.contentMeta[v as keyof NSContent.IContentMeta] ||
           (isBooleanConfigField(this.authInitService.authConfig, v) && this.contentMeta[v as keyof NSContent.IContentMeta] === false)
         ) {
-          this.contentForm.controls[v].setValue(this.contentMeta[v as keyof NSContent.IContentMeta])
+          // A chip list saved with repeats (e.g. the same audience twice) loads once each.
+          this.contentForm.controls[v].setValue(
+            CHIP_FIELDS.includes(v)
+              ? uniqueChips(this.contentMeta[v as keyof NSContent.IContentMeta])
+              : this.contentMeta[v as keyof NSContent.IContentMeta],
+          )
         } else {
           if (v === 'expiryDate') {
             this.contentForm.controls[v].setValue(new Date(new Date().setMonth(new Date().getMonth() + 60)))
@@ -1042,7 +1051,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
   addCreatorDetails(event: MatChipInputEvent): void {
     const input = event.input
     const value = (event.value || '').trim()
-    if (value) {
+    if (value && !hasChip(this.contentForm.controls.creatorDetails.value, value)) {
       this.contentForm.controls.creatorDetails.value.push({ id: '', name: value })
       this.contentForm.controls.creatorDetails.setValue(this.contentForm.controls.creatorDetails.value)
     }
@@ -1054,7 +1063,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
 
   addToFormControl(event: MatAutocompleteSelectedEvent, fieldName: string): void {
     const value = (event.option.value || '').trim()
-    if (value && this.contentForm.controls[fieldName].value.indexOf(value) === -1) {
+    if (value && !hasChip(this.contentForm.controls[fieldName].value, value)) {
       this.contentForm.controls[fieldName].value.push(value)
       this.contentForm.controls[fieldName].setValue(this.contentForm.controls[fieldName].value)
     }
@@ -1409,6 +1418,16 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
 
   addEmployee(event: MatAutocompleteSelectedEvent, field: string) {
     if (event.option.value && event.option.value.id) {
+      if (hasChip(this.contentForm.controls[field].value, { id: event.option.value.id, name: event.option.value.displayName })) {
+        // Already on the list: say so instead of adding the same person twice.
+        this[`${field}View` as keyof EditMetaComponent].nativeElement.value = ''
+        this[`${field}Ctrl` as keyof EditMetaComponent].setValue(null)
+        this.snackBar.openFromComponent(NotificationComponent, {
+          data: { type: Notify.DATA_PRESENT },
+          duration: NOTIFICATION_TIME * 1000,
+        })
+        return
+      }
       this.loader.setLabel('Adding the person')
       this.loader.changeLoad.next(true)
       const observable =

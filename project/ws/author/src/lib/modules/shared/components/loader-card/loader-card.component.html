@@ -166,12 +166,10 @@
               </span>
             }
             @if (state.file || state.detail) {
-              <p class="loader-card__detail">
+              <!-- While sending: the file on the left, how much is sent on the right. After: one plain line. -->
+              <p class="loader-card__detail" [class.loader-card__detail--split]="state.percent !== undefined">
                 @if (state.file) {
                   <span class="loader-card__file" [title]="state.file">{{ state.file }}</span>
-                }
-                @if (state.file && state.detail) {
-                  <span class="loader-card__dot" aria-hidden="true">·</span>
                 }
                 @if (state.detail) {
                   <span class="loader-card__sent">{{ state.detail }}</span>

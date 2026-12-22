@@ -1,24 +1,42 @@
-<div>
-  <button class="close-button float-right cursor-pointer" [mat-dialog-close]="true">&times;</button>
-  <div style="display: flex">
-    <h3><span i18n>Certificate preview of course </span>: {{ content.content.name }}</h3>
+<div class="ws-dialog cert-modal">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="9" r="5" />
+        <path d="m9 13.5-1.5 7.5 4.5-2.5 4.5 2.5-1.5-7.5" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Certificate preview</h2>
+      @if (content?.content?.name) {
+        <p class="ws-dialog__subtitle" [title]="content.content.name">{{ content.content.name }}</p>
+      }
+    </div>
+    <button type="button" class="ws-dialog__close" [mat-dialog-close]="true" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="ws-dialog__body">
     <!-- <button *ngIf="img" class="download-btn" mat-raised-button style="margin:0px 10px;" (click)="downloadCertificate()">
       <img loading="lazy" src=".\cbp-assets\icons\download.svg" alt="download">
       <span class="full-text" i18n>Certificate</span>
       <span class="short-text" i18n>Cert</span>
     </button> -->
+    @if (isLoading) {
+      <!-- Loading: a placeholder in the certificate's shape (A4 landscape), not a full-screen spinner. -->
+      <ws-skeleton-group class="certificate-skeleton" label="Loading the certificate">
+        <ws-skeleton shape="block" radius="8px" />
+      </ws-skeleton-group>
+    } @else if (img) {
+      <img class="certificate-image" [src]="img" alt="Certificate preview" />
+    } @else {
+      <div class="certificate-preview">
+        <p class="ws-dialog__text">Please add certificate after publishing to preview it here</p>
+      </div>
+    }
+    <canvas id="certCanvas"></canvas>
   </div>
-  @if (isLoading) {
-    <!-- Loading: a placeholder in the certificate's shape (A4 landscape), not a full-screen spinner. -->
-    <ws-skeleton-group class="certificate-skeleton" label="Loading the certificate">
-      <ws-skeleton shape="block" radius="8px" />
-    </ws-skeleton-group>
-  } @else if (img) {
-    <img [src]="img" alt="Certificate preview" i18n-alt />
-  } @else {
-    <div class="certificate-preview">
-      <span class="flex align-center"> Please add certificate after publishing to preview it here </span>
-    </div>
-  }
-  <canvas id="certCanvas"></canvas>
 </div>

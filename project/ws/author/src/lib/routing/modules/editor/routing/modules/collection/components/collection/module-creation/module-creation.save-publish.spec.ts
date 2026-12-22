@@ -135,6 +135,7 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       endProgress: jest.fn(),
       progress: { value: null },
       changeLoadState: jest.fn(),
+      hold: jest.fn(() => jest.fn()),
     }
     accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'a.pdf' })) }
@@ -264,6 +265,66 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       await component.saves('push')
       await Promise.resolve()
       expect(actionSpy).not.toHaveBeenCalled()
+    })
+
+    it('keeps the card up until the course is read, then closes it before the review opens', async () => {
+      const release = jest.fn()
+      loader.hold.mockReturnValue(release)
+      const order: string[] = []
+      loader.changeLoad.next.mockImplementation((on: boolean) => order.push(on ? 'on' : 'off'))
+      jest.spyOn(component, 'action').mockImplementation(() => {
+        order.push('push')
+      })
+      component.isSettingsPage = true
+      await component.saves('save')
+      await Promise.resolve()
+      expect(loader.setLabel).toHaveBeenCalledWith('Opening the review')
+      expect(loader.hold).toHaveBeenCalled()
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(order).toEqual(['on', 'off', 'push'])
+    })
+
+    it('says it failed, instead of waiting for ever, when the course cannot be read', async () => {
+      const release = jest.fn()
+      loader.hold.mockReturnValue(release)
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = true
+      await component.saves('save')
+      await Promise.resolve()
+      expect(actionSpy).not.toHaveBeenCalled()
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'FAIL' } }))
+    })
+
+    it('does not run the whole save again after a settings save (it used to read the course twice more)', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = true
+      await component.saves('save')
+      expect(actionSpy).not.toHaveBeenCalledWith('save')
+      expect(component.showResource).toBe(true)
+    })
+
+    it('still runs the next action after a save elsewhere', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = false
+      await component.saves('next')
+      expect(actionSpy).toHaveBeenCalledWith('next')
+    })
+
+    it('says the save failed, and saves nothing, when the version cannot be read', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      const triggerSaves = jest.spyOn(component, 'triggerSaves')
+      await component.saves()
+      expect(triggerSaves).not.toHaveBeenCalled()
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'SAVE_FAIL' } }))
     })
 
     it('reads the current version before saving a non-CourseUnit', async () => {

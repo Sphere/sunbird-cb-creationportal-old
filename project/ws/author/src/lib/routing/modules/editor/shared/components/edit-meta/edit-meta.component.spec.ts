@@ -837,6 +837,12 @@ describe('EditMetaComponent', () => {
       expect(input.value).toBe('')
     })
 
+    it('addCreatorDetails does not add the same name twice', () => {
+      component.contentForm.controls.creatorDetails.setValue([{ id: '', name: 'Jane' }])
+      component.addCreatorDetails({ input: { value: 'jane' }, value: ' jane ' } as any)
+      expect(component.contentForm.controls.creatorDetails.value).toEqual([{ id: '', name: 'Jane' }])
+    })
+
     it('addCreatorDetails ignores a blank name', () => {
       component.contentForm.controls.creatorDetails.setValue([])
       component.addCreatorDetails({ input: null, value: '  ' } as any)
@@ -1524,6 +1530,17 @@ describe('EditMetaComponent', () => {
     it('ignores a selection without an id', () => {
       component.addEmployee({ option: { value: {} } } as any, 'trackContacts')
       expect(component.contentForm.controls.trackContacts.value).toEqual([])
+    })
+
+    it('does not add a person who is already on the list, and says so', () => {
+      component.contentForm.controls.trackContacts.setValue([{ id: 'u2', name: 'Two' }])
+      component.addEmployee({ option: { value: { id: 'u2', displayName: 'Two' } } } as any, 'trackContacts')
+      expect(component.contentForm.controls.trackContacts.value).toEqual([{ id: 'u2', name: 'Two' }])
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ data: { type: 'DATA_PRESENT' } }),
+      )
+      expect(component.trackContactsView.nativeElement.value).toBe('')
     })
 
     it('adds the employee when no unique role check is configured', () => {

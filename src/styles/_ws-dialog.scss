@@ -1,0 +1,399 @@
+// ═══════════════════════════════════════════════════════════════════════════
+//  Shared dialog shell: one look for every confirm / reason / result dialog.
+//
+//  Action dialog (header, body, footer):
+//    <div class="ws-dialog">
+//      <header class="ws-dialog__header">
+//        <span class="ws-dialog__icon ws-dialog__icon--danger" aria-hidden="true"><svg>…</svg></span>
+//        <div class="ws-dialog__titles">
+//          <h2 mat-dialog-title class="ws-dialog__title">Delete</h2>
+//          <p class="ws-dialog__subtitle">Course name</p>
+//        </div>
+//        <button type="button" class="ws-dialog__close" mat-dialog-close aria-label="Close">…</button>
+//      </header>
+//      <div class="ws-dialog__body">…</div>
+//      <footer class="ws-dialog__footer">
+//        <button type="button" class="ws-btn ws-btn--ghost">Cancel</button>
+//        <button type="button" class="ws-btn ws-btn--danger">Delete</button>
+//      </footer>
+//    </div>
+//
+//  Result dialog (centred icon, title, one line, one button): .ws-dialog.ws-dialog--result
+//  with .ws-dialog__result-icon, .ws-dialog__result-title, .ws-dialog__result-text.
+//
+//  Buttons are native <button>s, not mat-*-button: MDC buttons paint their own container and
+//  only give way to !important. Tones: primary (one per dialog), danger, ghost.
+// ═══════════════════════════════════════════════════════════════════════════
+
+$ws-dlg-text: #0f172a;
+$ws-dlg-body: #334155;
+$ws-dlg-muted: #64748b; // 4.7:1 on white
+$ws-dlg-line: #e2e8f0;
+$ws-dlg-primary: #1c5d95;
+$ws-dlg-primary-hover: #174b79;
+$ws-dlg-primary-active: #133e64;
+$ws-dlg-danger: #b42318; // 6.4:1 on white
+$ws-dlg-danger-hover: #912018;
+
+// The container takes the shell's corners; the shell draws everything inside.
+.mat-mdc-dialog-container:has(.ws-dialog) {
+  --mat-dialog-container-shape: 16px;
+  --mat-dialog-container-elevation-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.28);
+}
+
+.ws-dialog {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-height: 88vh;
+  box-sizing: border-box;
+  background: #ffffff;
+  font-family: Roboto, sans-serif;
+  color: $ws-dlg-body;
+}
+
+// ── Header ──────────────────────────────────────────────────────────────────
+.ws-dialog__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 20px 20px 0 24px;
+  flex-shrink: 0;
+}
+
+.ws-dialog__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #ebf4fd;
+  color: $ws-dlg-primary;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.ws-dialog__icon--danger {
+  background: #fef3f2;
+  color: $ws-dlg-danger;
+}
+
+.ws-dialog__icon--warning {
+  background: #fff4e5;
+  color: #b54708; // 5.3:1 on the tint
+}
+
+.ws-dialog__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+// h2 + two classes: beats Material's `.mat-mdc-dialog-container .mat-mdc-dialog-title`.
+.ws-dialog h2.ws-dialog__title,
+.ws-dialog h3.ws-dialog__title {
+  margin: 0;
+  padding: 0;
+  font-family: Roboto, sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: normal;
+  color: $ws-dlg-text;
+
+  // mat-dialog-title adds a 40px baseline strut that pushes the title down.
+  &::before {
+    display: none;
+  }
+}
+
+// Which item the dialog is about.
+.ws-dialog__subtitle {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: $ws-dlg-muted;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ws-dialog__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: $ws-dlg-muted;
+  cursor: pointer;
+  transition: background-color 0.15s;
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  &:hover:not(:disabled) {
+    background: #f1f5f9;
+    color: $ws-dlg-text;
+  }
+
+  &:focus-visible {
+    outline: 2px solid $ws-dlg-primary;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+}
+
+// ── Body ────────────────────────────────────────────────────────────────────
+.ws-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 24px;
+  overflow-y: auto;
+  min-height: 0;
+  font-size: 14px;
+  line-height: 20px;
+
+  .ws-field {
+    margin: 0;
+  }
+}
+
+.ws-dialog__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: $ws-dlg-body;
+}
+
+// The "I understand…" declaration: a tinted box so it reads as a deliberate step.
+.ws-dialog__confirm {
+  display: flex;
+  padding: 12px 14px;
+  border: 1px solid $ws-dlg-line;
+  border-radius: 8px;
+  background: #f8fafc;
+
+  .ws-check {
+    color: $ws-dlg-body;
+  }
+
+  &.is-invalid {
+    border-color: #f5b4ae;
+    background: #fef3f2;
+  }
+}
+
+// ── Footer ──────────────────────────────────────────────────────────────────
+.ws-dialog__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 16px 24px;
+  border-top: 1px solid #f1f5f9;
+  background: #fafbfc;
+  flex-shrink: 0;
+}
+
+// ── Buttons ─────────────────────────────────────────────────────────────────
+.ws-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 96px;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+
+  &:focus-visible {
+    outline: 2px solid $ws-dlg-primary;
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+    flex: none;
+  }
+}
+
+.ws-btn--primary {
+  background: $ws-dlg-primary;
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: $ws-dlg-primary-hover;
+  }
+
+  &:active:not(:disabled) {
+    background: $ws-dlg-primary-active;
+  }
+}
+
+.ws-btn--danger {
+  background: $ws-dlg-danger;
+  color: #ffffff;
+
+  &:hover:not(:disabled) {
+    background: $ws-dlg-danger-hover;
+  }
+
+  &:focus-visible {
+    outline-color: $ws-dlg-danger;
+  }
+}
+
+.ws-btn--ghost {
+  border-color: #cbd5e1;
+  background: #ffffff;
+  color: #475569;
+
+  &:hover:not(:disabled) {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: $ws-dlg-text;
+  }
+}
+
+.ws-btn--block {
+  width: 100%;
+}
+
+// ── Result dialog ───────────────────────────────────────────────────────────
+.ws-dialog--result {
+  align-items: center;
+  padding: 36px 32px 28px;
+  text-align: center;
+}
+
+.ws-dialog__result-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 20px;
+  border-radius: 50%;
+  // A soft outer ring in the same tint frames the mark without a glow.
+  box-shadow: 0 0 0 8px var(--ws-result-ring);
+
+  svg {
+    width: 30px;
+    height: 30px;
+  }
+}
+
+.ws-dialog__result-icon--success {
+  --ws-result-ring: #f0fdf4;
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.ws-dialog__result-icon--info {
+  --ws-result-ring: #f3f8fd;
+  background: #e0eefa;
+  color: $ws-dlg-primary;
+}
+
+.ws-dialog__result-icon--error {
+  --ws-result-ring: #fff7f6;
+  background: #fee4e2;
+  color: $ws-dlg-danger;
+}
+
+.ws-dialog h2.ws-dialog__result-title {
+  margin: 0;
+  padding: 0;
+  font-family: Roboto, sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: normal;
+  color: $ws-dlg-text;
+
+  &::before {
+    display: none;
+  }
+}
+
+.ws-dialog__result-text {
+  max-width: 36ch;
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: $ws-dlg-muted;
+}
+
+.ws-dialog__result-actions {
+  display: flex;
+  width: 100%;
+  margin-top: 28px;
+}
+
+// The one moving part: the mark draws itself once when the dialog opens.
+.ws-dialog__result-mark {
+  stroke-dasharray: 32;
+  stroke-dashoffset: 32;
+  animation: ws-result-draw 0.45s 0.15s ease-out forwards;
+}
+
+@keyframes ws-result-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-dialog__result-mark {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .ws-dialog--result {
+    padding: 28px 20px 20px;
+  }
+
+  .ws-dialog__footer .ws-btn {
+    flex: 1 1 auto;
+  }
+}

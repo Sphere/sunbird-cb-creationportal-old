@@ -417,7 +417,8 @@ export class FileUploadComponent implements OnInit, OnChanges {
 
   showIpr() {
     const dialogRef = this.dialog.open(IprDialogComponent, {
-      width: '70%',
+      width: '560px',
+      maxWidth: '90vw',
       data: { iprAccept: this.iprAccepted },
     })
     dialogRef.afterClosed().subscribe(result => {
@@ -688,7 +689,7 @@ export class FileUploadComponent implements OnInit, OnChanges {
         undefined,
         // this.mimeType === 'application/html',
         this.mimeType === 'application/vnd.ekstep.html-archive',
-        // How much of the file is sent, on the loading card; then "Processing the file".
+        // How much of the file is sent, on the loading card; then "Finishing the upload".
         (percent, sent) => this.loaderService.uploadProgress(percent, sent),
       )
       .pipe(

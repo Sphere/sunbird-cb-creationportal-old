@@ -435,7 +435,9 @@
                     <mat-option i18n [value]="null">None</mat-option>
                   }
                   @for (role of rolesMappedList; track $index) {
-                    <mat-option [value]="role">{{ role }}</mat-option>
+                    @if (!isChosen('rolesMapped', role)) {
+                      <mat-option [value]="role">{{ role }}</mat-option>
+                    }
                   }
                 </mat-autocomplete>
                 <div class="ws-field-footer">

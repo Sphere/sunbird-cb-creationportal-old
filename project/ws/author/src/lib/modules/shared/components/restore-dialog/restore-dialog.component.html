@@ -1,15 +1,29 @@
-<div mat-dialog-title class="relative">
-  <h2 mat-dialog-title i18n>Restore</h2>
-  <button [disabled]="onAction" i18n-matTooltip [matTooltip]="'Close'" mat-button class="close-icon" mat-dialog-close>
-    <mat-icon>close</mat-icon>
-  </button>
-</div>
-<mat-dialog-content>
-  <form [formGroup]="commentsForm">
+<div class="ws-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Restore</h2>
+      @if (data?.name) {
+        <p class="ws-dialog__subtitle" [title]="data.name">{{ data.name }}</p>
+      }
+    </div>
+    <button type="button" class="ws-dialog__close" mat-dialog-close [disabled]="onAction" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </header>
+
+  <form class="ws-dialog__body" [formGroup]="commentsForm" (ngSubmit)="submitData()">
     @let commentsMissing = isSubmitPressed && !commentsForm.controls.comments.value;
-    <div class="ws-field dialog-comments">
+    <div class="ws-field">
       <label class="ws-label" for="restore-dialog-comments"
-        ><span i18n>Reason for restoring</span> <span class="ws-req" aria-hidden="true">*</span></label
+        ><span>Reason for restoring</span> <span class="ws-req" aria-hidden="true">*</span></label
       >
       <textarea
         id="restore-dialog-comments"
@@ -21,29 +35,42 @@
         formControlName="comments"
         required
         [attr.aria-invalid]="commentsMissing ? true : null"
+        [attr.aria-describedby]="commentsMissing ? 'restore-dialog-comments-error' : null"
       ></textarea>
       @if (commentsMissing) {
-        <p class="ws-error" role="alert" i18n="Comments Error|Explains Comments is mandatory field">Comments is mandatory</p>
+        <p id="restore-dialog-comments-error" class="ws-error" role="alert">Add a reason to continue.</p>
       }
     </div>
-    <div class="mat-form-field mt-4">
-      <div class="flex w-100">
-        <mat-checkbox formControlName="action" i18n></mat-checkbox>
-        <div class="margin-left-s" i18n>
-          I understand that by clicking "Yes" will move the {children, plural, =0 {content} other {content and all its children}} to Draft
-          state. And the action is irreversible.
-        </div>
+
+    @let declarationMissing = isSubmitPressed && !commentsForm.controls.action.value;
+    <div class="ws-field">
+      <div class="ws-dialog__confirm" [class.is-invalid]="declarationMissing">
+        <label class="ws-check">
+          <input
+            type="checkbox"
+            formControlName="action"
+            [attr.aria-invalid]="declarationMissing ? true : null"
+            [attr.aria-describedby]="declarationMissing ? 'restore-dialog-action-error' : null"
+          />
+          <span
+            >I understand this moves {{ children ? 'the content and all its children' : 'the content' }} to Draft, and that this cannot be
+            undone.</span
+          >
+        </label>
       </div>
-      <div class="mat-form-field-appearance-fill mt-4" *ngIf="isSubmitPressed && !commentsForm.controls.action.value">
-        <div class="mat-form-field-subscript-wrapper mat-error" i18n>Accept the declaration</div>
-      </div>
-    </div>
-    <div class="margin-top-s margin-bottom-s right-align">
-      <button cdkFocusInitial mat-dialog-close [disabled]="onAction" mat-raised-button i18n>Cancel</button>
-      <button class="margin-left-s" (click)="submitData()" [disabled]="onAction" mat-raised-button color="primary">
-        <ws-spinner *ngIf="onAction" class="dialog-btn-spinner" size="18" />
-        <ng-container *ngIf="!onAction" i18n>Yes</ng-container>
-      </button>
+      @if (declarationMissing) {
+        <p id="restore-dialog-action-error" class="ws-error" role="alert">Tick the box to confirm.</p>
+      }
     </div>
   </form>
-</mat-dialog-content>
+
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" cdkFocusInitial mat-dialog-close [disabled]="onAction">Cancel</button>
+    <button type="button" class="ws-btn ws-btn--primary" (click)="submitData()" [disabled]="onAction">
+      @if (onAction) {
+        <ws-spinner size="18" />
+      }
+      Restore
+    </button>
+  </footer>
+</div>

@@ -1,13 +1,25 @@
-<h1 mat-dialog-title i18n>Logout Now</h1>
-<div class="ws-mat-primary-text text-base pb-2 title-text" *ngIf="isDownloadable" i18n>
-  Note: On logging out all the downloaded content will be deleted.
-</div>
-<div mat-dialog-content class="text-base hide-overflow" i18n>
-  Are you sure?
-</div>
-<div mat-dialog-actions class="flex-row-reverse">
-  <button mat-flat-button color="warn" [disabled]="disabled" (click)="confirmed()" i18n>
-    Yes
-  </button>
-  <button mat-button class="margin-right-xs" [mat-dialog-close] cdkFocusInitial i18n>No</button>
+<div class="ws-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon ws-dialog__icon--danger" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+        <path d="m16 17 5-5-5-5M21 12H9" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Log out now?</h2>
+    </div>
+  </header>
+
+  <div class="ws-dialog__body">
+    <p class="ws-dialog__text">You will need to sign in again to continue working.</p>
+    @if (isDownloadable) {
+      <p class="ws-dialog__text logout-note">Note: On logging out all the downloaded content will be deleted.</p>
+    }
+  </div>
+
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" [mat-dialog-close] cdkFocusInitial>Cancel</button>
+    <button type="button" class="ws-btn ws-btn--danger" [disabled]="disabled" (click)="confirmed()">Log out</button>
+  </footer>
 </div>

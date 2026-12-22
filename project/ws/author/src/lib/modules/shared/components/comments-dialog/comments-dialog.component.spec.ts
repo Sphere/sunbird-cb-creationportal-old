@@ -410,5 +410,48 @@ describe('CommentsDialogComponent', () => {
       component.moveCourseToDraft()
       expect(progressSvc.addComment).not.toHaveBeenCalled()
     })
+
+    it('sends a course back once, even when clicked again while the first request is on its way', () => {
+      const pending = new Subject<any>()
+      progressSvc.addComment.mockReturnValue(pending)
+      const component = build()
+      component.ngOnInit()
+      component.moveCourseToDraft()
+      component.moveCourseToDraft()
+      expect(progressSvc.addComment).toHaveBeenCalledTimes(1)
+      expect(component.sendingBack).toBe(true)
+      pending.next({ ok: true })
+      expect(component.sendingBack).toBe(false)
+      expect(authInitService.changeMessage).toHaveBeenCalledTimes(1)
+    })
+
+    it('lets the author try again after a failed send-back', () => {
+      progressSvc.addComment.mockReturnValue(throwError(() => new Error('down')))
+      const component = build()
+      component.ngOnInit()
+      component.moveCourseToDraft()
+      expect(component.sendingBack).toBe(false)
+      expect(authInitService.changeMessage).toHaveBeenCalledWith('MoveCourseToDraft')
+    })
+  })
+
+  describe('hasMatchingView', () => {
+    it.each([
+      [{ status: 'Draft' }, true],
+      [{ status: 'Review', reviewStatus: 'InReview' }, true],
+      [{ status: 'Review', reviewStatus: 'Reviewed' }, true],
+      [{ status: 'Review' }, false],
+      [{ status: 'Live' }, false],
+    ])('%o has a version to show: %s', (over, expected) => {
+      const component = build(meta(over))
+      component.ngOnInit()
+      expect(component.hasMatchingView()).toBe(expected)
+    })
+
+    it('has nothing to show without course data', () => {
+      const component = build()
+      component.contentMeta = undefined as any
+      expect(component.hasMatchingView()).toBe(false)
+    })
   })
 })

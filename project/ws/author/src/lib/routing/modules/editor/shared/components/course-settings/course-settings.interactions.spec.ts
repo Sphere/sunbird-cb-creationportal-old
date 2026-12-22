@@ -271,6 +271,64 @@ describe('CourseSettingsComponent (interactions)', () => {
     })
   })
 
+  describe('no chip twice', () => {
+    const selectEvent = (value: any): any => ({ option: { value } })
+
+    beforeEach(() => {
+      component.createForm()
+    })
+
+    it('does not add a person who is already a reviewer, and says so', () => {
+      component.contentForm.controls.trackContacts.setValue([{ id: '9', name: 'Nine' }])
+      ;(component as any).trackContactsView = { nativeElement: { value: 'typed' } }
+      ;(component as any).trackContactsCtrl = new FormControl('typed')
+
+      component.addEmployee(selectEvent({ id: '9', displayName: 'Nine' }), 'trackContacts')
+
+      expect(component.contentForm.controls.trackContacts.value).toEqual([{ id: '9', name: 'Nine' }])
+      expect(loader.changeLoad.next).not.toHaveBeenCalled()
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ data: { type: 'DATA_PRESENT' } }),
+      )
+      expect((component as any).trackContactsView.nativeElement.value).toBe('')
+      expect((component as any).trackContactsCtrl.value).toBeNull()
+    })
+
+    it('does not add the same audience twice, whatever its case', () => {
+      component.contentForm.controls.rolesMapped.setValue(['ANM'])
+      ;(component as any).rolesMappedView = { nativeElement: { value: '', blur: jest.fn() } }
+      ;(component as any).rolesMappedCtrl = new FormControl(null)
+
+      component.addToFormControl(selectEvent('anm'), 'rolesMapped')
+      component.addToFormControl(selectEvent('GNM'), 'rolesMapped')
+
+      expect(component.contentForm.controls.rolesMapped.value).toEqual(['ANM', 'GNM'])
+    })
+
+    it('stops offering an audience that is already picked', () => {
+      component.contentForm.controls.rolesMapped.setValue(['ANM'])
+      expect(component.isChosen('rolesMapped', 'ANM')).toBe(true)
+      expect(component.isChosen('rolesMapped', 'GNM')).toBe(false)
+    })
+
+    it('does not add the same typed author twice', () => {
+      component.contentForm.controls.creatorDetails.setValue([{ id: '', name: 'Likhith' }])
+      const input = { value: 'likhith' }
+
+      component.addCreatorDetails({ input, value: 'likhith' } as any)
+
+      expect(component.contentForm.controls.creatorDetails.value).toEqual([{ id: '', name: 'Likhith' }])
+      expect(input.value).toBe('')
+    })
+
+    it('loads a saved list with repeats once each', () => {
+      ;(component as any).contentMeta = { ...(component as any).contentMeta, rolesMapped: ['ANM', 'ANM', 'GNM'] }
+      component.assignFields()
+      expect(component.contentForm.controls.rolesMapped.value).toEqual(['ANM', 'GNM'])
+    })
+  })
+
   describe('removeField', () => {
     it('clears the chip input', () => {
       const input = { value: 'typed' }

@@ -3,7 +3,12 @@
   <div class="cd-header">
     <div class="cd-header-left">
       <span class="cd-header-icon"><mat-icon>publish</mat-icon></span>
-      <h2 class="cd-title" i18n>Publishing Course</h2>
+      <div class="cd-titles">
+        <h2 class="cd-title" id="cd-title">Publishing Course</h2>
+        @if (contentMeta?.name) {
+          <p class="cd-subtitle" [title]="contentMeta.name">{{ contentMeta.name }}</p>
+        }
+      </div>
     </div>
     <button mat-icon-button mat-dialog-close class="cd-close" aria-label="Close">
       <mat-icon>close</mat-icon>
@@ -13,15 +18,15 @@
   <div class="cd-body">
     <ws-auth-status-track *ngIf="showNewFlow" [isDialog]="false" [content]="contentMeta"></ws-auth-status-track>
 
-    <p class="cd-note" i18n>Note: Status of all the resources has to be live, before publishing the course.</p>
+    <p class="cd-note">Publish the resources first. The course can be published once every resource is Live.</p>
 
     <div class="cd-table-wrap">
       <table class="cd-table">
         <thead>
           <tr>
-            <th *ngIf="isModule" i18n>Modules</th>
-            <th i18n>Resources</th>
-            <th i18n>Status</th>
+            <th *ngIf="isModule">Modules</th>
+            <th>Resources</th>
+            <th>Status</th>
           </tr>
         </thead>
         <tbody *ngFor="let course of contentMeta.children">
@@ -48,24 +53,23 @@
 
   <div class="cd-footer">
     <div class="cd-footer-left">
-      <button mat-stroked-button class="cd-btn-outline" (click)="moveCourseToDraft()" i18n>
-        <mat-icon>undo</mat-icon> Send to Creator's revision
+      <button mat-stroked-button class="cd-btn-outline" [disabled]="sendingBack" (click)="moveCourseToDraft()">
+        <mat-icon>undo</mat-icon> Send back to Creator
       </button>
     </div>
     <div class="cd-footer-right">
       <button mat-stroked-button class="cd-btn-outline" id="refresh" (click)="refreshCourse()">
-        <mat-icon>refresh</mat-icon> <span i18n>Refresh</span>
+        <mat-icon>refresh</mat-icon> <span>Refresh</span>
       </button>
       <button
-        mat-flat-button
-        class="cd-btn-primary"
+        mat-stroked-button
+        class="cd-btn-outline"
         (click)="click('publishResources'); showPublishResourceBtn = true"
         [disabled]="showPublishResourceBtn"
-        i18n
       >
         Publish Resources
       </button>
-      <button mat-flat-button class="cd-btn-primary" (click)="publishCourse()" [disabled]="!showPublishCBPBtn" i18n>
+      <button mat-flat-button class="cd-btn-primary" (click)="publishCourse()" [disabled]="!showPublishCBPBtn">
         <mat-icon>check_circle</mat-icon> Publish Course
       </button>
     </div>
@@ -77,7 +81,12 @@
   <div class="cd-header">
     <div class="cd-header-left">
       <span class="cd-header-icon"><mat-icon>rate_review</mat-icon></span>
-      <h2 class="cd-title" i18n>Reviewing Course</h2>
+      <div class="cd-titles">
+        <h2 class="cd-title" id="cd-title">Reviewing Course</h2>
+        @if (contentMeta?.name) {
+          <p class="cd-subtitle" [title]="contentMeta.name">{{ contentMeta.name }}</p>
+        }
+      </div>
     </div>
     <button mat-icon-button mat-dialog-close class="cd-close" aria-label="Close">
       <mat-icon>close</mat-icon>
@@ -87,7 +96,7 @@
   <div class="cd-body">
     <div class="cd-info-banner">
       <mat-icon class="cd-info-icon">info_outline</mat-icon>
-      <p i18n>Accepting a course will send it to the Publisher. Rejecting a course will send it back to the creator's drafts.</p>
+      <p>Accept to send the course to the publisher, or send it back to the creator with what needs to change.</p>
     </div>
 
     <form [formGroup]="commentsForm">
@@ -95,7 +104,7 @@
       @let commentsInvalid = showError(commentsCtrl) || (commentsCtrl.touched && commentsCtrl.invalid);
       <div class="ws-field cd-field">
         <label class="ws-label" for="comments-dialog-review-comments"
-          ><span i18n>Comments</span> <span class="ws-req" aria-hidden="true">*</span></label
+          ><span>Comments</span> <span class="ws-req" aria-hidden="true">*</span></label
         >
         <textarea
           id="comments-dialog-review-comments"
@@ -103,16 +112,15 @@
           [class.is-invalid]="commentsInvalid"
           formControlName="comments"
           rows="3"
-          i18n-placeholder
-          placeholder="Describe the outcome of your review..."
+          placeholder="What did you find in this course?"
           [attr.aria-invalid]="commentsInvalid ? true : null"
           aria-describedby="comments-dialog-review-comments-help"
         ></textarea>
         <div class="ws-field-footer" id="comments-dialog-review-comments-help">
           @if (commentsInvalid) {
-            <p class="ws-error" role="alert" i18n>Comment is mandatory</p>
+            <p class="ws-error" role="alert">Add a comment to continue.</p>
           } @else {
-            <span class="ws-hint" i18n>e.g. This content is accepted / rejected because...</span>
+            <span class="ws-hint">Say why you are accepting it, or what the creator should change.</span>
           }
         </div>
       </div>
@@ -122,27 +130,28 @@
   </div>
 
   <div class="cd-footer">
-    <button mat-stroked-button class="cd-btn-outline" [disabled]="commentsForm?.invalid" (click)="moveCourseToDraft()" i18n>
+    <button mat-stroked-button class="cd-btn-outline" [disabled]="commentsForm?.invalid || sendingBack" (click)="moveCourseToDraft()">
       <mat-icon>undo</mat-icon> Send back to Creator
     </button>
-    <button mat-flat-button class="cd-btn-primary" [disabled]="commentsForm?.invalid" (click)="submitData()" i18n>
+    <button mat-flat-button class="cd-btn-primary" [disabled]="commentsForm?.invalid || sendingBack" (click)="submitData()">
       <mat-icon>check</mat-icon> Accept &amp; send to publisher
     </button>
   </div>
 </mat-dialog-content>
 
 <!-- ══ 3. Send for review ═════════════════════════════════════════════════ -->
-<mat-dialog-content
-  class="cd-wrap"
-  *ngIf="
-    ((contentMeta && contentMeta.reviewStatus !== 'Reviewed') || courseEdited === true || contentMeta.status !== 'Review') &&
-    contentMeta.status === 'Draft'
-  "
->
+<!-- A Draft is never 'Review', so the old extra conditions were always true; this is the same test, without
+     reading contentMeta.status when there is no contentMeta (that threw and left the dialog blank). -->
+<mat-dialog-content class="cd-wrap" *ngIf="contentMeta?.status === 'Draft'">
   <div class="cd-header">
     <div class="cd-header-left">
       <span class="cd-header-icon"><mat-icon>send</mat-icon></span>
-      <h2 class="cd-title" i18n>Send for review</h2>
+      <div class="cd-titles">
+        <h2 class="cd-title" id="cd-title">Send for review</h2>
+        @if (contentMeta?.name) {
+          <p class="cd-subtitle" [title]="contentMeta.name">{{ contentMeta.name }}</p>
+        }
+      </div>
     </div>
     <button mat-icon-button mat-dialog-close class="cd-close" aria-label="Close">
       <mat-icon>close</mat-icon>
@@ -155,7 +164,7 @@
       @let commentsInvalid = showError(commentsCtrl) || (commentsCtrl.touched && commentsCtrl.invalid);
       <div class="ws-field cd-field">
         <label class="ws-label" for="comments-dialog-send-review-comments"
-          ><span i18n>Comments</span> <span class="ws-req" aria-hidden="true">*</span></label
+          ><span>Comments</span> <span class="ws-req" aria-hidden="true">*</span></label
         >
         <textarea
           id="comments-dialog-send-review-comments"
@@ -163,16 +172,15 @@
           [class.is-invalid]="commentsInvalid"
           formControlName="comments"
           rows="3"
-          i18n-placeholder
-          placeholder="Provide your comments for the reviewer..."
+          placeholder="Add a note for the reviewer..."
           [attr.aria-invalid]="commentsInvalid ? true : null"
           aria-describedby="comments-dialog-send-review-comments-help"
         ></textarea>
         <div class="ws-field-footer" id="comments-dialog-send-review-comments-help">
           @if (commentsInvalid) {
-            <p class="ws-error" role="alert" i18n>Comment is mandatory</p>
+            <p class="ws-error" role="alert">Add a comment to continue.</p>
           } @else {
-            <span class="ws-hint" i18n>For example: Please provide a comment about the course...</span>
+            <span class="ws-hint">Tell the reviewer what to check, or what changed since the last review.</span>
           }
         </div>
       </div>
@@ -182,9 +190,41 @@
   </div>
 
   <div class="cd-footer">
-    <button mat-dialog-close mat-stroked-button class="cd-btn-cancel" i18n>Cancel</button>
-    <button mat-flat-button class="cd-btn-primary" [disabled]="commentsForm?.invalid" (click)="submitData()" i18n>
+    <button mat-dialog-close mat-stroked-button class="cd-btn-cancel">Cancel</button>
+    <button mat-flat-button class="cd-btn-primary" [disabled]="commentsForm?.invalid" (click)="submitData()">
       <mat-icon>send</mat-icon> Send for review
     </button>
+  </div>
+</mat-dialog-content>
+
+<!-- ══ 4. Nothing to do here ══════════════════════════════════════════════
+     No version above matches (no course data, or a status/review state none of them handles): say so
+     instead of showing an empty dialog. -->
+<mat-dialog-content class="cd-wrap" *ngIf="!hasMatchingView()">
+  <div class="cd-header">
+    <div class="cd-header-left">
+      <span class="cd-header-icon"><mat-icon>info_outline</mat-icon></span>
+      <div class="cd-titles">
+        <h2 class="cd-title" id="cd-title">This course cannot move on yet</h2>
+        @if (contentMeta?.name) {
+          <p class="cd-subtitle" [title]="contentMeta.name">{{ contentMeta.name }}</p>
+        }
+      </div>
+    </div>
+    <button mat-icon-button mat-dialog-close class="cd-close" aria-label="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </div>
+  <div class="cd-body">
+    <p class="cd-empty">
+      @if (contentMeta?.status) {
+        It is {{ contentMeta.status === 'Live' ? 'already live' : 'in ' + contentMeta.status }}, so there is nothing to send right now.
+      } @else {
+        The course details could not be loaded. Close this and try again.
+      }
+    </p>
+  </div>
+  <div class="cd-footer cd-footer--end">
+    <button mat-dialog-close mat-flat-button class="cd-btn-primary">Close</button>
   </div>
 </mat-dialog-content>

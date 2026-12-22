@@ -33,12 +33,13 @@ describe('shared dialog comment fields', () => {
       expect(tag).toContain('required')
       expect(tag).toContain('class="ws-input"')
       // Compare without line breaks: the formatter may wrap the label tag.
-      expect(html.replace(/\s+/g, ' ')).toMatch(new RegExp(`<label class="ws-label" for="${id}"\\s*><span i18n>${label}</span>`))
+      expect(html.replace(/\s+/g, ' ')).toMatch(new RegExp(`<label class="ws-label" for="${id}"\\s*><span>${label}</span>`))
     })
 
-    it('shows "Comments is mandatory" on the same condition as before', () => {
+    it('asks for the reason on the same condition as before, in plain words', () => {
       expect(html).toContain(`@let commentsMissing = isSubmitPressed && !${form}.controls.comments.value;`)
-      expect(html).toContain('Comments is mandatory')
+      expect(html).toContain('Add a reason to continue.')
+      expect(html).not.toContain('Comments is mandatory')
     })
   })
 
@@ -64,8 +65,8 @@ describe('shared dialog comment fields', () => {
     })
 
     it.each([
-      ['comments-dialog-review-comments', 'e.g. This content is accepted / rejected because...'],
-      ['comments-dialog-send-review-comments', 'For example: Please provide a comment about the course...'],
+      ['comments-dialog-review-comments', 'Say why you are accepting it, or what the creator should change.'],
+      ['comments-dialog-send-review-comments', 'Tell the reviewer what to check, or what changed since the last review.'],
     ])('keeps #%s bound to comments, with its hint and error', (id, hint) => {
       const start = html.indexOf(`id="${id}"`)
       expect(start).toBeGreaterThan(-1)
@@ -75,10 +76,33 @@ describe('shared dialog comment fields', () => {
       expect(html).toContain(hint)
     })
 
-    it('still disables both review actions until a comment is entered', () => {
-      expect(html).toContain('[disabled]="commentsForm?.invalid" (click)="moveCourseToDraft()"')
-      expect(html.match(/\[disabled\]="commentsForm\?\.invalid" \(click\)="submitData\(\)"/g)).toHaveLength(2)
-      expect(html.match(/Comment is mandatory/g)).toHaveLength(2)
+    it('still disables both review actions until a comment is entered, and while a send-back is on its way', () => {
+      expect(html).toContain('[disabled]="commentsForm?.invalid || sendingBack" (click)="moveCourseToDraft()"')
+      expect(html).toContain('[disabled]="commentsForm?.invalid || sendingBack" (click)="submitData()"')
+      expect(html).toContain('[disabled]="commentsForm?.invalid" (click)="submitData()"')
+      expect(html.match(/Add a comment to continue\./g)).toHaveLength(2)
+    })
+
+    it('names the course under the title, for the creator, reviewer and publisher alike', () => {
+      expect(html.match(/class="cd-subtitle"/g)!.length).toBeGreaterThanOrEqual(3)
+    })
+
+    it('has one primary action when publishing: Publish Resources is a secondary button', () => {
+      const publishResources = html.slice(
+        html.lastIndexOf('<button', html.indexOf("click('publishResources')")),
+        html.indexOf("click('publishResources')"),
+      )
+      expect(publishResources).toContain('cd-btn-outline')
+      expect(html).not.toContain("Send to Creator's revision")
+    })
+
+    it('never reads contentMeta.status without a contentMeta, and never opens empty', () => {
+      expect(html).toContain('*ngIf="contentMeta?.status === \'Draft\'"')
+      expect(html).toContain('*ngIf="!hasMatchingView()"')
+    })
+
+    it('is English only: no i18n markers', () => {
+      expect(html).not.toMatch(/\si18n/)
     })
   })
 })

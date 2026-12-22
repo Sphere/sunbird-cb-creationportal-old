@@ -84,11 +84,14 @@ export function formatBytes(bytes: number): string {
 
 /** What the compact card says while a file is sent, and once it is all sent and the server stores it. */
 export const UPLOADING_LABEL = 'Uploading the file'
-export const PROCESSING_LABEL = 'Processing the file'
+export const PROCESSING_LABEL = 'Finishing the upload'
 /** What the compact card says before the file starts to go, while the resource is saved first. */
 export const PREPARING_UPLOAD_LABEL = 'Preparing the upload'
-/** The line under "Processing the file". */
-export const PROCESSING_DETAIL = 'Almost done. The server is storing the file.'
+/** The line under "Finishing the upload": plain words, no file name or server talk. */
+export const PROCESSING_DETAIL = 'Almost done. Please keep this page open.'
+
+/** While the saved course is read before the send-for-review dialog opens. */
+export const OPENING_REVIEW_LABEL = 'Opening the review'
 
 /** The compact card's text when the caller gave none. */
 export const DEFAULT_LOADER_LABEL = 'Please wait...'
@@ -284,7 +287,7 @@ export class LoaderService {
         this.startSlowTimer()
       }
       this.setLabel(PROCESSING_LABEL)
-      this.patchView({ percent: undefined, file, detail: PROCESSING_DETAIL })
+      this.patchView({ percent: undefined, file: undefined, detail: PROCESSING_DETAIL })
       return
     }
     const total = sent?.total

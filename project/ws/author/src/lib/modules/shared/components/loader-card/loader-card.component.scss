@@ -148,16 +148,21 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
   transition: transform 0.25s ease-out;
 }
 
-// "lesson-1.mp4 · 12.4 MB of 48 MB": a long name is cut short, the size always shows.
+// While sending: "lesson-1.mp4" at the start and "12.4 MB of 48 MB" at the end of one line;
+// a long name is cut short, the size always shows. Afterwards: one plain sentence.
 .loader-card__detail {
   margin: 0;
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: 12px;
   min-width: 0;
-  font-size: 12px;
-  line-height: 16px;
+  font-size: 13px;
+  line-height: 18px;
   color: #64748b;
+}
+
+.loader-card__detail--split {
+  justify-content: space-between;
 }
 
 .loader-card__file {
@@ -167,10 +172,13 @@ body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
   text-overflow: ellipsis;
 }
 
-.loader-card__dot,
 .loader-card__sent {
   flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
+}
+
+.loader-card__detail:not(.loader-card__detail--split) .loader-card__sent {
+  flex: 1 1 auto;
 }
 
 // Shown when a call runs long, so nobody refreshes in the middle of a save.

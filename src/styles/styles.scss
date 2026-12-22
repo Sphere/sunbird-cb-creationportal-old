@@ -2,6 +2,7 @@
 @import 'ws-mixins';
 @import './utility.scss';
 @import 'ws-forms';
+@import 'ws-dialog';
 
 @include print {
   * {

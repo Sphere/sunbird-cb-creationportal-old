@@ -1698,14 +1698,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       }, 700)
       await this.sendEmailNotification('publishCompleted')
       this.dialog.open(SuccessDialogComponent, {
-        width: '450px',
-        height: '300x',
+        width: '420px',
+        maxWidth: '92vw',
         data: {
-          message: 'Course is Live',
-          icon: 'check_circle',
-          color: '#2CB93A',
-          backgroundColor: '#FFFFFF',
-          padding: '6px 11px 10px 6px !important',
+          tone: 'success',
+          title: 'The course is live',
+          detail: 'It can take 5 to 30 minutes to appear for learners.',
           id: this.contentService.parentContent,
         },
       })
@@ -1792,14 +1790,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           })
           // await this.sendEmailNotification('sendForPublish')
           this.dialog.open(SuccessDialogComponent, {
-            width: '550px',
-            height: '300x',
+            width: '420px',
+            maxWidth: '92vw',
             data: {
-              message: 'The course has been sent to the Aastrika publisher. Please contact the Aastrika team for course publication.',
-              icon: 'check_circle',
-              color: 'rgb(44, 185, 58)',
-              backgroundColor: '#FFFFFF',
-              padding: '6px 11px 10px 6px !important',
+              tone: 'success',
+              title: 'Sent for publishing',
+              detail: 'The course is with the Aastrika publisher. Please contact the Aastrika team to get it published.',
               id: this.contentService.parentContent,
             },
           })
@@ -2087,14 +2083,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
                 await this.sendEmailNotification('publishFailed')
               }
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
                   id: this.contentService.parentContent,
                 },
               })
@@ -2170,14 +2164,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
                 duration: NOTIFICATION_TIME * 1000,
               })
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
                   id: this.contentService.parentContent,
                 },
               })
@@ -2400,14 +2392,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           } else {
             this.loaderService.changeLoad.next(false)
             this.dialog.open(SuccessDialogComponent, {
-              width: '450px',
-              height: '300x',
+              width: '420px',
+              maxWidth: '92vw',
               data: {
-                message: 'Course Sent For Review',
-                icon: 'check_circle',
-                color: 'rgb(44, 185, 58)',
-                backgroundColor: '#FFFFFF',
-                padding: '6px 11px 10px 6px !important',
+                tone: 'success',
+                title: 'Sent for review',
+                detail: 'The reviewer has been notified. You can follow the course under Sent for review.',
                 id: this.contentService.parentContent,
               },
             })

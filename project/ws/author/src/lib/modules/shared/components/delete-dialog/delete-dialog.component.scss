@@ -1,33 +1,4 @@
-.right-align {
-  text-align: right;
-}
-
-.mat-dialog-content,
-.mat-mdc-dialog-content {
-  overflow: hidden !important;
-  max-height: none !important;
-}
-
-.example-container {
-  margin: 4px 0px;
-}
-
-.close-icon {
-  position: absolute !important;
-  top: 0px;
-  right: -10px;
-}
-
-.mat-dialog-container,
-.mat-mdc-dialog-container {
-  padding-bottom: 0px;
-}
-
-.no-padding {
-  padding: 0px !important;
-}
-
-// The busy ring (<ws-spinner>) in the confirm button while the action runs.
-.dialog-btn-spinner {
-  margin-right: 8px;
+// The look comes from the shared dialog shell (src/styles/_ws-dialog.scss).
+:host {
+  display: block;
 }

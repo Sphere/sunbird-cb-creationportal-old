@@ -16,7 +16,6 @@
 // A4 landscape, the shape of a certificate, so the image replaces it without a jump.
 .certificate-skeleton {
   display: block;
-  margin-top: 8px;
 
   ws-skeleton {
     aspect-ratio: 297 / 210;
@@ -36,19 +35,34 @@
     display: none;
   }
 }
-.close-button {
-  border: none;
-  background: none;
-  height: 10px;
-  width: 5px;
-  font-size: 26px;
-  font-weight: 500;
+// The shell (header, close, body) comes from src/styles/_ws-dialog.scss.
+:host {
+  display: block;
+  height: 100%;
 }
+
+.cert-modal {
+  height: 100%;
+  max-height: none;
+}
+
+.certificate-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+// No certificate yet: a calm empty state in the certificate's place.
 .certificate-preview {
-  display: flex; /* Use Flexbox layout */
-  justify-content: center; /* Center horizontally */
-  align-items: center; /* Center vertically */
-  height: 100%; /* Ensure it takes full height of the parent */
-  text-align: center; /* Center the text inside the span */
-  padding: 20px; /* Optional: Add some padding for aesthetics */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 240px;
+  padding: 24px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 8px;
+  background: #f8fafc;
+  text-align: center;
 }

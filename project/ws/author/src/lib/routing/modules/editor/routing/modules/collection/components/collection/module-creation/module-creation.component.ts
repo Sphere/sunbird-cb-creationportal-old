@@ -32,7 +32,7 @@ import { Notify } from '@ws/author/src/lib/constants/notificationMessage'
 
 import { NOTIFICATION_TIME } from '@ws/author/src/lib/constants/constant'
 
-import { LoaderService, PREPARING_UPLOAD_LABEL } from '../../../../../../../../../services/loader.service'
+import { LoaderService, OPENING_REVIEW_LABEL, PREPARING_UPLOAD_LABEL } from '../../../../../../../../../services/loader.service'
 
 import { NSApiRequest } from '../../../../../../../../../interface/apiRequest'
 
@@ -987,13 +987,24 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       this.loader.setLabel('Saving the course')
       this.loader.changeLoad.next(true)
       if (this.contentService.getUpdatedMeta(this.currentCourseId).contentType !== 'CourseUnit') {
-        this.versionID = await this.editorService.readcontentV3(this.currentCourseId).toPromise()
+        try {
+          this.versionID = await lastValueFrom(this.editorService.readcontentV3(this.currentCourseId))
+        } catch {
+          // The course could not be read, so nothing can be saved: say so instead of spinning on.
+          this.endWithFailure()
+          return
+        }
         this.versionKey = this.contentService.getUpdatedMeta(this.currentCourseId)
       }
 
       this.saveTriggerSub = this.triggerSaves().subscribe(
         () => {
-          if (nextAction) {
+          if (nextAction && this.isSettingsPage && nextAction === 'save') {
+            // Settings "Next": the save above already re-reads the course and opens the review
+            // (openReviewAfterRead). Running action('save') again only repeated the whole save,
+            // read the course twice more and tried to open the review a second time.
+            this.showResource = true
+          } else if (nextAction) {
             this.action(nextAction)
           }
           this.loader.changeLoad.next(false)
@@ -1037,18 +1048,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         // tslint:disable-next-line:no-console
         // console.log("nextAction")
         if (this.isSettingsPage) {
-          this.loader.setLabel('Saving the course')
-          this.loader.changeLoad.next(true)
-          this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-            this.courseData = await data
-            this.contentService.resetOriginalMetaWithHierarchy(data)
-            if (this.isSettingsPage && !this.isError) {
-              this.action('push')
-              this.loader.changeLoad.next(false)
-            }
-            // tslint:disable-next-line: align
-          })
-          // this.action("push")
+          this.openReviewAfterRead()
         } else {
           this.action(nextAction)
         }
@@ -1225,18 +1225,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         return this.editorService.updateNewContentV3(_.omit(requestBody, ['resourceType']), this.currentCourseId).pipe(
           tap(() => {
             this.storeService.changedHierarchy = {}
-            this.loader.setLabel('Saving the course')
-            this.loader.changeLoad.next(true)
-
-            this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-              this.courseData = await data
-              this.contentService.resetOriginalMetaWithHierarchy(data)
-              if (this.isSettingsPage && !this.isError) {
-                this.action('push')
-                this.loader.changeLoad.next(false)
-              }
-              // tslint:disable-next-line: align
-            })
+            this.openReviewAfterRead()
             Object.keys(this.contentService.upDatedContent).forEach(id => {
               this.contentService.resetOriginalMeta(this.contentService.upDatedContent[id], id)
             })
@@ -1657,14 +1646,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           } else {
             this.loader.changeLoad.next(false)
             this.dialog.open(SuccessDialogComponent, {
-              width: '450px',
-              height: '300x',
+              width: '420px',
+              maxWidth: '92vw',
               data: {
-                message: 'Course Sent For Review',
-                icon: 'check_circle',
-                color: 'rgb(44, 185, 58)',
-                backgroundColor: '#FFFFFF',
-                padding: '6px 11px 10px 6px !important',
+                tone: 'success',
+                title: 'Sent for review',
+                detail: 'The reviewer has been notified. You can follow the course under Sent for review.',
                 id: this.contentService.parentContent,
               },
             })
@@ -1857,14 +1844,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 await this.sendEmailNotification('publishFailed')
               }
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
                   id: this.contentService.parentContent,
                 },
               })
@@ -1940,14 +1925,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 duration: NOTIFICATION_TIME * 1000,
               })
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
                   id: this.contentService.parentContent,
                 },
               })
@@ -2157,14 +2140,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           })
           await this.sendEmailNotification('sendForPublish')
           this.dialog.open(SuccessDialogComponent, {
-            width: '550px',
-            height: '300x',
+            width: '420px',
+            maxWidth: '92vw',
             data: {
-              message: 'The course has been sent to the Aastrika publisher. Please contact the Aastrika team for course publication.',
-              icon: 'check_circle',
-              color: 'rgb(44, 185, 58)',
-              backgroundColor: '#FFFFFF',
-              padding: '6px 11px 10px 6px !important',
+              tone: 'success',
+              title: 'Sent for publishing',
+              detail: 'The course is with the Aastrika publisher. Please contact the Aastrika team to get it published.',
               id: this.contentService.parentContent,
             },
           })
@@ -4266,6 +4247,34 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     })
   }
 
+  /**
+   * After a save on the settings page: read the saved course, then open the review dialog
+   * (action('push')). The card stays up the whole time ("Opening the review") -- a hold, so the
+   * save's own "loader off" cannot leave the screen looking idle -- and it is gone before the
+   * dialog opens, so the dialog is never drawn behind it. A failed read now says so; it used to
+   * leave the author waiting for a dialog that never came.
+   */
+  private openReviewAfterRead(): void {
+    this.loader.setLabel(OPENING_REVIEW_LABEL)
+    this.loader.changeLoad.next(true)
+    const release = this.loader.hold()
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+      next: (data: any) => {
+        this.courseData = data
+        this.contentService.resetOriginalMetaWithHierarchy(data)
+        release()
+        this.loader.changeLoad.next(false)
+        if (this.isSettingsPage && !this.isError) {
+          this.action('push')
+        }
+      },
+      error: () => {
+        release()
+        this.endWithFailure(Notify.FAIL)
+      },
+    })
+  }
+
   /** Ends the loader and tells the author the action failed. */
   private endWithFailure(type: Notify = Notify.SAVE_FAIL): void {
     this.loader.changeLoad.next(false)
@@ -5160,7 +5169,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         undefined,
         // this.mimeType === 'application/html',
         this.mimeType === 'application/vnd.ekstep.html-archive',
-        // How much of the file is sent, on the loading card; then "Processing the file".
+        // How much of the file is sent, on the loading card; then "Finishing the upload".
         (percent, sent) => this.loader.uploadProgress(percent, sent),
       )
       .pipe(

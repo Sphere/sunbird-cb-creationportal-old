@@ -1,171 +1,68 @@
-// ── Dialog shell ─────────────────────────────────────────────────────────────
-.ep-dialog {
-  font-family: Roboto, sans-serif;
+// The shell (header, body, footer, buttons) comes from src/styles/_ws-dialog.scss.
+:host {
+  display: block;
+}
+
+// One card per item that needs fixing, so long lists stay scannable.
+.ep-list {
   display: flex;
   flex-direction: column;
-  min-width: 480px;
-  max-width: 600px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-// ── Header ────────────────────────────────────────────────────────────────────
-.ep-header {
+.ep-item {
+  padding: 12px 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.ep-item__name {
+  margin: 0 0 6px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: #0f172a;
+  overflow-wrap: anywhere;
+}
+
+.ep-item__issues {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ep-item__issue {
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 24px 24px 16px;
-  border-bottom: 1px solid #F1F5F9;
-}
-
-.ep-header-icon {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: #FFF3E0;
-  flex-shrink: 0;
-
-  mat-icon {
-    color: #E65100;
-    font-size: 22px;
-    width: 22px;
-    height: 22px;
-  }
-}
-
-.ep-header-text {
-  flex: 1;
-}
-
-.ep-title {
-  // Values kept !important + padding/::before reset so the mat-dialog-title
-  // directive (added for the dialog accessible name) doesn't alter the look.
-  font-size: 16px !important;
-  font-weight: 600 !important;
-  color: #1a2d45 !important;
-  margin: 0 0 2px !important;
-  padding: 0 !important;
-  line-height: 1.4 !important;
-
-  &::before {
-    display: none !important;
-  }
-}
-
-.ep-subtitle {
-  font-size: 13px;
-  color: #64748B;
-  margin: 0;
-}
-
-.ep-close-btn {
-  color: #94A3B8;
-  flex-shrink: 0;
-  width: 32px !important;
-  height: 32px !important;
-  line-height: 32px !important;
-  margin-top: -4px;
-
-  mat-icon {
-    font-size: 18px;
-    width: 18px;
-    height: 18px;
-  }
-}
-
-// ── Content ───────────────────────────────────────────────────────────────────
-.ep-content {
-  padding: 8px 24px 16px !important;
-  max-height: 400px;
-  overflow-y: auto;
-}
-
-.ep-error-msg {
-  font-size: 14px;
-  color: #475569;
-  margin: 8px 0 0;
-}
-
-.ep-error-item {
-  padding: 12px 0;
-}
-
-.ep-item-name {
-  display: flex;
-  align-items: center;
   gap: 8px;
-  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: #b42318;
 
-  span {
-    font-size: 14px;
-    font-weight: 600;
-    color: #1a2d45;
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin-top: 2px;
   }
 }
 
-.ep-item-icon {
-  font-size: 16px !important;
-  width: 16px !important;
-  height: 16px !important;
-  color: #64748B;
-  flex-shrink: 0;
-}
-
-.ep-item-messages {
-  margin: 0;
-  padding: 0 0 0 24px;
-  list-style: none;
-
-  li {
-    font-size: 13px;
-    color: #DC2626;
-    line-height: 1.7;
-    position: relative;
-
-    &::before {
-      content: '•';
-      position: absolute;
-      left: -14px;
-      color: #DC2626;
-    }
-  }
-}
-
-.ep-item-divider {
-  height: 1px;
-  background: #F1F5F9;
-  margin-top: 4px;
-}
-
+// Last resort: the server sent something we cannot read as a list.
 .ep-raw {
-  font-size: 12px;
-  color: #475569;
-  background: #F8FAFC;
+  margin: 0;
   padding: 12px;
   border-radius: 8px;
-  overflow: auto;
-  margin: 8px 0 0;
-}
-
-// ── Actions ───────────────────────────────────────────────────────────────────
-.ep-actions {
-  display: flex !important;
-  justify-content: flex-end !important;
-  padding: 12px 24px 20px !important;
-  border-top: 1px solid #F1F5F9;
-  margin: 0 !important;
-  min-height: unset !important;
-}
-
-.ep-understand-btn {
-  background: #1C5D95 !important;
-  color: #ffffff !important;
-  border-radius: 8px !important;
-  font-family: Roboto, sans-serif !important;
-  font-size: 14px !important;
-  font-weight: 500 !important;
-  padding: 0 24px !important;
-  height: 38px !important;
-  line-height: 38px !important;
+  background: #f8fafc;
+  font-size: 12px;
+  line-height: 18px;
+  color: #475569;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }

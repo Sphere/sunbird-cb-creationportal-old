@@ -83,8 +83,9 @@ describe('app-toc accessibility', () => {
       expect(template).toMatch(/<img[^>]*\balt="[^"]+"/)
     })
 
-    it('keeps the alt translatable', () => {
-      expect(template).toContain('i18n-alt')
+    it('describes the certificate in plain English (CBP is English only, no i18n)', () => {
+      expect(template).toContain('alt="Certificate preview"')
+      expect(template.replace(/<!--[\s\S]*?-->/g, '')).not.toMatch(/\bi18n/)
     })
 
     it('has no image left without an alt attribute', () => {

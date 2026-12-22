@@ -123,6 +123,7 @@ describe('LoaderCardComponent', () => {
         expect(el.querySelector('.loader-card__file')!.textContent).toBe('lesson-1.mp4')
         expect(el.querySelector('.loader-card__file')!.getAttribute('title')).toBe('lesson-1.mp4')
         expect(el.querySelector('.loader-card__sent')!.textContent).toBe('42 MB of 100 MB')
+        expect(el.querySelector('.loader-card__detail--split')).toBeTruthy()
       })
 
       it('shows only the percentage when the size is unknown', () => {
@@ -130,14 +131,17 @@ describe('LoaderCardComponent', () => {
         expect(el.querySelector('.loader-card__detail')).toBeNull()
       })
 
-      it('goes back to the ring and says the file is processed once it is all sent', () => {
+      it('goes back to the ring and says the upload is finishing once it is all sent', () => {
         const { el, fixture } = sending(60, { loaded: 6, total: 10, name: 'notes.pdf' })
         loader.uploadProgress(100, { loaded: 10, total: 10, name: 'notes.pdf' })
         fixture.detectChanges()
         expect(el.querySelector('.loader-card__icon ws-spinner')).toBeTruthy()
         expect(el.querySelector('.loader-card__track')).toBeNull()
-        expect(el.querySelector('.loader-text')!.textContent).toContain('Processing the file')
-        expect(el.querySelector('.loader-card__sent')!.textContent).toContain('Almost done')
+        expect(el.querySelector('.loader-text')!.textContent).toContain('Finishing the upload')
+        expect(el.querySelector('.loader-card__sent')!.textContent).toBe('Almost done. Please keep this page open.')
+        // Plain words for creators: no file name (it may be an id like do_2134...) and no server talk.
+        expect(el.querySelector('.loader-card__file')).toBeNull()
+        expect(el.querySelector('.loader-card__detail')!.textContent).not.toMatch(/server|do_/i)
       })
     })
   })

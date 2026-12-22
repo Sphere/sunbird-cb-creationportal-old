@@ -524,7 +524,7 @@ describe('LoaderService', () => {
     it('says what the server is doing once the file is all sent', () => {
       service.changeLoad.next(true)
       service.uploadProgress(100, { loaded: 10, total: 10, name: 'clip.mp4' })
-      expect(service.view.value).toEqual(expect.objectContaining({ file: 'clip.mp4', detail: PROCESSING_DETAIL }))
+      expect(service.view.value).toEqual(expect.objectContaining({ file: undefined, detail: PROCESSING_DETAIL }))
     })
 
     it("keeps the caller's own uploading words", () => {
