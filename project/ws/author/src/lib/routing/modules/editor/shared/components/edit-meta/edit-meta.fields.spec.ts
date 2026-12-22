@@ -107,7 +107,13 @@ describe('EditMetaComponent (field assignment)', () => {
       { detach: jest.fn(), detectChanges: jest.fn() } as any,
       loader,
       authInitService,
-      { rootOrg: 'sunbird', userId: 'u1', userName: 'User One', authoringConfig: { doUniqueCheck: false } } as any,
+      {
+        canEditCourse: jest.fn().mockReturnValue(true),
+        rootOrg: 'sunbird',
+        userId: 'u1',
+        userName: 'User One',
+        authoringConfig: { doUniqueCheck: false },
+      } as any,
       { post: jest.fn().mockReturnValue(of({})) } as any,
       { url: '/author/editor/do_1/details' } as any,
     )
@@ -177,6 +183,15 @@ describe('EditMetaComponent (field assignment)', () => {
       expect(body.request.content.duration).toBe('60')
       expect(body.request.content.versionKey).toBe('vk1')
       expect(setDuration).toHaveBeenCalledWith(60)
+    })
+
+    it('shows a reviewer or publisher the summed duration without writing it to the course', () => {
+      const setDuration = jest.spyOn(component as any, 'setDuration').mockImplementation(() => undefined)
+      ;(component as any).accessService.canEditCourse.mockReturnValue(false)
+      editorService.readcontentV3.mockReturnValue(of(readResponse({ children: [{ identifier: 'do_a', duration: '45', children: [] }] })))
+      component.assignFields()
+      expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      expect(setDuration).toHaveBeenCalledWith(45)
     })
 
     it('leaves the stored duration alone when it already matches', () => {

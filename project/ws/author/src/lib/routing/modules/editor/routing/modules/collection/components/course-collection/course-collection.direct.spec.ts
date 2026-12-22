@@ -170,7 +170,7 @@ describe('CourseCollectionComponent (direct instantiation)', () => {
       sendEmailNotificationAPI: jest.fn().mockReturnValue(of({ ok: true })),
     }
     router = { navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' }
-    accessControlSvc = { userId: 'u1', hasRole: jest.fn().mockReturnValue(false) }
+    accessControlSvc = { canEditCourse: jest.fn().mockReturnValue(true), userId: 'u1', hasRole: jest.fn().mockReturnValue(false) }
     breakpointObserver = { observe: jest.fn().mockReturnValue(of({ matches: false })) }
     headerService = {
       isSavePressed: false,

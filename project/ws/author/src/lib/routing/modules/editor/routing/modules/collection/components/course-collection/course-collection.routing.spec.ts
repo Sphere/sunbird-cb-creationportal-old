@@ -115,7 +115,7 @@ describe('CourseCollectionComponent (route wiring)', () => {
       { open: jest.fn(), openFromComponent: jest.fn() } as any,
       editorService,
       { navigate: jest.fn(), navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' } as any,
-      { userId: 'u1', hasRole: jest.fn().mockReturnValue(false) } as any,
+      { canEditCourse: jest.fn().mockReturnValue(true), userId: 'u1', hasRole: jest.fn().mockReturnValue(false) } as any,
       { observe: jest.fn().mockReturnValue(of({ matches: false })) } as any,
       new FormBuilder(),
       headerService,

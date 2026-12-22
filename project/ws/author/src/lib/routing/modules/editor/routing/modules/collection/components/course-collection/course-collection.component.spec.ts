@@ -85,7 +85,7 @@ describe('CourseCollectionComponent — Course Details → Course Builder view s
       snackBar as any,
       {} as any, // editorService
       router as any,
-      {} as any, // accessControlSvc
+      { canEditCourse: jest.fn().mockReturnValue(true) } as any, // accessControlSvc
       breakpointObserver,
       {} as any, // fb
       headerService,

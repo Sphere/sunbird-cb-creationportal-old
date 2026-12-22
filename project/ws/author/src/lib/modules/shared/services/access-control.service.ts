@@ -191,6 +191,20 @@ export class AccessControlService {
     return this.hasAiReviewAdminRole() || (this.hasAiReviewerRole() && this.isCourseMember(meta))
   }
 
+  /**
+   * Whether the signed-in user may change this course, self assessment or resource: only its
+   * creator, and only while it is editable (Draft, including For Revision and a published
+   * course reopened for editing). Reviewers and publishers -- and the creator while it is in
+   * review -- get a view-only copy. The same rule Course Details has always used.
+   */
+  canEditCourse(meta: NSContent.IContentMeta | null | undefined): boolean {
+    if (!meta) {
+      return false
+    }
+    const userId = this.userId
+    return !!userId && meta.createdBy === userId && this.hasAccess(meta)
+  }
+
   hasAccess(meta: NSContent.IContentMeta, forPreview = false, parentMeta?: NSContent.IContentMeta): boolean {
     // if (this.hasRole(['editor', 'admin', 'content_creator'])) {
     //   return true

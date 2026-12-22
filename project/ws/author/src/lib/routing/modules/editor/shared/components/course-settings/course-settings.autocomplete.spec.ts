@@ -87,7 +87,13 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
       isEditMetaPageAction: jest.fn(),
       uploadData: jest.fn(),
     }
-    accessService = { rootOrg: 'other', userId: 'u1', userName: 'User One', authoringConfig: { doUniqueCheck: false } }
+    accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
+      rootOrg: 'other',
+      userId: 'u1',
+      userName: 'User One',
+      authoringConfig: { doUniqueCheck: false },
+    }
     http = { post: jest.fn(() => of({ result: { identifier: 'newId' } })) }
     router = { url: '/author/editor/abc/collection', navigate: jest.fn(() => Promise.resolve(true)), events: of() }
     storeService = { parentData: null }
@@ -264,6 +270,11 @@ describe('CourseSettingsComponent (autocomplete, competency and logo upload)', (
   // -------------------------------------------------------- eventSelection --
 
   describe('eventSelection', () => {
+    // Picking a competency is an edit: the creator of a draft makes it.
+    beforeEach(() => {
+      component.isEditEnabled = true
+    })
+
     const competency = (over: any = {}) => ({
       name: 'Immunisation',
       description: 'About immunisation',

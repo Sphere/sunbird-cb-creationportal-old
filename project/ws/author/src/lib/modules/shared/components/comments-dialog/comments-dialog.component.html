@@ -18,7 +18,12 @@
   <div class="cd-body">
     <ws-auth-status-track *ngIf="showNewFlow" [isDialog]="false" [content]="contentMeta"></ws-auth-status-track>
 
-    <p class="cd-note">Publish the resources first. The course can be published once every resource is Live.</p>
+    <div class="cd-note" [ngClass]="'cd-note--' + publishNote.tone" role="status" aria-live="polite">
+      <span>{{ publishNote.text }}</span>
+      @if ((publishState === 'sending' || publishState === 'watching') && readiness.total) {
+        <span class="cd-progress" aria-hidden="true"><span class="cd-progress__bar" [style.width.%]="publishProgress"></span></span>
+      }
+    </div>
 
     <div class="cd-table-wrap">
       <table class="cd-table">
@@ -58,16 +63,11 @@
       </button>
     </div>
     <div class="cd-footer-right">
-      <button mat-stroked-button class="cd-btn-outline" id="refresh" (click)="refreshCourse()">
-        <mat-icon>refresh</mat-icon> <span>Refresh</span>
+      <button mat-stroked-button class="cd-btn-outline" id="refresh" [disabled]="refreshing" (click)="refreshCourse()">
+        <mat-icon>refresh</mat-icon> <span>{{ refreshing ? 'Checking…' : 'Refresh' }}</span>
       </button>
-      <button
-        mat-stroked-button
-        class="cd-btn-outline"
-        (click)="click('publishResources'); showPublishResourceBtn = true"
-        [disabled]="showPublishResourceBtn"
-      >
-        Publish Resources
+      <button mat-stroked-button class="cd-btn-outline" (click)="publishResources()" [disabled]="showPublishResourceBtn">
+        {{ publishState === 'sending' || publishState === 'watching' ? 'Publishing…' : 'Publish Resources' }}
       </button>
       <button mat-flat-button class="cd-btn-primary" (click)="publishCourse()" [disabled]="!showPublishCBPBtn">
         <mat-icon>check_circle</mat-icon> Publish Course

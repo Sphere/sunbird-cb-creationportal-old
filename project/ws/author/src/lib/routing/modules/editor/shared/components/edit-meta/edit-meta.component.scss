@@ -724,3 +724,27 @@
   --mdc-outlined-text-field-error-hover-outline-color: #f44336;
   --mdc-outlined-text-field-error-focus-outline-color: #f44336;
 }
+
+// ── View only (reviewer, publisher, or the creator while in review) ─────────
+.em-readonly-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 1px solid #bfdbfe;
+  border-radius: 8px;
+  background: #eff6ff;
+  color: #1e3a5f;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.5;
+
+  mat-icon {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    font-size: 18px;
+    color: #1c5d95;
+  }
+}
