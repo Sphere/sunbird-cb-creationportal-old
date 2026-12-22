@@ -97,7 +97,7 @@ describe('ModuleCreationComponent (logic)', () => {
       progress: { value: null },
       changeLoadState: jest.fn(),
     }
-    accessService = { authoringConfig: {}, hasRole: jest.fn().mockReturnValue(true) }
+    accessService = { canEditCourse: jest.fn().mockReturnValue(true), authoringConfig: {}, hasRole: jest.fn().mockReturnValue(true) }
     uploadService = { upload: jest.fn().mockReturnValue(of({})) }
     http = { get: jest.fn().mockReturnValue(of({})), post: jest.fn().mockReturnValue(of({})) }
     initService = {

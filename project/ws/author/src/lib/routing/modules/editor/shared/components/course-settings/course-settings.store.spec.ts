@@ -75,7 +75,13 @@ describe('CourseSettingsComponent (storeData + uploads)', () => {
       isEditMetaPageAction: jest.fn(),
       uploadData: jest.fn(),
     }
-    accessService = { rootOrg: 'other', userId: 'u1', userName: 'User One', authoringConfig: { doUniqueCheck: false } }
+    accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
+      rootOrg: 'other',
+      userId: 'u1',
+      userName: 'User One',
+      authoringConfig: { doUniqueCheck: false },
+    }
     http = { post: jest.fn(() => of({ result: { identifier: 'assetId', versionKey: 'vk' } })) }
     router = { url: '/author/editor/abc/collection', navigate: jest.fn(() => Promise.resolve(true)), events: of() }
     storeService = { parentData: null }

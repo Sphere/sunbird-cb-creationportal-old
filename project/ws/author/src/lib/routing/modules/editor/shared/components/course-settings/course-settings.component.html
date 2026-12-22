@@ -1,5 +1,12 @@
 <form [formGroup]="contentForm">
-  <div class="cs-page">
+  @if (contentMeta && !isEditEnabled) {
+    <p class="cs-readonly-note" role="note">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+      <span>View only. Only the creator can change these settings while it is a draft.</span>
+    </p>
+  }
+  <!-- View only: inert blocks the mouse and the keyboard alike. -->
+  <div class="cs-page" [class.cs-readonly]="!isEditEnabled" [attr.inert]="isEditEnabled ? null : ''">
     <div class="cs-grid">
       <!-- ══ Column 1: Organization Settings ════════════════════════════════ -->
       <div class="cs-card">

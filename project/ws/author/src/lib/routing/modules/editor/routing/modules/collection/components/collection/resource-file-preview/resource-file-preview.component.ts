@@ -78,6 +78,8 @@ export class ResourceFilePreviewComponent {
   readonly packageUrl = input('')
   /** True when the resource is saved and can be opened in the course player. */
   readonly canOpenInPlayer = input(false)
+  /** View only (a reviewer or publisher): the file can be previewed but not removed. */
+  readonly readOnly = input(false)
 
   readonly remove = output<void>()
   readonly openInPlayer = output<void>()

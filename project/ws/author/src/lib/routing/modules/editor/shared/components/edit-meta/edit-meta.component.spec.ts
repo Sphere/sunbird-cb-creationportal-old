@@ -114,6 +114,7 @@ describe('EditMetaComponent', () => {
       uploadData: jest.fn(),
     }
     accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
       rootOrg: 'sunbird',
       userId: 'u1',
       userName: 'User One',
@@ -388,6 +389,11 @@ describe('EditMetaComponent', () => {
   })
 
   describe('competency handling', () => {
+    // Competency changes are edits: the creator of a draft course makes them.
+    beforeEach(() => {
+      component.isEditEnabled = true
+    })
+
     it('addSelfCompetency(true) notifies and selects', () => {
       component.addSelfCompetency(true)
       expect(component.selectedSelfCompetency).toBe(true)

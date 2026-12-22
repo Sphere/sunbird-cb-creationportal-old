@@ -129,7 +129,12 @@ describe('ModuleCreationComponent (resource authoring)', () => {
       { startProfanity: jest.fn().mockReturnValue(of({})) } as any,
       snackBar,
       loader,
-      { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) } as any,
+      {
+        canEditCourse: jest.fn().mockReturnValue(true),
+        userId: 'u1',
+        userName: 'User One',
+        hasRole: jest.fn().mockReturnValue(false),
+      } as any,
       uploadService,
       http,
       initService,

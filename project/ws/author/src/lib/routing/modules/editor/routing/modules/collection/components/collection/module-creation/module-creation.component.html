@@ -31,7 +31,7 @@
           <div class="left-navbar-block">
             <!--module & resource left footer-->
             <div class="left-nav-bar">
-              <div class="model-button" *ngIf="!isSelfAssessment">
+              <div class="model-button" *ngIf="!isSelfAssessment && !readOnly">
                 <button
                   [disabled]="hideModule"
                   mat-raised-button
@@ -56,6 +56,7 @@
               style="width: 324px"
               class="model-left-create-content div-1"
               cdkDropList
+              [cdkDropListDisabled]="readOnly"
               (cdkDropListDropped)="drop($event)"
             >
               <div class="module-container" *ngFor="let module of courseData?.children; index as i; trackBy: trackByIdentifier">
@@ -199,7 +200,7 @@
                   <button
                     class="children"
                     [disabled]="hideResource"
-                    *ngIf="module.primaryCategory === 'Course Unit' && showChildrenMap[module.identifier]"
+                    *ngIf="module.primaryCategory === 'Course Unit' && showChildrenMap[module.identifier] && !readOnly"
                     mat-raised-button
                     class="secondary-button-outline mat-button-base addResourceBtn"
                     (click)="addResModule(module.identifier, courseData.identifier)"
@@ -269,7 +270,7 @@
                 </div>
               </div>
               <!--module & resources left canvas-->
-              <div class="model-text" cdkDropList (cdkDropListDropped)="drop($event)">
+              <div class="model-text" cdkDropList [cdkDropListDisabled]="readOnly" (cdkDropListDropped)="drop($event)">
                 <span *ngIf="courseData?.children.length === 0"
                   >Your Modules and Resources will be visible here once you start adding them.</span
                 >
@@ -280,6 +281,7 @@
                 class="model-left-create-content div-2"
                 *ngIf="showAddModuleForm && moduleNames.length > 0"
                 cdkDropList
+                [cdkDropListDisabled]="readOnly"
                 (cdkDropListDropped)="drop($event)"
               >
                 <div
@@ -328,7 +330,7 @@
                   </div>
 
                   <button
-                    *ngIf="isSaveModuleFormEnable"
+                    *ngIf="isSaveModuleFormEnable && !readOnly"
                     mat-raised-button
                     [disabled]="!isOnClickOfResourceTypeEnabled"
                     class="button-style secondary-button-outline mat-button-base"
@@ -415,7 +417,7 @@
                 </div>
                 <button
                   [disabled]="hideResource"
-                  *ngIf="module.primaryCategory === 'Course Unit'"
+                  *ngIf="module.primaryCategory === 'Course Unit' && !readOnly"
                   mat-raised-button
                   class="secondary-button-outline mat-button-base addResourceBtn"
                   (click)="addResModule(module.identifier, courseData.identifier)"
@@ -425,7 +427,7 @@
               </div>
 
               <!--module & resources left canvas-->
-              <div class="model-text" cdkDropList (cdkDropListDropped)="drop($event)">
+              <div class="model-text" cdkDropList [cdkDropListDisabled]="readOnly" (cdkDropListDropped)="drop($event)">
                 <span *ngIf="courseData?.children.length === 0">
                   Your Modules and Resources will be visible here once you start adding them.</span
                 >
@@ -436,6 +438,7 @@
                 class="model-left-create-content div-2"
                 *ngIf="showAddModuleForm && moduleNames.length > 0"
                 cdkDropList
+                [cdkDropListDisabled]="readOnly"
                 (cdkDropListDropped)="drop($event)"
               >
                 <div
@@ -484,7 +487,7 @@
                   </div>
 
                   <button
-                    *ngIf="isSaveModuleFormEnable"
+                    *ngIf="isSaveModuleFormEnable && !readOnly"
                     mat-raised-button
                     [disabled]="!isOnClickOfResourceTypeEnabled"
                     class="button-style secondary-button-outline mat-button-base"
@@ -516,14 +519,25 @@
               Preview
             </button>
           </div>
+          @if (readOnly) {
+            <p class="mc-readonly-note" role="note">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+              <span>View only. You can open and preview everything here; only the creator can change it while it is a draft.</span>
+            </p>
+          }
           <!--module & resource right canvas create page-->
           <div class="landing-right-content" *ngIf="!showAddModuleForm && !isSelfAssessment">
             <div class="course-title-block">
-              <span class="course-title">Start by adding Modules and Resources to build the Course</span>
-              <p class="empty-state-helper-text">
-                Use <strong>Add Module</strong> to group related content, or <strong>Add Resource</strong> to add a PDF, video, link, or
-                other content directly to the course.
-              </p>
+              @if (readOnly) {
+                <span class="course-title">Select a module or resource to view its details</span>
+                <p class="empty-state-helper-text">Use <strong>Preview</strong> to go through the course as a learner would.</p>
+              } @else {
+                <span class="course-title">Start by adding Modules and Resources to build the Course</span>
+                <p class="empty-state-helper-text">
+                  Use <strong>Add Module</strong> to group related content, or <strong>Add Resource</strong> to add a PDF, video, link, or
+                  other content directly to the course.
+                </p>
+              }
             </div>
             <div class="image-container">
               <img loading="lazy" class="course-builder-bg" src="cbp-assets/images/course-builder-bg.svg" alt="" />
@@ -531,8 +545,13 @@
           </div>
           <div class="self-landing-right-content" *ngIf="!showAddModuleForm && isSelfAssessment">
             <div class="course-title-block">
-              <span class="course-title">Start by adding questions to each assessment level</span>
-              <p class="empty-state-helper-text">Select an assessment level from the left panel to begin adding questions.</p>
+              @if (readOnly) {
+                <span class="course-title">Select an assessment level to view its details</span>
+                <p class="empty-state-helper-text">Use <strong>Preview</strong> to go through the questions as a learner would.</p>
+              } @else {
+                <span class="course-title">Start by adding questions to each assessment level</span>
+                <p class="empty-state-helper-text">Select an assessment level from the left panel to begin adding questions.</p>
+              }
             </div>
             <div class="image-container">
               <img loading="lazy" class="course-builder-bg" src="cbp-assets/images/selfAssessmentBackground.svg" alt="" />
@@ -556,7 +575,7 @@
                   >Level {{ selfAssessmentLevel(content) }}</span
                 >
               </div>
-              <div class="save-btn-block" *ngIf="!isSelfAssessment">
+              <div class="save-btn-block" *ngIf="!isSelfAssessment && !readOnly">
                 <button
                   mat-icon-button
                   class="mc-delete-icon-btn"
@@ -632,6 +651,7 @@
             <div class="module-txt-block mc-form-field-row" *ngIf="content?.contentType === 'Course'">
               <label class="sr-only" for="mc-course-name" i18n>Name of the course</label>
               <input
+                [readOnly]="readOnly"
                 id="mc-course-name"
                 name="moduleName"
                 type="text"
@@ -651,6 +671,7 @@
             <div class="module-txt-block mc-form-field-row" *ngIf="content?.contentType === 'CourseUnit' && !isSelfAssessment">
               <label class="sr-only" for="mc-module-name" i18n>Name of the module</label>
               <input
+                [readOnly]="readOnly"
                 id="mc-module-name"
                 name="moduleName"
                 type="text"
@@ -671,6 +692,7 @@
               <div class="mc-input-row">
                 <label class="sr-only" for="mc-resource-name" i18n>Name of the resource</label>
                 <input
+                  [readOnly]="readOnly"
                   id="mc-resource-name"
                   name="moduleName"
                   type="text"
@@ -691,6 +713,7 @@
             <div class="module-txt-block mc-form-field-row" *ngIf="content?.contentType === 'Collection'">
               <label class="sr-only" for="mc-collection-name" i18n>Name of the resource</label>
               <input
+                [readOnly]="readOnly"
                 id="mc-collection-name"
                 name="moduleName"
                 type="text"
@@ -714,6 +737,7 @@
             <div class="module-txt-block" *ngIf="isLinkEnabled">
               <label class="sr-only" for="mc-link-url" i18n>Link</label>
               <input
+                [readOnly]="readOnly"
                 id="mc-link-url"
                 #artifactUrl
                 name="moduleName"
@@ -736,7 +760,8 @@
             <!-- is pdf/video/audio/zip -->
             <div class="module-txt-block margin-top-s" *ngIf="isPdfOrAudioOrVedioEnabled && content?.mimeType !== 'application/json'">
               <!-- No file yet — upload card -->
-              <ng-container *ngIf="uploadFileName == '' && !uploadVideoUrl">
+              <p class="mc-preview-note" *ngIf="readOnly && uploadFileName == '' && !uploadVideoUrl">No file has been uploaded.</p>
+              <ng-container *ngIf="uploadFileName == '' && !uploadVideoUrl && !readOnly">
                 <div
                   class="mc-upload-card"
                   (click)="pdfFile.click()"
@@ -768,6 +793,7 @@
               <!-- File uploaded: one card for every format, with a preview -->
               @if (resourceFileKind && (uploadFileName != '' || uploadVideoUrl)) {
                 <ws-auth-resource-file-preview
+                  [readOnly]="readOnly"
                   [kind]="resourceFileKind"
                   [fileName]="uploadFileName"
                   [src]="previewSrc"
@@ -801,7 +827,13 @@
             </div>
             <div class="module-txt-block" *ngIf="isLinkEnabled">
               <label class="rd-checkbox-item" for="mc-open-new-tab">
-                <input id="mc-open-new-tab" type="checkbox" [(ngModel)]="isNewTab" [checked]="isNewTab" />
+                <input
+                  [attr.disabled]="readOnly ? '' : null"
+                  id="mc-open-new-tab"
+                  type="checkbox"
+                  [(ngModel)]="isNewTab"
+                  [checked]="isNewTab"
+                />
                 <span>Open link in new tab</span>
               </label>
             </div>
@@ -831,14 +863,21 @@
                     <!-- Show Correct Answer Popup — Assessment resources only (not quiz / self-assessment) -->
                     @if (isAssessmentResource) {
                       <label class="rd-checkbox-item qa-card__option" for="mc-correct-answer-popup">
-                        <input id="mc-correct-answer-popup" type="checkbox" [(ngModel)]="content.isCorrectAnswerPopUp" />
+                        <input
+                          [attr.disabled]="readOnly ? '' : null"
+                          id="mc-correct-answer-popup"
+                          type="checkbox"
+                          [(ngModel)]="content.isCorrectAnswerPopUp"
+                        />
                         <span>Show Correct Answer Popup</span>
                       </label>
                     }
                   </div>
-                  <button type="button" class="ws-btn qa-card__action" (click)="editAssessmentRes(content)">
-                    {{ isAddOrEdit ? 'Edit questions' : 'Add questions' }}
-                  </button>
+                  @if (!readOnly) {
+                    <button type="button" class="ws-btn qa-card__action" (click)="editAssessmentRes(content)">
+                      {{ isAddOrEdit ? 'Edit questions' : 'Add questions' }}
+                    </button>
+                  }
                 </section>
               </div>
             }
@@ -860,12 +899,14 @@
               />
               <div
                 class="mc-thumbnail-upload"
-                (click)="uploadThumbnail.click()"
-                (keydown)="$event.target === $event.currentTarget && isActivationKey($event) && uploadThumbnail.click()"
+                [class.mc-thumbnail-upload--readonly]="readOnly"
+                (click)="!readOnly && uploadThumbnail.click()"
+                (keydown)="!readOnly && $event.target === $event.currentTarget && isActivationKey($event) && uploadThumbnail.click()"
               >
                 <ng-container *ngIf="thumbnail">
                   <img alt="Module thumbnail" class="mc-thumbnail-preview" [src]="thumbnail" (error)="changeToDefaultImg($event)" />
                   <button
+                    *ngIf="!readOnly"
                     mat-icon-button
                     class="mc-thumbnail-replace-btn"
                     (click)="$event.stopPropagation(); uploadThumbnail.click()"
@@ -876,7 +917,13 @@
                 </ng-container>
                 <ng-container *ngIf="!thumbnail">
                   <mat-icon class="mc-thumbnail-icon">add_photo_alternate</mat-icon>
-                  <span class="mc-thumbnail-label"><button type="button" class="btn-reset" i18n>+ Add Thumbnail</button></span>
+                  <span class="mc-thumbnail-label">
+                    @if (readOnly) {
+                      No thumbnail
+                    } @else {
+                      <button type="button" class="btn-reset" i18n>+ Add Thumbnail</button>
+                    }
+                  </span>
                 </ng-container>
               </div>
               <div class="mc-thumbnail-specs">
@@ -896,6 +943,7 @@
               <span class="duration-text">Duration</span>
               <label class="sr-only" for="mc-duration-hours" i18n>Duration in hours</label>
               <input
+                [readOnly]="readOnly"
                 id="mc-duration-hours"
                 matInput
                 class="numberInput"
@@ -915,6 +963,7 @@
               <span class="time-unit" aria-hidden="true">h</span>
               <label class="sr-only" for="mc-duration-minutes" i18n>Duration in minutes</label>
               <input
+                [readOnly]="readOnly"
                 id="mc-duration-minutes"
                 matInput
                 class="numberInput"
@@ -934,6 +983,7 @@
               <span class="time-unit" aria-hidden="true">m</span>
               <label class="sr-only" for="mc-duration-seconds" i18n>Duration in seconds</label>
               <input
+                [readOnly]="readOnly"
                 id="mc-duration-seconds"
                 matInput
                 class="numberInput"
@@ -968,6 +1018,7 @@
             </div>
             <div class="module-txt-block margin-top-xs" *ngIf="content?.mimeType === 'video/mp4'">
               <button
+                *ngIf="!readOnly"
                 [disabled]="(!uploadVideoUrl && uploadFileName == '') || videoQuestions.length >= 4"
                 class="add-video-question-btn margin-bottom-m text-white save-btn-bottom"
                 (click)="addVideoQuestion()"
@@ -988,7 +1039,7 @@
               <div>
                 <span class="course-sub-title">Resource Details</span>
               </div>
-              <div class="save-btn-block">
+              <div class="save-btn-block" *ngIf="!readOnly">
                 <button
                   mat-icon-button
                   class="mc-delete-icon-btn"
@@ -1024,6 +1075,7 @@
                 <div class="rd-name-row">
                   <label class="sr-only" for="rd-link-resource-name" i18n>Name of the resource</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-link-resource-name"
                     type="text"
                     #name
@@ -1050,6 +1102,7 @@
                 <div class="rd-name-row" *ngIf="isLinkEnabled && !isAssessmentOrQuizEnabled">
                   <label class="sr-only" for="rd-link-url" i18n>Link</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-link-url"
                     type="text"
                     #artifactUrl
@@ -1070,7 +1123,7 @@
 
                 <!-- Open in new tab (link type only) -->
                 <label class="rd-checkbox-item" *ngIf="isLinkEnabled" for="rd-link-new-tab">
-                  <input id="rd-link-new-tab" type="checkbox" formControlName="isIframeSupported" />
+                  <input [attr.disabled]="readOnly ? '' : null" id="rd-link-new-tab" type="checkbox" formControlName="isIframeSupported" />
                   <span>Open link in new tab</span>
                 </label>
 
@@ -1098,6 +1151,7 @@
                       @if (isAssessmentResource) {
                         <label class="rd-checkbox-item qa-card__option" for="rd-correct-answer-popup">
                           <input
+                            [attr.disabled]="readOnly ? '' : null"
                             id="rd-correct-answer-popup"
                             type="checkbox"
                             [(ngModel)]="content.isCorrectAnswerPopUp"
@@ -1107,7 +1161,9 @@
                         </label>
                       }
                     </div>
-                    <button type="button" class="ws-btn qa-card__action" (click)="addAssessment()">Add questions</button>
+                    @if (!readOnly) {
+                      <button type="button" class="ws-btn qa-card__action" (click)="addAssessment()">Add questions</button>
+                    }
                   </section>
                 }
 
@@ -1116,6 +1172,7 @@
                   <span class="duration-text">Duration</span>
                   <label class="sr-only" for="rd-link-duration-hours" i18n>Duration in hours</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-link-duration-hours"
                     matInput
                     class="numberInput"
@@ -1135,6 +1192,7 @@
                   <span class="time-unit" aria-hidden="true">h</span>
                   <label class="sr-only" for="rd-link-duration-minutes" i18n>Duration in minutes</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-link-duration-minutes"
                     matInput
                     class="numberInput"
@@ -1155,6 +1213,7 @@
                   <span class="time-unit" aria-hidden="true">m</span>
                   <label class="sr-only" for="rd-link-duration-seconds" i18n>Duration in seconds</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-link-duration-seconds"
                     matInput
                     class="numberInput"
@@ -1186,6 +1245,7 @@
                   <div class="rd-name-row" style="flex: 1; min-width: 0">
                     <label class="sr-only" for="rd-file-resource-name" i18n>Name of the resource</label>
                     <input
+                      [readOnly]="readOnly"
                       id="rd-file-resource-name"
                       type="text"
                       #name
@@ -1203,7 +1263,8 @@
                 </div>
                 <!-- No file yet — upload card -->
                 <div class="rd-file-block">
-                  <ng-container *ngIf="uploadFileName == '' && !uploadVideoUrl">
+                  <p class="mc-preview-note" *ngIf="readOnly && uploadFileName == '' && !uploadVideoUrl">No file has been uploaded.</p>
+                  <ng-container *ngIf="uploadFileName == '' && !uploadVideoUrl && !readOnly">
                     <div
                       class="mc-upload-card"
                       (click)="pdfFile2.click()"
@@ -1234,6 +1295,7 @@
                   <!-- File uploaded: one card for every format, with a preview -->
                   @if (resourceFileKind && (uploadFileName != '' || uploadVideoUrl)) {
                     <ws-auth-resource-file-preview
+                      [readOnly]="readOnly"
                       [kind]="resourceFileKind"
                       [fileName]="uploadFileName"
                       [src]="previewSrc"
@@ -1270,7 +1332,7 @@
                   </span>
                 </div>
                 <label class="rd-checkbox-item" *ngIf="isLinkEnabled" for="rd-file-new-tab">
-                  <input id="rd-file-new-tab" type="checkbox" formControlName="isIframeSupported" />
+                  <input [attr.disabled]="readOnly ? '' : null" id="rd-file-new-tab" type="checkbox" formControlName="isIframeSupported" />
                   <span>Open link in new tab</span>
                 </label>
                 <!-- <div class="margin-top-m" style="display:flex; flex-direction:row" *ngIf="isShowDownloadBtnEnabled">
@@ -1281,6 +1343,7 @@
                   <span class="duration-text">Duration</span>
                   <label class="sr-only" for="rd-file-duration-hours" i18n>Duration in hours</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-file-duration-hours"
                     matInput
                     class="numberInput"
@@ -1300,6 +1363,7 @@
                   <span class="time-unit" aria-hidden="true">h</span>
                   <label class="sr-only" for="rd-file-duration-minutes" i18n>Duration in minutes</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-file-duration-minutes"
                     matInput
                     class="numberInput"
@@ -1320,6 +1384,7 @@
                   <span class="time-unit" aria-hidden="true">m</span>
                   <label class="sr-only" for="rd-file-duration-seconds" i18n>Duration in seconds</label>
                   <input
+                    [readOnly]="readOnly"
                     id="rd-file-duration-seconds"
                     matInput
                     class="numberInput"
@@ -1347,7 +1412,7 @@
                     >Add In-video Quiz</span
                   >
                 </div>
-                <div *ngIf="content?.mimeType === 'video/mp4'">
+                <div *ngIf="content?.mimeType === 'video/mp4' && !readOnly">
                   <button
                     [disabled]="(!uploadVideoUrl && uploadFileName == '') || videoQuestions.length >= 4"
                     class="add-video-question-btn margin-bottom-m text-white save-btn-bottom"
@@ -1433,7 +1498,7 @@
                   <button type="button" class="btn-reset">Question {{ i + 1 }}</button>
                   <button
                     type="button"
-                    *ngIf="videoQuestions.length > 0 && i === activeTabIndex"
+                    *ngIf="videoQuestions.length > 0 && i === activeTabIndex && !readOnly"
                     class="btn-reset tab-delete-btn ml-2"
                     (click)="deleteQuestion(i)"
                     aria-label="Delete question"
@@ -1451,6 +1516,7 @@
                 <div class="duration-style margin-bottom-s timestamp">
                   <span class="timestamp-text">Timestamp</span>
                   <input
+                    [readOnly]="readOnly"
                     matInput
                     class="numberInput"
                     id="timestamp"
@@ -1466,6 +1532,7 @@
                   <span class="time-unit" aria-hidden="true">h</span>
                   <label class="sr-only" [for]="'vq-timestamp-minutes-' + i" i18n>Timestamp minutes</label>
                   <input
+                    [readOnly]="readOnly"
                     [id]="'vq-timestamp-minutes-' + i"
                     matInput
                     class="numberInput"
@@ -1481,6 +1548,7 @@
                   <span class="time-unit" aria-hidden="true">m</span>
                   <label class="sr-only" [for]="'vq-timestamp-seconds-' + i" i18n>Timestamp seconds</label>
                   <input
+                    [readOnly]="readOnly"
                     [id]="'vq-timestamp-seconds-' + i"
                     matInput
                     class="numberInput"
@@ -1503,6 +1571,7 @@
                   <div class="question">
                     <label class="sr-only" [for]="'vq-question-' + i + '-' + j" i18n>Question</label>
                     <textarea
+                      [readOnly]="readOnly"
                       [id]="'vq-question-' + i + '-' + j"
                       rows="2"
                       matInput
@@ -1533,6 +1602,7 @@
                           >Mark option as correct answer</label
                         >
                         <input
+                          [attr.disabled]="readOnly ? '' : null"
                           [id]="'vq-option-correct-' + i + '-' + j + '-' + k"
                           type="radio"
                           name="isCorrect-{{ i }}-{{ j }}"
@@ -1543,6 +1613,7 @@
                         />
                         <label class="sr-only" [for]="'vq-option-text-' + i + '-' + j + '-' + k" i18n>Option</label>
                         <input
+                          [readOnly]="readOnly"
                           [id]="'vq-option-text-' + i + '-' + j + '-' + k"
                           class="option-input"
                           matInput
@@ -1554,6 +1625,7 @@
                           maxlength="30"
                         />
                         <button
+                          *ngIf="!readOnly"
                           type="button"
                           class="btn-reset option-delete-icon"
                           (click)="deleteOption(i, j, k)"
@@ -1568,6 +1640,7 @@
                     <div class="answer-info-container">
                       <label class="sr-only" [for]="'vq-option-note-' + i + '-' + j + '-' + k" i18n>Option note</label>
                       <input
+                        [readOnly]="readOnly"
                         [id]="'vq-option-note-' + i + '-' + j + '-' + k"
                         class="option-input option-answerinfo-input"
                         matInput
@@ -1582,7 +1655,7 @@
                     </div>
                   </div>
                   <button
-                    *ngIf="subQuestion.options.length < 4"
+                    *ngIf="subQuestion.options.length < 4 && !readOnly"
                     class="add-option-btn"
                     (click)="addOption(i, j)"
                     [disabled]="subQuestion.options.length >= 4"
@@ -1590,36 +1663,38 @@
                     <img class="delete-icon" loading="lazy" src="cbp-assets/icons/ant-design_plus-circle-outlined.svg" alt="add option" />
                     Add Option
                   </button>
-                  <ng-container *ngIf="useResourceSave; else mainQuizSaveBtn">
-                    <div *ngIf="isPdfOrAudioOrVedioEnabled">
+                  <ng-container *ngIf="!readOnly">
+                    <ng-container *ngIf="useResourceSave; else mainQuizSaveBtn">
+                      <div *ngIf="isPdfOrAudioOrVedioEnabled">
+                        <button
+                          [disabled]="uploadFileName === '' || hasTimestampBeyondVideo"
+                          mat-raised-button
+                          class="width-15 mb-2 text-white mat-button-base save-btn-bottom resourcePdfSave"
+                          (click)="resourcePdfSave()"
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </ng-container>
+                    <ng-template #mainQuizSaveBtn>
                       <button
-                        [disabled]="uploadFileName === '' || hasTimestampBeyondVideo"
+                        [disabled]="(uploadFileName ? uploadFileName === '' : true) || hasTimestampBeyondVideo"
                         mat-raised-button
-                        class="width-15 mb-2 text-white mat-button-base save-btn-bottom resourcePdfSave"
-                        (click)="resourcePdfSave()"
+                        *ngIf="
+                          moduleButtonName === 'Save' &&
+                          content?.contentType !== 'Collection' &&
+                          content?.contentType !== 'CourseUnit' &&
+                          content?.contentType !== 'Course' &&
+                          !isLinkEnabled &&
+                          content?.mimeType !== 'application/json'
+                        "
+                        class="width-15 text-white mat-button-base save-btn-bottom resourcePdfSave"
+                        (click)="saveDetails(moduleName, topicDescription, thumbnail, isNewTab, isShowBtn, content?.mimeType)"
                       >
-                        Save
+                        {{ moduleButtonName }}
                       </button>
-                    </div>
+                    </ng-template>
                   </ng-container>
-                  <ng-template #mainQuizSaveBtn>
-                    <button
-                      [disabled]="(uploadFileName ? uploadFileName === '' : true) || hasTimestampBeyondVideo"
-                      mat-raised-button
-                      *ngIf="
-                        moduleButtonName === 'Save' &&
-                        content?.contentType !== 'Collection' &&
-                        content?.contentType !== 'CourseUnit' &&
-                        content?.contentType !== 'Course' &&
-                        !isLinkEnabled &&
-                        content?.mimeType !== 'application/json'
-                      "
-                      class="width-15 text-white mat-button-base save-btn-bottom resourcePdfSave"
-                      (click)="saveDetails(moduleName, topicDescription, thumbnail, isNewTab, isShowBtn, content?.mimeType)"
-                    >
-                      {{ moduleButtonName }}
-                    </button>
-                  </ng-template>
                 </div>
               </div>
             </div>

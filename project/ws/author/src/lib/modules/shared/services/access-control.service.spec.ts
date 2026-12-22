@@ -182,6 +182,41 @@ describe('AccessControlService', () => {
     })
   })
 
+  describe('canEditCourse', () => {
+    const course = (over: any = {}) => ({ identifier: 'do_1', createdBy: 'u1', status: 'Draft', ...over }) as any
+
+    it('lets the creator change a draft, a course back for revision and a published course reopened for editing', () => {
+      const svc = make(['content_creator'])
+      expect(svc.canEditCourse(course())).toBe(true)
+      expect(svc.canEditCourse(course({ prevStatus: 'Review' }))).toBe(true)
+      expect(svc.canEditCourse(course({ status: 'Live' }))).toBe(true)
+    })
+
+    it('gives a reviewer and a publisher a view-only copy', () => {
+      const reviewer = make(['content_reviewer'])
+      expect(reviewer.canEditCourse(course({ createdBy: 'u2', status: 'Review', reviewStatus: 'InReview', reviewerIDs: ['u1'] }))).toBe(
+        false,
+      )
+      const publisher = make(['content_publisher'])
+      expect(publisher.canEditCourse(course({ createdBy: 'u2', status: 'Review', reviewStatus: 'Reviewed', publisherIDs: ['u1'] }))).toBe(
+        false,
+      )
+    })
+
+    it('keeps the creator out while the course is in review', () => {
+      expect(make(['content_creator', 'content_reviewer']).canEditCourse(course({ status: 'Review', reviewStatus: 'InReview' }))).toBe(
+        false,
+      )
+    })
+
+    it('says no for a missing course or a signed-out user', () => {
+      expect(make().canEditCourse(undefined)).toBe(false)
+      expect(make().canEditCourse(null)).toBe(false)
+      const svc = new AccessControlService({ userRoles: new Set(), userProfile: null } as any, '/en/')
+      expect(svc.canEditCourse(course({ createdBy: '' }))).toBe(false)
+    })
+  })
+
   describe('hasAccess', () => {
     it('lets an editor through', () => {
       expect(makeFull({ userRoles: ['editor'] }).hasAccess(meta({ status: 'Live' }))).toBe(true)

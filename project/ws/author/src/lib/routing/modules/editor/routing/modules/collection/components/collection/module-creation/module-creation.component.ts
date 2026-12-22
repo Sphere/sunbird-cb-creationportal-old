@@ -950,7 +950,19 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
 
+  /**
+   * View only: the signed-in user may not change this course or self assessment (a reviewer, a
+   * publisher, or its creator while it is in review). Every edit control is hidden or locked and
+   * every change below refuses to run. Unknown while the course is still loading.
+   */
+  get readOnly(): boolean {
+    return !!this.courseData && !this.accessService.canEditCourse(this.courseData)
+  }
+
   addVideoQuestion(): void {
+    if (this.readOnly) {
+      return
+    }
     console.log('Add Video Question button clicked')
 
     this.showQuizForm = true
@@ -970,6 +982,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.cdr.detectChanges()
   }
   deleteQuestion(index: number) {
+    if (this.readOnly) {
+      return
+    }
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '350px',
       data: {
@@ -997,11 +1012,17 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     })
   }
   deleteOption(questionIndex: number, subQuestionIndex: number, optionIndex: number) {
+    if (this.readOnly) {
+      return
+    }
     console.log(`Deleting option at questionIndex: ${questionIndex}, subQuestionIndex: ${subQuestionIndex}, optionIndex: ${optionIndex}`)
     this.videoQuestions[questionIndex].question[subQuestionIndex].options.splice(optionIndex, 1)
     console.log(this.videoQuestions)
   }
   setCorrectOption(i: number, j: number, k: number): void {
+    if (this.readOnly) {
+      return
+    }
     this.videoQuestions[i].question[j].options.forEach((option, index) => {
       option.isCorrect = index === k
     })
@@ -1039,6 +1060,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     return this.videoQuestions.some((q: any) => q.timestampInSeconds > this.videoActualDuration!)
   }
   addOption(questionIndex: number, subQuestionIndex: number) {
+    if (this.readOnly) {
+      return
+    }
     this.videoQuestions[questionIndex].question[subQuestionIndex].options.push({
       optionId: this.generateOptionId(),
       text: '',
@@ -1059,10 +1083,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async saves(nextAction?: string) {
-    if (this.resourseSelected !== '') {
+    if (this.resourseSelected !== '' && !this.readOnly) {
       this.update()
     }
-    const updatedContent = this.contentService.upDatedContent || {}
+    // View only: nothing is written, so the "nothing to save" path below moves on as before.
+    const updatedContent = this.readOnly ? {} : this.contentService.upDatedContent || {}
+    const changedHierarchy = this.readOnly ? {} : this.storeService.changedHierarchy
     if (this.viewMode === 'assessment') {
       this.triggerQuizSave = true
     } else if (this.viewMode === 'upload') {
@@ -1074,7 +1100,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       (Object.keys(updatedContent).length &&
         Object.values(updatedContent).length &&
         JSON.stringify(Object.values(updatedContent)[0]) !== '{}') ||
-      Object.keys(this.storeService.changedHierarchy).length
+      Object.keys(changedHierarchy).length
     ) {
       this.isChanged = true
       this.loader.setLabel('Saving the course')
@@ -2149,11 +2175,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         this.loader.changeLoad.next(false)
       } else {
         this.loader.changeLoad.next(false)
-        this.snackBar.open(
-          'The status of the resources present in the course is not correct, please retire the course and start over again',
-          undefined,
-          { duration: 3000 },
-        )
+        this.snackBar.open('Some resources could not be published. Use Publish Resources to try them again.', undefined, { duration: 3000 })
+        // The publishing dialog shows each resource's state: send it the course as it now is,
+        // so it stops waiting and offers Publish Resources again for the ones that did not go.
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+          next: (data: any) => this.initService.publishData(data),
+          error: (_error: unknown) => undefined,
+        })
         // this.snackBar.openFromComponent(NotificationComponent, {
         //   data: {
         //     type: Notify.SAVE_FAIL,
@@ -2427,6 +2455,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     // tslint:disable-next-line:no-console
   }
   moduleCreate(name: string, input1: string, input2: string) {
+    if (this.readOnly) {
+      return
+    }
     // tslint:disable-next-line:no-console
     console.log(input1, input2)
     let obj: any = {}
@@ -2477,6 +2508,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async resourceLinkSave() {
+    if (this.readOnly) {
+      return
+    }
     // Errors show once the author has touched a field or tried to save, not on arrival.
     this.resourceLinkForm.markAllAsTouched()
     // tslint:disable-next-line:no-console
@@ -2581,6 +2615,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async deleteUploadedFile() {
+    if (this.readOnly) {
+      return
+    }
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '350px',
       data: 'delete',
@@ -2716,6 +2753,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   createResourseContent(name: string, type: string) {
+    if (this.readOnly) {
+      return
+    }
     // tslint:disable-next-line:no-console
     console.log(type)
     this.resourceType = name
@@ -2830,6 +2870,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.showAddModuleForm = false
   }
   addModule() {
+    if (this.readOnly) {
+      return
+    }
     this.clearForm()
     this.showAddModuleForm = false
     this.moduleButtonName = 'Create'
@@ -2844,6 +2887,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async addResModule(modID: string, courseID: string) {
+    if (this.readOnly) {
+      return
+    }
     this.clearForm()
     this.addResourceModule['module'] = true
     this.addResourceModule['modID'] = modID
@@ -2859,6 +2905,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async addIndependentResource() {
+    if (this.readOnly) {
+      return
+    }
     const dialogRef = this.dialog.open(UserIndexConfirmComponent, {
       width: '420px',
       data: { message: 'You are adding resource outside the module. Would you like to go ahead?', id: this.contentService.parentContent },
@@ -3064,6 +3113,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   editAssessmentRes(content?: any) {
+    if (this.readOnly) {
+      return
+    }
     console.log('content module', content, this.moduleName, this.isSelfAssessment)
     // Show the global "Please wait..." loader while the assessment/quiz builder
     // mounts and loads — otherwise there's a blank page during the transition.
@@ -3123,6 +3175,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async addAssessment() {
+    if (this.readOnly) {
+      return
+    }
     this.loader.changeLoadState(true)
 
     this.viewMode = 'assessment'
@@ -3167,6 +3222,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   uploadAppIcon(file: File) {
+    if (this.readOnly) {
+      return
+    }
     const formdata = new FormData()
     const fileName = file.name.replaceAll(/[^A-Za-z0-9.]/g, '')
     if (!(IMAGE_SUPPORT_TYPES.indexOf(`.${fileName.toLowerCase().split('.').pop()}`) > -1)) {
@@ -3470,6 +3528,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async saveDetails(name: string, topicDescription: string, thumbnail: string, isNewTab: any, isShowBtn: any, content: string) {
+    if (this.readOnly) {
+      return
+    }
     let meta: any = {}
     let requestBody: any
     let invalid: any = this.findInvalidEntriesIndices(this.videoQuestions)
@@ -3658,6 +3719,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.actions.emit({ action, type })
   }
   async save() {
+    if (this.readOnly) {
+      return
+    }
     if (this.resourseSelected !== '') {
       this.update()
     }
@@ -4519,6 +4583,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
   /*PDF/audio/vedio functionality start*/
   uploadPdf(file: File) {
+    if (this.readOnly) {
+      return
+    }
     this.fileUploadCondition = {
       fileName: false,
       eval: false,
@@ -4771,6 +4838,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async resourcePdfSave() {
+    if (this.readOnly) {
+      return
+    }
     console.log('this.resource', this.resourcePdfForm, this.videoQuestions)
     let invalid: any = this.findInvalidEntriesIndices(this.videoQuestions)
 
@@ -4914,6 +4984,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async drop(event: any) {
+    if (this.readOnly) {
+      return
+    }
     this.loader.setLabel('Moving the item')
     this.loader.changeLoad.next(true)
     console.log(event)
@@ -5467,6 +5540,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   delete(node: IContentTreeNode) {
+    if (this.readOnly) {
+      return
+    }
     console.log('node', node)
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
@@ -5749,6 +5825,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
 
   /*course details functionality start*/
   async saveCourseDetails() {
+    if (this.readOnly) {
+      return
+    }
     // if (this.timeToSeconds() == 0) {
     //   this.snackBar.openFromComponent(NotificationComponent, {
     //     data: {

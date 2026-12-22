@@ -62,7 +62,13 @@ describe('CourseSettingsComponent (content loading)', () => {
       isEditMetaPageAction: jest.fn(),
       uploadData: jest.fn(),
     }
-    accessService = { rootOrg: 'other', userId: 'u1', userName: 'User One', authoringConfig: { doUniqueCheck: false } }
+    accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
+      rootOrg: 'other',
+      userId: 'u1',
+      userName: 'User One',
+      authoringConfig: { doUniqueCheck: false },
+    }
 
     return new CourseSettingsComponent(
       fb,

@@ -219,6 +219,44 @@
   background: #fff7ed;
   border: 1px solid #fed7aa;
   border-radius: 8px;
+
+  // Publishing: the resources are on their way to Live.
+  &.cd-note--progress {
+    color: #1e3a5f;
+    background: #eff6ff;
+    border-color: #bfdbfe;
+  }
+
+  &.cd-note--success {
+    color: #166534;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+  }
+
+  &.cd-note--error {
+    color: #991b1b;
+    background: #fef2f2;
+    border-color: #fecaca;
+  }
+}
+
+// One moving element while resources publish: the bar fills as each one turns Live.
+.cd-progress {
+  display: block;
+  height: 4px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #dbeafe;
+}
+
+.cd-progress__bar {
+  display: block;
+  height: 100%;
+  min-width: 4px;
+  border-radius: inherit;
+  background: #1c5d95;
+  transition: width 0.4s ease;
 }
 
 // ── Table ─────────────────────────────────────────────────────────────────
@@ -288,6 +326,14 @@
   &.cd-status-review {
     background: #eff6ff;
     color: #2563eb;
+  }
+  &.cd-status-processing {
+    background: #fff7ed;
+    color: #c2410c;
+  }
+  &.cd-status-failed {
+    background: #fef2f2;
+    color: #b91c1c;
   }
 }
 
@@ -385,5 +431,11 @@
   &[disabled] {
     color: #cbd5e1 !important;
     border-color: #e2e8f0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-progress__bar {
+    transition: none;
   }
 }

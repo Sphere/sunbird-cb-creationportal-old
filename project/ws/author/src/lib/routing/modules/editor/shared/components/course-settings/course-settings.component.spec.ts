@@ -84,6 +84,7 @@ describe('CourseSettingsComponent (direct instantiation)', () => {
       uploadData: jest.fn(),
     }
     accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
       rootOrg: 'other',
       userId: 'u1',
       userName: 'User One',

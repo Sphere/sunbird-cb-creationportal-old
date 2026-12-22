@@ -1,6 +1,12 @@
 import { FormBuilder } from '@angular/forms'
 import { of, Subject, throwError } from 'rxjs'
-import { CommentsDialogComponent } from './comments-dialog.component'
+import {
+  CommentsDialogComponent,
+  PUBLISH_WATCH_GRACE_MS,
+  PUBLISH_WATCH_INTERVAL_MS,
+  PUBLISH_WATCH_LIMIT_MS,
+  resourceReadiness,
+} from './comments-dialog.component'
 
 describe('CommentsDialogComponent', () => {
   let qualityService: any
@@ -187,26 +193,27 @@ describe('CommentsDialogComponent', () => {
       await component.updateUI(meta({ children: [live(), unit([live()])] }))
       expect(component.showPublishCBPBtn).toBe(true)
       expect(component.showPublishResourceBtn).toBe(true)
+      expect(component.publishState).toBe('ready')
     })
 
-    it('refreshes the course while resources are still pending', async () => {
+    it('follows the resources to Live instead of waiting for Refresh', async () => {
       const component = build()
-      const spy = jest.spyOn(component, 'refreshCourse').mockImplementation(() => {})
-      await component.updateUI(meta({ children: [{ status: 'Draft', contentType: 'Resource' }] }))
+      const spy = jest.spyOn(component, 'startWatching').mockImplementation(() => {})
+      await component.updateUI(meta({ children: [{ status: 'Processing', contentType: 'Resource' }] }))
       expect(spy).toHaveBeenCalled()
       expect(component.showPublishCBPBtn).toBe(false)
     })
 
     it('does nothing for an empty payload', async () => {
       const component = build()
-      const spy = jest.spyOn(component, 'refreshCourse').mockImplementation(() => {})
+      const spy = jest.spyOn(component, 'startWatching').mockImplementation(() => {})
       await component.updateUI(null)
       expect(spy).not.toHaveBeenCalled()
     })
 
     it('runs from the publish message', async () => {
       const component = build()
-      const spy = jest.spyOn(component, 'refreshCourse').mockImplementation(() => {})
+      const spy = jest.spyOn(component, 'startWatching').mockImplementation(() => {})
       publishMessage.next(meta({ children: [{ status: 'Draft', contentType: 'Resource' }] }))
       await Promise.resolve()
       expect(spy).toHaveBeenCalled()
@@ -214,8 +221,17 @@ describe('CommentsDialogComponent', () => {
 
     it('ignores a falsy publish message', async () => {
       const component = build()
-      const spy = jest.spyOn(component, 'refreshCourse').mockImplementation(() => {})
+      const spy = jest.spyOn(component, 'startWatching').mockImplementation(() => {})
       publishMessage.next(null)
+      await Promise.resolve()
+      expect(spy).not.toHaveBeenCalled()
+    })
+
+    it('stops answering publish messages once the dialog is closed', async () => {
+      const component = build()
+      const spy = jest.spyOn(component, 'updateUI')
+      component.ngOnDestroy()
+      publishMessage.next(meta({ children: [live()] }))
       await Promise.resolve()
       expect(spy).not.toHaveBeenCalled()
     })
@@ -229,28 +245,218 @@ describe('CommentsDialogComponent', () => {
       expect(editorService.readcontentV3).toHaveBeenCalledWith('do_1')
     })
 
-    // refreshCourse() replaces contentMeta with the re-read payload before counting,
-    // so the tallies below are driven by what readcontentV3 returns.
     it('reveals the publish buttons once everything is live', () => {
-      jest.useFakeTimers()
       editorService.readcontentV3.mockReturnValue(of(meta({ children: [live(), unit([live()])] })))
       const component = build()
       component.contentMeta = meta()
       component.refreshCourse()
-      jest.advanceTimersByTime(1100)
       expect(component.showPublishCBPBtn).toBe(true)
-      jest.useRealTimers()
+      expect(component.refreshing).toBe(false)
+    })
+
+    it('decides on the course it just read, not the copy it had before', () => {
+      // The old Refresh counted the previous copy, so the first click after the last resource
+      // went Live left Publish Course disabled.
+      editorService.readcontentV3.mockReturnValue(of(meta({ children: [live()] })))
+      const component = build(meta({ children: [{ status: 'Processing', contentType: 'Resource' }] }))
+      component.ngOnInit()
+      component.stopWatching()
+      component.refreshCourse()
+      expect(component.showPublishCBPBtn).toBe(true)
     })
 
     it('keeps the publish buttons hidden while work remains', () => {
-      jest.useFakeTimers()
       editorService.readcontentV3.mockReturnValue(of(meta({ children: [unit([{ status: 'Review' }])] })))
       const component = build()
       component.contentMeta = meta()
       component.refreshCourse()
-      jest.advanceTimersByTime(1100)
       expect(component.showPublishCBPBtn).toBe(false)
-      jest.useRealTimers()
+    })
+
+    it('starts following resources that are still processing', () => {
+      editorService.readcontentV3.mockReturnValue(of(meta({ children: [{ status: 'Processing', contentType: 'Resource' }] })))
+      const component = build()
+      const spy = jest.spyOn(component, 'startWatching').mockImplementation(() => {})
+      component.refreshCourse()
+      expect(spy).toHaveBeenCalled()
+    })
+
+    it('shows the button as checking while it reads, and recovers from a failed read', () => {
+      const pending = new Subject<any>()
+      editorService.readcontentV3.mockReturnValue(pending)
+      const component = build()
+      component.refreshCourse()
+      expect(component.refreshing).toBe(true)
+      pending.error(new Error('read failed'))
+      expect(component.refreshing).toBe(false)
+    })
+
+    it('ignores an empty read', () => {
+      editorService.readcontentV3.mockReturnValue(of(null))
+      const component = build(meta({ children: [live()] }))
+      component.ngOnInit()
+      component.refreshCourse()
+      expect(component.contentMeta.children.length).toBe(1)
+    })
+  })
+
+  describe('resourceReadiness', () => {
+    it('counts the resources of a course, inside and outside its modules', () => {
+      const children = [
+        live(),
+        { status: 'Processing', contentType: 'Resource' },
+        unit([live(), { status: 'Failed' }, { status: 'Review' }]),
+        { status: 'Live', contentType: 'Collection', children: [{ status: 'Draft' }] },
+        null,
+      ]
+      expect(resourceReadiness(children)).toEqual({ total: 6, live: 2, processing: 1, failed: 1, waiting: 2, allLive: false })
+    })
+
+    it('is ready only when every resource is Live', () => {
+      expect(resourceReadiness([live(), unit([live()])]).allLive).toBe(true)
+      expect(resourceReadiness([unit([])]).allLive).toBe(false)
+      expect(resourceReadiness(undefined).total).toBe(0)
+    })
+  })
+
+  describe('publishing resources', () => {
+    const publishing = (children: any[]) => meta({ status: 'Review', reviewStatus: 'Reviewed', children })
+    const processing = (over: any = {}) => ({ status: 'Processing', contentType: 'Resource', ...over })
+
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it('asks the builder to publish, once, and follows the resources until every one is Live', () => {
+      const component = build(publishing([{ status: 'Review', contentType: 'Resource' }, live()]))
+      component.ngOnInit()
+      editorService.readcontentV3.mockReturnValue(of(publishing([processing(), live()])))
+
+      component.publishResources()
+      component.publishResources()
+      expect(authInitService.changeMessage).toHaveBeenCalledTimes(1)
+      expect(authInitService.changeMessage).toHaveBeenCalledWith('publishResources')
+      expect(component.publishState).toBe('sending')
+      expect(component.showPublishResourceBtn).toBe(true)
+
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS)
+      expect(component.readiness.live).toBe(1)
+      expect(component.publishProgress).toBe(50)
+      expect(component.publishNote.text).toContain('1 of 2 Live')
+
+      component.updateUI(publishing([processing(), live()]))
+      expect(component.publishState).toBe('sending')
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS)
+      expect(component.publishState).toBe('watching')
+      expect(component.publishNote.tone).toBe('progress')
+
+      editorService.readcontentV3.mockReturnValue(of(publishing([live(), live()])))
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS)
+      expect(component.publishState).toBe('ready')
+      expect(component.showPublishCBPBtn).toBe(true)
+      expect(component.publishNote).toEqual({ tone: 'success', text: 'Every resource is Live. Publish the course to finish.' })
+
+      const reads = editorService.readcontentV3.mock.calls.length
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS * 3)
+      expect(editorService.readcontentV3.mock.calls.length).toBe(reads)
+    })
+
+    it('says which resources did not publish and offers Publish Resources again', () => {
+      const component = build(publishing([processing()]))
+      component.ngOnInit()
+      component.updateUI(publishing([processing(), processing()]))
+      editorService.readcontentV3.mockReturnValue(of(publishing([{ status: 'Failed', contentType: 'Resource' }, live()])))
+      jest.advanceTimersByTime(PUBLISH_WATCH_GRACE_MS)
+      expect(component.publishState).toBe('attention')
+      expect(component.showPublishResourceBtn).toBe(false)
+      expect(component.publishNote).toEqual({ tone: 'error', text: '1 resource was not published. Publish Resources tries it again.' })
+    })
+
+    it('gives the server a moment to mark published resources Processing before calling them stuck', () => {
+      const component = build(publishing([processing()]))
+      component.ngOnInit()
+      editorService.readcontentV3.mockReturnValue(of(publishing([{ status: 'Review', contentType: 'Resource' }])))
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS)
+      expect(component.publishState).toBe('watching')
+      jest.advanceTimersByTime(PUBLISH_WATCH_GRACE_MS)
+      expect(component.publishState).toBe('attention')
+      expect(component.publishNote.text).toBe('1 resource was not published. Publish Resources tries it again.')
+    })
+
+    it('does not call resources stuck while the builder is still sending them', () => {
+      const component = build(publishing([{ status: 'Review', contentType: 'Resource' }]))
+      component.ngOnInit()
+      editorService.readcontentV3.mockReturnValue(of(publishing([{ status: 'Review', contentType: 'Resource' }])))
+      component.publishResources()
+      jest.advanceTimersByTime(PUBLISH_WATCH_GRACE_MS * 2)
+      expect(component.publishState).toBe('sending')
+      expect(component.publishNote.text).toContain('0 of 1 Live')
+    })
+
+    it('stops after the time limit and points to Refresh', () => {
+      const component = build(publishing([processing()]))
+      component.ngOnInit()
+      editorService.readcontentV3.mockReturnValue(of(publishing([processing(), live()])))
+      jest.advanceTimersByTime(PUBLISH_WATCH_LIMIT_MS)
+      expect(component.publishState).toBe('slow')
+      expect(component.showPublishResourceBtn).toBe(true)
+      expect(component.publishNote).toEqual({
+        tone: 'info',
+        text: 'Still publishing: 1 of 2 Live. It can take a few more minutes. Use Refresh to check again.',
+      })
+      const reads = editorService.readcontentV3.mock.calls.length
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS * 2)
+      expect(editorService.readcontentV3.mock.calls.length).toBe(reads)
+    })
+
+    it('re-enables Publish Resources at the time limit when nothing is processing any more', () => {
+      const component = build(publishing([{ status: 'Review', contentType: 'Resource' }]))
+      component.ngOnInit()
+      editorService.readcontentV3.mockReturnValue(of(publishing([{ status: 'Review', contentType: 'Resource' }])))
+      component.publishResources()
+      jest.advanceTimersByTime(PUBLISH_WATCH_LIMIT_MS)
+      expect(component.publishState).toBe('slow')
+      expect(component.showPublishResourceBtn).toBe(false)
+    })
+
+    it('keeps following through a failed read', () => {
+      const component = build(publishing([processing()]))
+      component.ngOnInit()
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS)
+      expect(component.publishState).toBe('watching')
+      editorService.readcontentV3.mockReturnValue(of(publishing([live()])))
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS)
+      expect(component.publishState).toBe('ready')
+    })
+
+    it('only follows on its own in the publishing view', () => {
+      const component = build(meta({ status: 'Draft', children: [processing()] }))
+      component.ngOnInit()
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS * 2)
+      expect(editorService.readcontentV3).not.toHaveBeenCalled()
+    })
+
+    it('stops reading when the dialog closes', () => {
+      const component = build(publishing([processing()]))
+      component.ngOnInit()
+      component.ngOnDestroy()
+      jest.advanceTimersByTime(PUBLISH_WATCH_INTERVAL_MS * 3)
+      expect(editorService.readcontentV3).not.toHaveBeenCalled()
+    })
+
+    it('uses the default note before anything is published, and handles plural counts', () => {
+      const component = build(publishing([{ status: 'Review', contentType: 'Resource' }]))
+      component.ngOnInit()
+      expect(component.publishNote).toEqual({
+        tone: 'info',
+        text: 'Publish the resources first. The course can be published once every resource is Live.',
+      })
+      expect(component.publishProgress).toBe(0)
+      component.readiness = resourceReadiness([{ status: 'Failed' }, { status: 'Draft' }])
+      component.publishState = 'attention'
+      expect(component.publishNote.text).toBe('2 resources were not published. Publish Resources tries them again.')
+      component.readiness = resourceReadiness([])
+      expect(component.publishProgress).toBe(0)
     })
   })
 

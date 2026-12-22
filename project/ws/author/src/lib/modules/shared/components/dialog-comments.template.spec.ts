@@ -88,11 +88,11 @@ describe('shared dialog comment fields', () => {
     })
 
     it('has one primary action when publishing: Publish Resources is a secondary button', () => {
-      const publishResources = html.slice(
-        html.lastIndexOf('<button', html.indexOf("click('publishResources')")),
-        html.indexOf("click('publishResources')"),
-      )
+      const at = html.indexOf('(click)="publishResources()"')
+      expect(at).toBeGreaterThan(-1)
+      const publishResources = html.slice(html.lastIndexOf('<button', at), at)
       expect(publishResources).toContain('cd-btn-outline')
+      expect(publishResources).not.toContain('cd-btn-primary')
       expect(html).not.toContain("Send to Creator's revision")
     })
 
