@@ -76,6 +76,7 @@ export class DashboardComponent implements OnInit {
         mimeType = 'application/vnd.ekstep.content-collection'
         break
     }
+    this.loaderService.setLabel('Creating the content')
     this.loaderService.changeLoad.next(true)
     this.svc.create({ contentType, mimeType }).subscribe(
       (id: string) => {

@@ -43,6 +43,24 @@ export class CommentsDialogComponent implements OnInit {
   isModule: boolean = false
   role!: any
   qualityResponse!: NSIQuality.IQualityResponse
+  /** A "send back" request is on its way: its buttons wait, so a double click cannot send it twice. */
+  sendingBack = false
+
+  /**
+   * True when one of the dialog's versions applies: publishing (Review + Reviewed), reviewing
+   * (Review + InReview) or sending for review (Draft). Otherwise the dialog says why, instead of
+   * opening empty.
+   */
+  hasMatchingView(): boolean {
+    const meta = this.contentMeta
+    if (!meta) {
+      return false
+    }
+    if (meta.status === 'Draft') {
+      return true
+    }
+    return meta.status === 'Review' && (meta.reviewStatus === 'Reviewed' || meta.reviewStatus === 'InReview')
+  }
   constructor(
     private _qualityService: ContentQualityService,
     private formBuilder: FormBuilder,
@@ -368,16 +386,19 @@ export class CommentsDialogComponent implements OnInit {
         updatedDate: moment(new Date()).toISOString(),
         username: this._configurationsService!.userProfile!.userName,
       }
-      console.log(dat)
+      if (this.sendingBack) {
+        return
+      }
+      this.sendingBack = true
       this.progressSvc.addComment(dat).subscribe(
         res => {
-          console.log(res)
+          this.sendingBack = false
           if (res) {
             this.authInitService.changeMessage('MoveCourseToDraft')
           }
         },
-        (err: any) => {
-          console.log(err)
+        (_err: unknown) => {
+          this.sendingBack = false
           this.authInitService.changeMessage('MoveCourseToDraft')
         },
       )

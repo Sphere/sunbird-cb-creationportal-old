@@ -142,7 +142,7 @@
             </p>
             @if (templatesLoading) {
               <p class="cert-templates-status" aria-live="polite">
-                <mat-spinner diameter="16" strokeWidth="2" />
+                <ws-spinner size="16" />
                 <span i18n>Loading the ready-made designs&hellip;</span>
               </p>
             } @else if (templatesFailed) {
@@ -201,7 +201,7 @@
           <span class="cert-template-name">
             <span class="cert-template-label">{{ template.name }}</span>
             @if (loadingTemplate === template.id) {
-              <mat-spinner class="cert-template-spinner" diameter="16" strokeWidth="2" />
+              <ws-spinner class="cert-template-spinner" size="16" />
             }
           </span>
           <span class="cert-template-desc">{{ template.description }}</span>
@@ -327,7 +327,7 @@ dialog's bottom edge.
     -->
   <button class="add-certificate-btn" [class.is-attaching]="attaching" [disabled]="!file || attaching" (click)="createTemplate()">
     @if (attaching) {
-      <mat-spinner class="attach-spinner" diameter="18" strokeWidth="2"></mat-spinner>
+      <ws-spinner class="attach-spinner" size="18" />
       <span i18n>Attaching...</span>
     } @else {
       <span i18n>Attach Certificate</span>

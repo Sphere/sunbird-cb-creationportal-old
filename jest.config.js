@@ -39,10 +39,10 @@ module.exports = {
   // ~1,300 of the ~4,500 uncovered branches in the repo. Both now sit above 90%.
   coverageThreshold: {
     global: {
-      statements: 85,
+      statements: 95,
       branches: 85,
-      functions: 85,
-      lines: 85,
+      functions: 92,
+      lines: 95,
     },
   },
   moduleNameMapper: {

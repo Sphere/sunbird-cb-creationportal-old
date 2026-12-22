@@ -69,9 +69,17 @@
         </ng-container>
 
         <div class="results-card" *ngIf="viewState === 'review' || viewState === 'answer'">
-          <div class="flex flex-center" *ngIf="fetchingResultsStatus === 'fetching'">
-            <mat-spinner></mat-spinner>
-          </div>
+          @if (fetchingResultsStatus === 'fetching') {
+            <!-- The results as they load: the thank-you line, then the row of scores. -->
+            <ws-skeleton-group class="results-skeleton" label="Loading your results" i18n-label>
+              <ws-skeleton shape="line" width="45%" height="18px" />
+              <div class="results-skeleton__row">
+                <ws-skeleton shape="block" width="120px" height="72px" radius="8px" />
+                <ws-skeleton shape="block" width="120px" height="72px" radius="8px" />
+                <ws-skeleton shape="block" width="120px" height="72px" radius="8px" />
+              </div>
+            </ws-skeleton-group>
+          }
           <p class="results-error" *ngIf="fetchingResultsStatus === 'error'" i18n>Unable to Submit</p>
           <ng-container *ngIf="fetchingResultsStatus === 'done'">
             <p *ngIf="!quizJson.isAssessment" class="results-thanks" i18n>Thank you for your attempt.</p>

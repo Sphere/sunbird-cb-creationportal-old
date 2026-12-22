@@ -3,22 +3,24 @@
 <!-- <h1 i18n>Features</h1> -->
 <div class="flex flex-1 container-balanced">
   <span class="spacer"></span>
-  <mat-form-field floatLabel="never" class="search-container">
+  <div class="ws-input-group ws-input-group--clearable search-container">
+    <mat-icon aria-hidden="true">find_in_page</mat-icon>
     <label class="sr-only" for="features-search-query" i18n>Find features</label>
     <input
       id="features-search-query"
       name="query"
-      matInput
+      class="ws-input"
       [formControl]="queryControl"
       i18n-placeholder
       placeholder="Find Features"
       autocomplete="off"
     />
-    <mat-icon *ngIf="!queryControl.value" matSuffix>find_in_page</mat-icon>
-    <button *ngIf="queryControl.value" matSuffix mat-icon-button (click)="clear()">
-      <mat-icon>close</mat-icon>
-    </button>
-  </mat-form-field>
+    @if (queryControl.value) {
+      <button type="button" class="ws-input-group__clear" mat-icon-button (click)="clear()" i18n-aria-label aria-label="Clear search">
+        <mat-icon>close</mat-icon>
+      </button>
+    }
+  </div>
   <button matTooltip="Tour Guide" mat-icon-button class="tourGuideBtn ml-4" *ngIf="isXSmall && isTourGuideAvailable" (click)="startTour()">
     <mat-icon>contact_support</mat-icon>
   </button>

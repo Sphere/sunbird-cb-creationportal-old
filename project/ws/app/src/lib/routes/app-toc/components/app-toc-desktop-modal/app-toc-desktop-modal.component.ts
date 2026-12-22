@@ -23,6 +23,11 @@ export class AppTocDesktopModalComponent implements OnInit {
     @Inject(MAT_DIALOG_DATA) public content: any,
   ) {}
 
+  /** The dialog is about a self assessment root (competency: true) rather than a course. */
+  get isSelfAssessment(): boolean {
+    return this.content?.content?.competency === true
+  }
+
   ngOnInit() {
     if (this.content.type === 'COMPETENCY') {
       this.competencyData(this.content)

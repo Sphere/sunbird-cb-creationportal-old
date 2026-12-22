@@ -10,7 +10,7 @@ HTTP calls live in `@Injectable` services that return typed `Observable<T>`. End
 ## Conventions at a glance
 
 - **`@Injectable({ providedIn: 'root' })`** on every service.
-- **Use `inject()` for new code** — it's the Angular 21 best practice (CLAUDE.md §3) and the `@angular-eslint/prefer-inject` lint rule nudges toward it. Most _existing_ services still use constructor injection; when editing one of those, match its style, but write **new** services with `inject()`.
+- **Use `inject()` for new code** — it's the Angular 21 best practice (CLAUDE.md "Angular 21 coding standards") and the `@angular-eslint/prefer-inject` lint rule nudges toward it. Most _existing_ services still use constructor injection; when editing one of those, match its style, but write **new** services with `inject()`.
 - Methods return **`Observable<T>`** with the generic passed to the HTTP method (`this.http.get<T>(...)`).
 - Endpoint URLs go in a **constants file**, composed from base prefixes.
 - New Sunbird API calls go through the **`/apis/proxies/v8/`** prefix unless hitting a microservice directly.
@@ -132,4 +132,4 @@ Use `jest.spyOn`/`jest.fn()` (not Jasmine `spyOn`); for a `TestBed`-based test u
 - [ ] Error/transform handled with `.pipe(map/catchError)` where needed
 - [ ] **Unit tests written** (`*.spec.ts`) and green; coverage stays above the ratchet (CI gate)
 - [ ] API contract not changed without approval
-- [ ] Angular 21 standards (CLAUDE.md §3): `inject()` for new services; typed models (no `any`); consumers use `async` pipe / `takeUntilDestroyed`
+- [ ] Angular 21 standards (CLAUDE.md "Angular 21 coding standards"): `inject()` for new services; typed models (no `any`); consumers use `async` pipe / `takeUntilDestroyed`

@@ -14,23 +14,22 @@
   </div>
   <div class="w-full search">
     <form (submit)="updateQuery(queryControl.value)">
-      <mat-form-field appearance="outline" class="autocomplete-form" color="primary" [floatLabel]="'never'">
-        <mat-icon matPrefix class="search-home flex items-center justify-center">search</mat-icon>
-        <!-- <mat-label>Search</mat-label> -->
+      <div class="ws-input-group autocomplete-form" matAutocompleteOrigin #searchOrigin="matAutocompleteOrigin">
+        <mat-icon aria-hidden="true">search</mat-icon>
         <label class="sr-only" for="search-input-home-query" i18n>Search content</label>
         <input
           id="search-input-home-query"
           type="text"
           #searchInput
           [attr.title]="placeHolder"
-          class="ml-2 margin-top-xs"
+          class="ws-input"
           i18n-placeholder="search content"
           [placeholder]="placeHolder"
           i18-aria-label
           aria-label="search content"
-          matInput
           [formControl]="queryControl"
           [matAutocomplete]="auto"
+          [matAutocompleteConnectedTo]="searchOrigin"
         />
         <mat-autocomplete autoActiveFirstOption #auto="matAutocomplete" (optionSelected)="updateQuery($event.option.value)">
           <mat-option *ngIf="queryControl.value" [value]="queryControl.value">{{ queryControl.value }} </mat-option>
@@ -41,7 +40,7 @@
             {{ option }}
           </mat-option>
         </mat-autocomplete>
-      </mat-form-field>
+      </div>
     </form>
   </div>
   <!-- <div (click)="updateQuery(queryControl.value)"

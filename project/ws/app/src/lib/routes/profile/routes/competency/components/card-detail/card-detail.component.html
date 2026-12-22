@@ -1,6 +1,6 @@
 <!-- <ng-container [wsResolverWidget]="breadcrumbDataResolver"></ng-container> -->
 <div *ngIf="apiFetchStatus === 'fetching'" class="padding-top-l flex flex-center">
-  <mat-spinner></mat-spinner>
+  <ws-spinner size="40" />
 </div>
 <div *ngIf="apiFetchStatus === 'done'" class="container-details">
   <h3 class="mat-title font-weight-500" i18n>ASSESSMENT DETAILS</h3>
@@ -61,8 +61,7 @@
         <mat-card-title>
           <h2 class="font-bold title-text px-4">
             <span i18n>Great start! You did better than</span>
-            <span>{{ assessmentDetails?.percentile }}</span
-            ><span i18n>% of your peers.</span>
+            <span>{{ assessmentDetails?.percentile }}</span><span i18n>% of your peers.</span>
           </h2>
           <a
             class="nav-btn"

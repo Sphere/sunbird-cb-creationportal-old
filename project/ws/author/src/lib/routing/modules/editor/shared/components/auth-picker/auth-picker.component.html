@@ -7,18 +7,19 @@
     </mat-chip>
   </mat-chip-set>
   <div class="flex">
-    <mat-form-field class="width-expand margin-right-m" appearance="fill" floatLabel="never">
-      <mat-icon matPrefix>search</mat-icon>
-      <mat-label i18n>Search content</mat-label>
+    <div class="ws-input-group width-expand margin-right-m">
+      <mat-icon aria-hidden="true">search</mat-icon>
+      <label class="sr-only" for="auth-picker-search" i18n>Search content</label>
       <input
         id="auth-picker-search"
-        matInput
+        class="ws-input resize-none"
         [(ngModel)]="query"
         (ngModelChange)="debounceSubject.next(true)"
         autocomplete="off"
-        class="resize-none"
+        i18n-placeholder
+        placeholder="Search content"
       />
-    </mat-form-field>
+    </div>
     <div class="btn-filter">
       <mat-slide-toggle [(ngModel)]="showMine" (change)="debounceSubject.next(true)" i18n>Show only my contents </mat-slide-toggle>
     </div>

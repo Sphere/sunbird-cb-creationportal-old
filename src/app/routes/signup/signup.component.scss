@@ -6,3 +6,9 @@
   @extend %page-center;
   @extend %height-mat-toolbar-sibling;
 }
+
+// Fields use the shared native form system (src/styles/_ws-forms.scss); the page itself is centred.
+.signup-field {
+  margin-bottom: 16px;
+  text-align: left;
+}

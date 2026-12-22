@@ -207,19 +207,21 @@
                 <p class="font-weight-bold">
                   <label for="web-module-page-title" i18n="Title label|Label which explains the user to enter title">Title</label>
                 </p>
-                <mat-form-field class="w-full" appearance="outline">
+                <div class="ws-field w-full">
                   <input
                     id="web-module-page-title"
+                    class="ws-input"
                     [ngModel]="userData[currentId].pageJson[selectedPage].title"
                     #title
                     aria-label="page title|input for user to enter title"
-                    matInput
                     type="text"
                     maxlength="500"
                     (ngModelChange)="forTitle($event)"
                   />
-                  <mat-hint align="end">{{ title.value.length }} / 500</mat-hint>
-                </mat-form-field>
+                  <div class="ws-field-footer">
+                    <span class="ws-counter">{{ title.value.length }} / 500</span>
+                  </div>
+                </div>
               </div>
               <div class="pl-3 pt-4 web-module-container">
                 <p class="font-weight-bold" i18n="Title label|Label which explains the user to enter title">Content</p>

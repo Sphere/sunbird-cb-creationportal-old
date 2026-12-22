@@ -379,6 +379,17 @@ describe('AppTocBannerComponent', () => {
   })
 
   describe('display getters', () => {
+    it('isSelfAssessment is true only for a self assessment root', () => {
+      component.content = { competency: true } as any
+      expect(component.isSelfAssessment).toBe(true)
+      component.content = { competency: false } as any
+      expect(component.isSelfAssessment).toBe(false)
+      component.content = {} as any
+      expect(component.isSelfAssessment).toBe(false)
+      component.content = null
+      expect(component.isSelfAssessment).toBe(false)
+    })
+
     it('showIntranetMsg is always true on mobile', () => {
       utilitySvc.isMobile = true
       component.showIntranetMessage = false

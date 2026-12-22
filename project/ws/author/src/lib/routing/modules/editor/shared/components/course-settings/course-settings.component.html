@@ -11,56 +11,76 @@
         </div>
         <div class="cs-card-body">
           <!-- Reviewers -->
-          <div [ngClass]="{ disable: checkCondition('trackContacts', 'disabled') }">
-            <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('trackContacts') }">
-              <mat-label>Reviewers <span class="cs-req" aria-hidden="true">*</span></mat-label>
+          @let reviewersInvalid = showError('trackContacts');
+          <div class="ws-field" [ngClass]="{ disable: checkCondition('trackContacts', 'disabled') }">
+            <label class="ws-label" for="course-settings-reviewers"
+              ><span i18n>Reviewers</span> <span class="ws-req" aria-hidden="true">*</span></label
+            >
+            <div class="ws-chip-field" [class.is-invalid]="reviewersInvalid" matAutocompleteOrigin #reviewersOrigin="matAutocompleteOrigin">
               <mat-chip-grid #reviewerChipList i18n-aria-label aria-label="Reviewer selection">
-                <mat-chip-row
-                  *ngFor="let author of contentForm.controls.trackContacts.value; trackBy: trackByIndex"
-                  (removed)="removeEmployee(author, 'trackContacts')"
-                >
-                  {{ author.name }}
-                  <mat-icon matChipRemove *ngIf="removable">cancel</mat-icon>
-                </mat-chip-row>
+                @for (author of contentForm.controls.trackContacts.value; track $index) {
+                  <mat-chip-row (removed)="removeEmployee(author, 'trackContacts')">
+                    {{ author.name }}
+                    @if (removable) {
+                      <mat-icon matChipRemove>cancel</mat-icon>
+                    }
+                  </mat-chip-row>
+                }
                 <input
                   id="course-settings-reviewers"
+                  class="ws-chip-input"
                   i18n-placeholder
                   placeholder="Search by email..."
                   #trackContactsView
                   [formControl]="trackContactsCtrl"
                   [matChipInputFor]="reviewerChipList"
                   [matAutocomplete]="reivewerAuto"
+                  [matAutocompleteConnectedTo]="reviewersOrigin"
                   [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
                   [matChipInputAddOnBlur]="false"
                   (matChipInputTokenEnd)="removeField($event)"
+                  [attr.aria-invalid]="reviewersInvalid ? true : null"
                 />
               </mat-chip-grid>
-              <mat-autocomplete #reivewerAuto="matAutocomplete" (optionSelected)="addEmployee($event, 'trackContacts')">
-                <mat-option *ngIf="fetchTagsStatus === 'fetching'" i18n>Fetching users...</mat-option>
-                <mat-option *ngIf="fetchTagsStatus === 'done' && !employeeList.length" i18n>
-                  No user found. Please check the value entered.</mat-option
-                >
-                <mat-option *ngFor="let author of employeeList; trackBy: trackByIndex" [value]="author">
-                  {{ author.displayName }} | {{ author.mail }}
-                </mat-option>
-              </mat-autocomplete>
-              <mat-error *ngIf="showError('trackContacts')" i18n>Reviewer is mandatory</mat-error>
-            </mat-form-field>
+            </div>
+            <mat-autocomplete #reivewerAuto="matAutocomplete" (optionSelected)="addEmployee($event, 'trackContacts')">
+              @if (fetchTagsStatus === 'fetching') {
+                <mat-option i18n>Fetching users...</mat-option>
+              }
+              @if (fetchTagsStatus === 'done' && !employeeList.length) {
+                <mat-option i18n>No user found. Please check the value entered.</mat-option>
+              }
+              @for (author of employeeList; track $index) {
+                <mat-option [value]="author">{{ author.displayName }} | {{ author.mail }}</mat-option>
+              }
+            </mat-autocomplete>
+            <div class="ws-field-footer">
+              @if (reviewersInvalid) {
+                <p class="ws-error" role="alert" i18n>Reviewer is mandatory</p>
+              } @else {
+                <span class="ws-hint" i18n>Search by email and pick a reviewer</span>
+              }
+            </div>
           </div>
 
           <!-- Publishers -->
-          <div [ngClass]="{ disable: checkCondition('publisherDetails', 'disabled') }">
-            <mat-form-field
-              aria-readonly="true"
-              appearance="outline"
-              class="cs-field"
-              [ngClass]="{ 'mat-form-field-invalid': showError('publisherDetails') }"
+          @let publishersInvalid = showError('publisherDetails');
+          <div class="ws-field" [ngClass]="{ disable: checkCondition('publisherDetails', 'disabled') }">
+            <label class="ws-label" for="course-settings-publishers"
+              ><span i18n>Publishers</span> <span class="ws-req" aria-hidden="true">*</span></label
             >
-              <mat-label>Publishers <span class="cs-req" aria-hidden="true">*</span></mat-label>
+            <div
+              class="ws-chip-field ws-chip-field--readonly"
+              aria-readonly="true"
+              [class.is-invalid]="publishersInvalid"
+              matAutocompleteOrigin
+              #publishersOrigin="matAutocompleteOrigin"
+            >
               <mat-chip-grid #publisherChipList aria-label="Publisher selection">
-                <mat-chip-row class="cs-chip-locked">Pubisher Aastrika</mat-chip-row>
+                <mat-chip-row class="cs-chip-locked" i18n>Publisher Aastrika</mat-chip-row>
                 <input
                   id="course-settings-publishers"
+                  class="ws-chip-input"
                   disabled="true"
                   formControlName="publisherDetails"
                   i18n-placeholder
@@ -69,71 +89,112 @@
                   [formControl]="publisherDetailsCtrl"
                   [matChipInputFor]="publisherChipList"
                   [matAutocomplete]="publisherAuto"
+                  [matAutocompleteConnectedTo]="publishersOrigin"
                   [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
                   [matChipInputAddOnBlur]="false"
                   (matChipInputTokenEnd)="removeField($event)"
                 />
               </mat-chip-grid>
-              <mat-autocomplete #publisherAuto="matAutocomplete" (optionSelected)="addEmployee($event, 'publisherDetails')">
-                <mat-option *ngIf="fetchTagsStatus === 'fetching'" i18n>Fetching users...</mat-option>
-                <mat-option *ngIf="fetchTagsStatus === 'done' && !employeeList.length" i18n>
-                  No user found. Please check the value entered.</mat-option
-                >
-                <mat-option *ngFor="let author of employeeList; trackBy: trackByIndex" [value]="author">
-                  {{ author.displayName }} | {{ author.mail }}
-                </mat-option>
-              </mat-autocomplete>
-              <mat-error *ngIf="showError('publisherDetails')" i18n>Publisher is mandatory</mat-error>
-            </mat-form-field>
+            </div>
+            <mat-autocomplete #publisherAuto="matAutocomplete" (optionSelected)="addEmployee($event, 'publisherDetails')">
+              @if (fetchTagsStatus === 'fetching') {
+                <mat-option i18n>Fetching users...</mat-option>
+              }
+              @if (fetchTagsStatus === 'done' && !employeeList.length) {
+                <mat-option i18n>No user found. Please check the value entered.</mat-option>
+              }
+              @for (author of employeeList; track $index) {
+                <mat-option [value]="author">{{ author.displayName }} | {{ author.mail }}</mat-option>
+              }
+            </mat-autocomplete>
+            <div class="ws-field-footer">
+              @if (publishersInvalid) {
+                <p class="ws-error" role="alert" i18n>Publisher is mandatory</p>
+              } @else {
+                <span class="ws-hint" i18n>Set by the organisation</span>
+              }
+            </div>
           </div>
 
           <!-- Source Name -->
-          <div [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
-            <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('sourceName') }">
-              <mat-label>Source Name <span class="cs-req" aria-hidden="true">*</span></mat-label>
-              <mat-select formControlName="sourceName" i18n-placeholder placeholder="Select Source Name">
-                <mat-option *ngFor="let name of sourceName; trackBy: trackByIndex" [value]="name">{{ name }}</mat-option>
-              </mat-select>
-            </mat-form-field>
+          @let sourceCtrl = contentForm.controls['sourceName'];
+          @let sourceInvalid = showError('sourceName') || (sourceCtrl.touched && sourceCtrl.invalid);
+          <div class="ws-field" [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
+            <label class="ws-label" id="course-settings-source-name-label" for="course-settings-source-name"
+              ><span i18n>Source Name</span> <span class="ws-req" aria-hidden="true">*</span></label
+            >
+            <mat-select
+              id="course-settings-source-name"
+              class="ws-input ws-dropdown"
+              [class.is-invalid]="sourceInvalid"
+              formControlName="sourceName"
+              aria-labelledby="course-settings-source-name-label"
+              placeholder="Select Source Name"
+              i18n-placeholder
+            >
+              @for (name of sourceName; track $index) {
+                <mat-option [value]="name">{{ name }}</mat-option>
+              }
+            </mat-select>
+            <div class="ws-field-footer">
+              @if (sourceInvalid) {
+                <p class="ws-error" role="alert" i18n>Source name is required</p>
+              }
+            </div>
           </div>
 
           <!-- Authors -->
-          <div *ngIf="!isSelfAssessment" [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
-            <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('creatorDetails') }">
-              <mat-label i18n>Authors</mat-label>
-              <mat-chip-grid #creatorDetailsChipList aria-label="Author selection">
-                <mat-chip-row
-                  *ngFor="let author of contentForm.controls.creatorDetails.value; trackBy: trackByIndex"
-                  (removed)="removeCreatorDetails(author)"
-                >
-                  {{ author.name }}
-                  <mat-icon matChipRemove *ngIf="removable">cancel</mat-icon>
-                </mat-chip-row>
-                <input
-                  id="course-settings-authors"
-                  i18n-placeholder
-                  placeholder="Enter name..."
-                  #creatorDetailsView
-                  [formControl]="creatorDetailsCtrl"
-                  [matChipInputFor]="creatorDetailsChipList"
-                  [matAutocomplete]="originalAuthorsAuto"
-                  [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                  [matChipInputAddOnBlur]="false"
-                  (matChipInputTokenEnd)="addCreatorDetails($event)"
-                />
-              </mat-chip-grid>
+          @if (!isSelfAssessment) {
+            @let authorsInvalid = showError('creatorDetails');
+            <div class="ws-field" [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
+              <label class="ws-label" for="course-settings-authors" i18n>Authors</label>
+              <div class="ws-chip-field" [class.is-invalid]="authorsInvalid" matAutocompleteOrigin #authorsOrigin="matAutocompleteOrigin">
+                <mat-chip-grid #creatorDetailsChipList aria-label="Author selection">
+                  @for (author of contentForm.controls.creatorDetails.value; track $index) {
+                    <mat-chip-row (removed)="removeCreatorDetails(author)">
+                      {{ author.name }}
+                      @if (removable) {
+                        <mat-icon matChipRemove>cancel</mat-icon>
+                      }
+                    </mat-chip-row>
+                  }
+                  <input
+                    id="course-settings-authors"
+                    class="ws-chip-input"
+                    i18n-placeholder
+                    placeholder="Enter name..."
+                    #creatorDetailsView
+                    [formControl]="creatorDetailsCtrl"
+                    [matChipInputFor]="creatorDetailsChipList"
+                    [matAutocomplete]="originalAuthorsAuto"
+                    [matAutocompleteConnectedTo]="authorsOrigin"
+                    [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                    [matChipInputAddOnBlur]="false"
+                    (matChipInputTokenEnd)="addCreatorDetails($event)"
+                    [attr.aria-invalid]="authorsInvalid ? true : null"
+                  />
+                </mat-chip-grid>
+              </div>
               <mat-autocomplete #originalAuthorsAuto="matAutocomplete" (optionSelected)="addEmployee($event, 'creatorDetails')">
-                <mat-option *ngIf="fetchTagsStatus === 'fetching'" i18n>Fetching users...</mat-option>
-                <mat-option *ngIf="fetchTagsStatus === 'done' && !employeeList.length" i18n>
-                  No user found. Please check the value entered.</mat-option
-                >
-                <mat-option *ngFor="let author of employeeList; trackBy: trackByIndex" [value]="author">
-                  {{ author.displayName }} | {{ author.mail }}
-                </mat-option>
+                @if (fetchTagsStatus === 'fetching') {
+                  <mat-option i18n>Fetching users...</mat-option>
+                }
+                @if (fetchTagsStatus === 'done' && !employeeList.length) {
+                  <mat-option i18n>No user found. Please check the value entered.</mat-option>
+                }
+                @for (author of employeeList; track $index) {
+                  <mat-option [value]="author">{{ author.displayName }} | {{ author.mail }}</mat-option>
+                }
               </mat-autocomplete>
-              <mat-error *ngIf="showError('creatorDetails')" i18n>Original Authors is mandatory</mat-error>
-            </mat-form-field>
-          </div>
+              <div class="ws-field-footer">
+                @if (authorsInvalid) {
+                  <p class="ws-error" role="alert" i18n>Original Authors is mandatory</p>
+                } @else {
+                  <span class="ws-hint" i18n>Type a name and press Enter, or pick a user</span>
+                }
+              </div>
+            </div>
+          }
         </div>
       </div>
       <!-- /column 1 -->
@@ -141,184 +202,304 @@
       <!-- ══ Column 2: Self Assessment Settings OR Course Setup ═════════════ -->
       <div class="cs-card">
         <!-- Self Assessment variant -->
-        <ng-container *ngIf="isSelfAssessment">
+        @if (isSelfAssessment) {
           <div class="cs-card-header">
             <span class="cs-card-icon"><mat-icon>assignment</mat-icon></span>
             <div><h3 class="cs-card-title" i18n>Self Assessment Settings</h3></div>
           </div>
           <div class="cs-card-body">
-            <div [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
-              <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('lang') }">
-                <mat-label>Language <span class="cs-req" aria-hidden="true">*</span></mat-label>
-                <mat-select
-                  (selectionChange)="eventSelection($event.value, competencies_v1)"
-                  formControlName="lang"
-                  i18n-placeholder
-                  placeholder="Select language"
-                >
-                  <mat-option *ngFor="let lang of languageList; trackBy: trackByIndex" [value]="lang.value">{{ lang.name }}</mat-option>
-                </mat-select>
-                <mat-error *ngIf="showError('lang')" i18n>Language is required</mat-error>
-              </mat-form-field>
+            @let langCtrl = contentForm.controls['lang'];
+            @let langInvalid = showError('lang') || (langCtrl.touched && langCtrl.invalid);
+            <div class="ws-field" [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
+              <label class="ws-label" id="course-settings-language-label" for="course-settings-language"
+                ><span i18n>Language</span> <span class="ws-req" aria-hidden="true">*</span></label
+              >
+              <mat-select
+                id="course-settings-language"
+                class="ws-input ws-dropdown"
+                [class.is-invalid]="langInvalid"
+                formControlName="lang"
+                (selectionChange)="onLanguageSelected($event.value)"
+                aria-labelledby="course-settings-language-label"
+                placeholder="Select language"
+                i18n-placeholder
+              >
+                @for (lang of languageList; track lang.value) {
+                  <mat-option [value]="lang.value">{{ lang.name }}</mat-option>
+                }
+              </mat-select>
+              <div class="ws-field-footer">
+                @if (langInvalid) {
+                  <p class="ws-error" role="alert" i18n>Language is required</p>
+                } @else {
+                  <span class="ws-hint" i18n>Changing it renames the competency and its levels</span>
+                }
+              </div>
             </div>
-            <div [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
-              <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('competencies_v1') }">
-                <mat-label>Competency <span class="cs-req" aria-hidden="true">*</span></mat-label>
+
+            @let compInvalid = showError('competencies_v1');
+            <div class="ws-field" [ngClass]="{ disable: checkCondition('creatorDetails', 'disabled') }">
+              <label class="ws-label" for="course-settings-competency"
+                ><span i18n>Competency</span> <span class="ws-req" aria-hidden="true">*</span></label
+              >
+              <div class="ws-input-group">
+                <mat-icon aria-hidden="true">search</mat-icon>
                 <input
                   id="course-settings-competency"
-                  matInput
+                  class="ws-input"
+                  [class.is-invalid]="compInvalid"
                   [formControl]="competencySearchCtrl"
                   [matAutocomplete]="compAuto"
-                  placeholder="Type to search by name or code..."
+                  placeholder="Search by name or code"
                   autocomplete="off"
                   (blur)="contentForm.controls['competencies_v1'].markAsTouched()"
+                  [attr.aria-invalid]="compInvalid ? true : null"
                 />
-                <mat-autocomplete
-                  #compAuto="matAutocomplete"
-                  [displayWith]="displayCompetency"
-                  (opened)="onKey('')"
-                  (optionSelected)="onCompetencySelected(contentForm?.value?.lang, $event.option.value)"
-                >
-                  <mat-option *ngFor="let list of proficiencyList; trackBy: trackByIndex" [value]="list">
+              </div>
+              <mat-autocomplete
+                #compAuto="matAutocomplete"
+                class="cs-comp-panel"
+                [displayWith]="displayCompetency"
+                (opened)="onKey('')"
+                (optionSelected)="onCompetencySelected(contentForm?.value?.lang, $event.option.value)"
+              >
+                @for (list of proficiencyList; track $index) {
+                  <mat-option [value]="list">
                     <span class="cs-opt-code">{{ list.code }}</span>
                     {{ list.name }}
                   </mat-option>
-                </mat-autocomplete>
-                <mat-hint>{{ proficiencyList?.length || 0 }} competencies</mat-hint>
-                <mat-error *ngIf="showError('competencies_v1')" i18n>This field is mandatory</mat-error>
-              </mat-form-field>
+                }
+              </mat-autocomplete>
+              <div class="ws-field-footer">
+                @if (compInvalid) {
+                  <p class="ws-error" role="alert" i18n>This field is mandatory</p>
+                }
+                <span class="ws-counter">{{ proficiencyList?.length || 0 }} <span i18n>competencies</span></span>
+              </div>
             </div>
           </div>
-        </ng-container>
+        }
 
         <!-- Course Setup variant -->
-        <ng-container *ngIf="!isSelfAssessment">
+        @if (!isSelfAssessment) {
           <div class="cs-card-header">
             <span class="cs-card-icon"><mat-icon>tune</mat-icon></span>
             <div><h3 class="cs-card-title" i18n>Course Setup</h3></div>
           </div>
           <div class="cs-card-body" [ngClass]="{ disable: checkCondition('publisherDetails', 'disabled') }">
             <!-- Certificate -->
-            <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('issueCertification') }">
-              <mat-label>Certificate <span class="cs-req" aria-hidden="true">*</span></mat-label>
-              <mat-select formControlName="issueCertification" i18n-placeholder placeholder="Select">
+            @let certCtrl = contentForm.controls['issueCertification'];
+            @let certInvalid = showError('issueCertification') || (certCtrl.touched && certCtrl.invalid);
+            <div class="ws-field">
+              <label class="ws-label" id="course-settings-certificate-label" for="course-settings-certificate"
+                ><span i18n>Certificate</span> <span class="ws-req" aria-hidden="true">*</span></label
+              >
+              <mat-select
+                id="course-settings-certificate"
+                class="ws-input ws-dropdown"
+                [class.is-invalid]="certInvalid"
+                formControlName="issueCertification"
+                aria-describedby="course-settings-certificate-help"
+                aria-labelledby="course-settings-certificate-label"
+                placeholder="Select"
+                i18n-placeholder
+              >
                 <mat-option [value]="true" i18n>Yes</mat-option>
                 <mat-option [value]="false" i18n>No</mat-option>
               </mat-select>
-              <mat-hint class="cs-hint" i18n>Accepted format: SVG; 808 px(h) × 1350 px(w)</mat-hint>
-              <mat-error *ngIf="showError('issueCertification')" i18n>Certificate is mandatory</mat-error>
-            </mat-form-field>
+              <div class="ws-field-footer" id="course-settings-certificate-help">
+                @if (certInvalid) {
+                  <p class="ws-error" role="alert" i18n>Certificate is mandatory</p>
+                } @else {
+                  <span class="ws-hint" i18n>Accepted format: SVG; 808 px(h) × 1350 px(w)</span>
+                }
+              </div>
+            </div>
 
             <!-- CNE Points -->
-            <mat-form-field appearance="outline" class="cs-field">
-              <mat-label i18n>CNE Points (Optional)</mat-label>
-              <input id="course-settings-cne-points" matInput formControlName="cneName" i18n-placeholder placeholder="Enter CNE points" />
-              <mat-hint class="cs-hint" i18n>Note: CNE Points will be approved by INC</mat-hint>
-            </mat-form-field>
+            <div class="ws-field">
+              <label class="ws-label" for="course-settings-cne-points" i18n>CNE Points (Optional)</label>
+              <input
+                id="course-settings-cne-points"
+                class="ws-input"
+                formControlName="cneName"
+                i18n-placeholder
+                placeholder="Enter CNE points"
+                aria-describedby="course-settings-cne-points-help"
+              />
+              <div class="ws-field-footer" id="course-settings-cne-points-help">
+                <span class="ws-hint" i18n>Note: CNE Points will be approved by INC</span>
+              </div>
+            </div>
 
             <!-- Enable Step-by-Step Learning -->
-            <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('gatingEnabled') }">
-              <mat-label i18n>Enable Step-by-Step Learning</mat-label>
-              <mat-select formControlName="gatingEnabled" i18n-placeholder placeholder="Select">
+            @let gatingInvalid = showError('gatingEnabled');
+            <div class="ws-field">
+              <label class="ws-label" id="course-settings-gating-label" for="course-settings-gating" i18n
+                >Enable Step-by-Step Learning</label
+              >
+              <mat-select
+                id="course-settings-gating"
+                class="ws-input ws-dropdown"
+                [class.is-invalid]="gatingInvalid"
+                formControlName="gatingEnabled"
+                aria-describedby="course-settings-gating-help"
+                aria-labelledby="course-settings-gating-label"
+                placeholder="Select"
+                i18n-placeholder
+              >
                 <mat-option [value]="true" i18n>Yes</mat-option>
                 <mat-option [value]="false" i18n>No</mat-option>
               </mat-select>
-              <mat-hint class="cs-hint" i18n>Learners will access modules in sequential order</mat-hint>
-              <mat-error *ngIf="showError('gatingEnabled')" i18n>Gating is mandatory</mat-error>
-            </mat-form-field>
+              <div class="ws-field-footer" id="course-settings-gating-help">
+                @if (gatingInvalid) {
+                  <p class="ws-error" role="alert" i18n>Gating is mandatory</p>
+                } @else {
+                  <span class="ws-hint" i18n>Learners will access modules in sequential order</span>
+                }
+              </div>
+            </div>
 
             <!-- Private Course -->
-            <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('courseVisibility') }">
-              <mat-label i18n>Private Course</mat-label>
-              <mat-select formControlName="courseVisibility" i18n-placeholder placeholder="Select">
+            @let visibilityInvalid = showError('courseVisibility');
+            <div class="ws-field">
+              <label class="ws-label" id="course-settings-private-label" for="course-settings-private" i18n>Private Course</label>
+              <mat-select
+                id="course-settings-private"
+                class="ws-input ws-dropdown"
+                [class.is-invalid]="visibilityInvalid"
+                formControlName="courseVisibility"
+                aria-describedby="course-settings-private-help"
+                aria-labelledby="course-settings-private-label"
+                placeholder="Select"
+                i18n-placeholder
+              >
                 <mat-option [value]="true" i18n>Yes</mat-option>
                 <mat-option [value]="false" i18n>No</mat-option>
               </mat-select>
-              <mat-hint class="cs-hint" i18n>Only learners with the course link can access it</mat-hint>
-              <mat-error *ngIf="showError('courseVisibility')" i18n>Private course is mandatory</mat-error>
-            </mat-form-field>
+              <div class="ws-field-footer" id="course-settings-private-help">
+                @if (visibilityInvalid) {
+                  <p class="ws-error" role="alert" i18n>Private course is mandatory</p>
+                } @else {
+                  <span class="ws-hint" i18n>Only learners with the course link can access it</span>
+                }
+              </div>
+            </div>
           </div>
-        </ng-container>
+        }
       </div>
       <!-- /column 2 -->
 
       <!-- ══ Column 3: Learner Settings ═════════════════════════════════════ -->
-      <div class="cs-card" *ngIf="!isSelfAssessment">
-        <div class="cs-card-header">
-          <span class="cs-card-icon"><mat-icon>people</mat-icon></span>
-          <div><h3 class="cs-card-title" i18n>Learner Settings</h3></div>
-        </div>
-        <div class="cs-card-body" [ngClass]="{ disable: checkCondition('publisherDetails', 'disabled') }">
-          <!-- Audience -->
-          <div *ngIf="roles$ | async as roles">
-            <mat-form-field appearance="outline" class="cs-field" [ngClass]="{ 'mat-form-field-invalid': showError('rolesMapped') }">
-              <mat-label i18n>Audience</mat-label>
-              <mat-chip-grid #rolesMappedChipList i18n-aria-label aria-label="Roles selection">
-                <mat-chip-row
-                  *ngFor="let role of contentForm.controls.rolesMapped.value; trackBy: trackByIndex"
-                  (removed)="removeFromFormControl(role, 'rolesMapped')"
-                >
-                  {{ role }}
-                  <mat-icon matChipRemove *ngIf="removable">cancel</mat-icon>
-                </mat-chip-row>
-                <input
-                  id="course-settings-audience"
-                  i18n-placeholder
-                  placeholder="Select Roles"
-                  #rolesMappedView
-                  [formControl]="rolesMappedCtrl"
-                  [matChipInputFor]="rolesMappedChipList"
-                  [matAutocomplete]="rolesMappedAuto"
-                  [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                  [matChipInputAddOnBlur]="false"
-                  (matChipInputTokenEnd)="removeField($event)"
-                />
-              </mat-chip-grid>
-              <mat-autocomplete #rolesMappedAuto="matAutocomplete" (optionSelected)="addToFormControl($event, 'rolesMapped')">
-                <mat-option *ngIf="!checkCondition('rolesMapped', 'required')" i18n [value]="null">None</mat-option>
-                <mat-option *ngFor="let role of rolesMappedList; trackBy: trackByIndex" [value]="role">{{ role }}</mat-option>
-              </mat-autocomplete>
-              <mat-error *ngIf="showError('rolesMapped')" i18n>Roles Mapped is mandatory</mat-error>
-            </mat-form-field>
+      @if (!isSelfAssessment) {
+        <div class="cs-card">
+          <div class="cs-card-header">
+            <span class="cs-card-icon"><mat-icon>people</mat-icon></span>
+            <div><h3 class="cs-card-title" i18n>Learner Settings</h3></div>
           </div>
+          <div class="cs-card-body" [ngClass]="{ disable: checkCondition('publisherDetails', 'disabled') }">
+            <!-- Audience -->
+            @if (roles$ | async; as roles) {
+              @let rolesInvalid = showError('rolesMapped');
+              <div class="ws-field">
+                <label class="ws-label" for="course-settings-audience" i18n>Audience</label>
+                <div class="ws-chip-field" [class.is-invalid]="rolesInvalid" matAutocompleteOrigin #rolesOrigin="matAutocompleteOrigin">
+                  <mat-chip-grid #rolesMappedChipList i18n-aria-label aria-label="Roles selection">
+                    @for (role of contentForm.controls.rolesMapped.value; track $index) {
+                      <mat-chip-row (removed)="removeFromFormControl(role, 'rolesMapped')">
+                        {{ role }}
+                        @if (removable) {
+                          <mat-icon matChipRemove>cancel</mat-icon>
+                        }
+                      </mat-chip-row>
+                    }
+                    <input
+                      id="course-settings-audience"
+                      class="ws-chip-input"
+                      i18n-placeholder
+                      placeholder="Select Roles"
+                      #rolesMappedView
+                      [formControl]="rolesMappedCtrl"
+                      [matChipInputFor]="rolesMappedChipList"
+                      [matAutocomplete]="rolesMappedAuto"
+                      [matAutocompleteConnectedTo]="rolesOrigin"
+                      [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                      [matChipInputAddOnBlur]="false"
+                      (matChipInputTokenEnd)="removeField($event)"
+                      [attr.aria-invalid]="rolesInvalid ? true : null"
+                    />
+                  </mat-chip-grid>
+                </div>
+                <mat-autocomplete #rolesMappedAuto="matAutocomplete" (optionSelected)="addToFormControl($event, 'rolesMapped')">
+                  @if (!checkCondition('rolesMapped', 'required')) {
+                    <mat-option i18n [value]="null">None</mat-option>
+                  }
+                  @for (role of rolesMappedList; track $index) {
+                    @if (!isChosen('rolesMapped', role)) {
+                      <mat-option [value]="role">{{ role }}</mat-option>
+                    }
+                  }
+                </mat-autocomplete>
+                <div class="ws-field-footer">
+                  @if (rolesInvalid) {
+                    <p class="ws-error" role="alert" i18n>Roles Mapped is mandatory</p>
+                  } @else {
+                    <span class="ws-hint" i18n>Who this course is for</span>
+                  }
+                </div>
+              </div>
+            }
 
-          <!-- Keywords -->
-          <mat-form-field class="cs-field" appearance="outline" [ngClass]="{ 'mat-form-field-invalid': showError('keywords') }">
-            <mat-label i18n>Keywords</mat-label>
-            <mat-chip-grid #keywords aria-label="Keyword selection">
-              <mat-chip-row *ngFor="let key of contentForm.controls.keywords.value; trackBy: trackByIndex" (removed)="removeKeyword(key)">
-                {{ key }}
-                <mat-icon matChipRemove *ngIf="removable">cancel</mat-icon>
-              </mat-chip-row>
-              <input
-                id="course-settings-keywords"
-                i18n-placeholder
-                [formControl]="keywordsCtrl"
-                [matAutocomplete]="auto"
-                placeholder="Add keywords..."
-                #keywordsView
-                [matChipInputFor]="keywords"
-                [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
-                [matChipInputAddOnBlur]="false"
-                (matChipInputTokenEnd)="addKeyword($event)"
-                #keywordsSearch
-              />
-            </mat-chip-grid>
-          </mat-form-field>
-          <mat-autocomplete
-            #auto="matAutocomplete"
-            autoActiveFirstOption
-            (optionSelected)="optionSelected($event.option.value); keywordsView.value = ''"
-          >
-            <mat-option *ngIf="keywordsSearch.value" [value]="keywordsSearch.value">
-              {{ keywordsSearch.value }}
-            </mat-option>
-            <mat-option *ngFor="let option of filteredOptions$ | async; trackBy: trackByIndex" [value]="option">
-              {{ option }}
-            </mat-option>
-          </mat-autocomplete>
+            <!-- Keywords -->
+            @let keywordsInvalid = showError('keywords');
+            <div class="ws-field">
+              <label class="ws-label" for="course-settings-keywords" i18n>Keywords</label>
+              <div class="ws-chip-field" [class.is-invalid]="keywordsInvalid" matAutocompleteOrigin #keywordsOrigin="matAutocompleteOrigin">
+                <mat-chip-grid #keywords aria-label="Keyword selection">
+                  @for (key of contentForm.controls.keywords.value; track $index) {
+                    <mat-chip-row (removed)="removeKeyword(key)">
+                      {{ key }}
+                      @if (removable) {
+                        <mat-icon matChipRemove>cancel</mat-icon>
+                      }
+                    </mat-chip-row>
+                  }
+                  <input
+                    id="course-settings-keywords"
+                    class="ws-chip-input"
+                    i18n-placeholder
+                    [formControl]="keywordsCtrl"
+                    [matAutocomplete]="auto"
+                    [matAutocompleteConnectedTo]="keywordsOrigin"
+                    placeholder="Add keywords..."
+                    #keywordsView
+                    [matChipInputFor]="keywords"
+                    [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
+                    [matChipInputAddOnBlur]="false"
+                    (matChipInputTokenEnd)="addKeyword($event)"
+                    #keywordsSearch
+                  />
+                </mat-chip-grid>
+              </div>
+              <mat-autocomplete
+                #auto="matAutocomplete"
+                autoActiveFirstOption
+                (optionSelected)="optionSelected($event.option.value); keywordsView.value = ''"
+              >
+                @if (keywordsSearch.value) {
+                  <mat-option [value]="keywordsSearch.value">{{ keywordsSearch.value }}</mat-option>
+                }
+                @for (option of filteredOptions$ | async; track $index) {
+                  <mat-option [value]="option">{{ option }}</mat-option>
+                }
+              </mat-autocomplete>
+              <div class="ws-field-footer">
+                <span class="ws-hint" i18n>Type a keyword and press Enter</span>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      }
       <!-- /column 3 -->
     </div>
     <!-- /cs-grid -->

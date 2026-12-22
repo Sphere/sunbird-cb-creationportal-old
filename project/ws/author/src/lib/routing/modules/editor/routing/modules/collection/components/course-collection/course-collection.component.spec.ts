@@ -28,7 +28,15 @@ describe('CourseCollectionComponent — Course Details → Course Builder view s
 
   beforeEach(() => {
     cdr = { detectChanges: jest.fn() }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     snackBar = { openFromComponent: jest.fn() }
 
     contentService = {

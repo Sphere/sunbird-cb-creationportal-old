@@ -39,6 +39,14 @@ describe('AppTocDesktopModalComponent competency view', () => {
     return new AppTocDesktopModalComponent(dialogRef, router, data)
   }
 
+  describe('isSelfAssessment', () => {
+    it('follows the content the dialog is about', () => {
+      expect(build({ type: 'DETAILS', content: { competency: true } }).isSelfAssessment).toBe(true)
+      expect(build({ type: 'DETAILS', content: { competency: false } }).isSelfAssessment).toBe(false)
+      expect(build({ type: 'DETAILS', content: undefined }).isSelfAssessment).toBe(false)
+    })
+  })
+
   describe('without the entity list', () => {
     it('does not throw when proficiencyList is undefined', () => {
       const c = build({ proficiencyList: undefined })

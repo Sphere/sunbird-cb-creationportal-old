@@ -29,7 +29,7 @@ import { EditorContentService } from '@ws/author/src/lib/routing/modules/editor/
 
 import { UploadService } from '@ws/author/src/lib/routing/modules/editor/shared/services/upload.service'
 
-import { LoaderService } from '@ws/author/src/lib/services/loader.service'
+import { LoaderService, PREPARING_UPLOAD_LABEL } from '@ws/author/src/lib/services/loader.service'
 
 import { of } from 'rxjs'
 
@@ -417,7 +417,8 @@ export class FileUploadComponent implements OnInit, OnChanges {
 
   showIpr() {
     const dialogRef = this.dialog.open(IprDialogComponent, {
-      width: '70%',
+      width: '560px',
+      maxWidth: '90vw',
       data: { iprAccept: this.iprAccepted },
     })
     dialogRef.afterClosed().subscribe(result => {
@@ -454,6 +455,7 @@ export class FileUploadComponent implements OnInit, OnChanges {
   // }
 
   errorMessage() {
+    this.loaderService.changeLoad.next(false)
     this.snackBar.openFromComponent(NotificationComponent, {
       data: {
         type: Notify.UPLOAD_FAIL,
@@ -471,6 +473,9 @@ export class FileUploadComponent implements OnInit, OnChanges {
         duration: NOTIFICATION_TIME * 1000,
       })
     } else {
+      // The resource is saved before the file goes; say so instead of looking idle.
+      this.loaderService.setLabel(PREPARING_UPLOAD_LABEL)
+      this.loaderService.changeLoad.next(true)
       this.fileUploadForm.controls.mimeType.setValue(this.mimeType)
       this.storeData()
       const nodesModified: any = {}
@@ -667,6 +672,7 @@ export class FileUploadComponent implements OnInit, OnChanges {
   upload() {
     const formdata = new FormData()
     formdata.append('content', this.file as Blob, (this.file as File).name.replaceAll(/[^A-Za-z0-9_.]/g, ''))
+    this.loaderService.setLabel('Uploading the file')
     this.loaderService.changeLoad.next(true)
     this.uploadService
       .upload(
@@ -683,6 +689,8 @@ export class FileUploadComponent implements OnInit, OnChanges {
         undefined,
         // this.mimeType === 'application/html',
         this.mimeType === 'application/vnd.ekstep.html-archive',
+        // How much of the file is sent, on the loading card; then "Finishing the upload".
+        (percent, sent) => this.loaderService.uploadProgress(percent, sent),
       )
       .pipe(
         // tap(v => {
@@ -860,6 +868,7 @@ export class FileUploadComponent implements OnInit, OnChanges {
     this.errorFileList = []
     this.fileList = []
     // Reading a large zip takes a moment; show progress until the result is shown.
+    this.loaderService.setLabel('Reading the file')
     this.loaderService.changeLoad.next(true)
     zip.useWebWorkers = false
     ;(zip as any).createReader(

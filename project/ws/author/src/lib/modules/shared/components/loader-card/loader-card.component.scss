@@ -6,9 +6,10 @@
   align-items: center;
   justify-content: center;
   z-index: 2000;
-  background: rgba(248, 250, 252, 0.55);
-  backdrop-filter: blur(3px);
-  -webkit-backdrop-filter: blur(3px);
+  // A light slate scrim: the page stays readable behind the card, the card stands out on it.
+  background: rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   animation: overlay-fade-in 0.2s ease;
 }
 
@@ -21,25 +22,56 @@
   }
 }
 
-// ── Loader card ───────────────────────────────────────────────────────────
+// ── The app loader's overlay (LoaderService.view) ─────────────────────────
+// Mounted as soon as a call starts so nothing can be clicked twice, but drawn only
+// once the call has run a moment (overlay--waiting until then): a quick save never
+// flashes a card. It fades out instead of snapping shut.
+.loader-overlay {
+  transition:
+    opacity 0.16s ease,
+    background-color 0.2s ease;
+}
+
+.loader-overlay.overlay--waiting {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  cursor: progress;
+}
+
+.loader-overlay.overlay--leaving {
+  opacity: 0;
+}
+
+// While this card is drawn it is the only indicator: hide the app root's page-change
+// bar (src/app/component/root). Global on purpose (this stylesheet has no encapsulation).
+body:has(.loader-overlay:not(.overlay--waiting)) .route-progress__bar {
+  visibility: hidden;
+}
+
+// ── Compact card: what the call is doing, with one moving element ──────
+// Waiting: the busy ring in the icon tile. Sending a file: a still upload icon and a bar
+// filling to the share sent, the percentage, the file name and the bytes sent.
 .loader-card {
+  width: min(400px, calc(100vw - 32px));
   display: flex;
-  flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: 16px;
-  padding: 32px 48px;
+  padding: 20px;
+  box-sizing: border-box;
+  font-family: Roboto, sans-serif;
   box-shadow:
-    0 8px 32px rgba(0, 0, 0, 0.1),
-    0 2px 8px rgba(0, 0, 0, 0.06);
-  animation: card-pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    0 24px 48px rgba(15, 23, 42, 0.18),
+    0 2px 8px rgba(15, 23, 42, 0.08);
+  animation: card-pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
 
 @keyframes card-pop-in {
   from {
-    transform: scale(0.88);
+    transform: scale(0.92);
     opacity: 0;
   }
   to {
@@ -48,28 +80,356 @@
   }
 }
 
-// ── Spinner ───────────────────────────────────────────────────────────────
-.loader-spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #e2e8f0;
-  border-top-color: #1c5d95;
-  border-radius: 50%;
-  animation: spin 0.75s linear infinite;
+.loader-card__icon {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f0f8;
+  color: #1c5d95;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+.loader-card__body {
+  min-width: 0;
+  flex: 1;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+}
+
+// The label, and while a file is sent its percentage at the far end of the same line.
+.loader-text {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  font-family: Roboto, sans-serif;
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 500;
+  color: #1a2d45;
+}
+
+.loader-card__label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.loader-card__percent {
+  flex: 0 0 auto;
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #1c5d95;
+}
+
+.loader-card__track {
+  position: relative;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: #e2eaf3;
+  overflow: hidden;
+}
+
+.loader-card__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: #1c5d95;
+  transform-origin: left center;
+  transition: transform 0.25s ease-out;
+}
+
+// While sending: "lesson-1.mp4" at the start and "12.4 MB of 48 MB" at the end of one line;
+// a long name is cut short, the size always shows. Afterwards: one plain sentence.
+.loader-card__detail {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: #64748b;
+}
+
+.loader-card__detail--split {
+  justify-content: space-between;
+}
+
+.loader-card__file {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.loader-card__sent {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.loader-card__detail:not(.loader-card__detail--split) .loader-card__sent {
+  flex: 1 1 auto;
+}
+
+// Shown when a call runs long, so nobody refreshes in the middle of a save.
+.loader-slow {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: #64748b;
+  animation: overlay-fade-in 0.2s ease backwards;
+}
+
+.loader-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ── Step progress (LoaderService.startProgress) ───────────────────────────
+// A long operation shown as its steps. Motion is kept to one element: the ring turning
+// on the running step; the bar only moves when a step finishes.
+// Selectors are prefixed with .progress-card so no page style can restyle the rows.
+.overlay--progress {
+  // A deeper scrim: the page underneath is half-updated while the steps run.
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+}
+
+.progress-card {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: 16px;
+  padding: 24px;
+  box-sizing: border-box;
+  font-family: Roboto, sans-serif;
+  box-shadow:
+    0 24px 48px rgba(15, 23, 42, 0.18),
+    0 2px 8px rgba(15, 23, 42, 0.08);
+  animation: card-pop-in 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.progress-card__head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.progress-card__icon {
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #e8f0f8;
+  color: #1c5d95;
+}
+
+.progress-card__titles {
+  min-width: 0;
+}
+
+.progress-card__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #1a2d45;
+}
+
+.progress-card__detail {
+  margin: 2px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-card__meter {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: #475569;
+  margin-bottom: -8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.progress-card__percent {
+  color: #64748b;
+  font-weight: 400;
+}
+
+.progress-card__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.progress-card__fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: #1c5d95;
+  border-radius: 3px;
+  transform-origin: left center;
+  transition: transform 0.4s ease;
+}
+
+.progress-card .progress-steps {
+  list-style: none;
+  margin: 0 -8px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  // About seven rows; longer lists scroll inside the card and follow the running step.
+  max-height: 320px;
+  overscroll-behavior: contain;
+}
+
+.progress-card .progress-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  color: #cbd5e1;
+  transition: background-color 0.2s ease;
+  animation: overlay-fade-in 0.2s ease backwards;
+}
+
+.progress-card .progress-step__icon {
+  flex: 0 0 20px;
+  height: 20px;
+  display: inline-flex;
+  transition: color 0.2s ease;
+}
+
+.progress-card .progress-step__label {
+  min-width: 0;
+  flex: 1;
+  padding-top: 1px;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 400;
+  color: #64748b;
+  overflow-wrap: anywhere;
+  // A long level name stops at two lines; the full name is in the tooltip.
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  transition: color 0.2s ease;
+}
+
+.progress-card .progress-step[data-state='active'] {
+  color: #1c5d95;
+  background: #eef5fc;
+
+  .progress-step__label {
+    color: #1a2d45;
+    font-weight: 500;
   }
 }
 
-// ── Label ─────────────────────────────────────────────────────────────────
-.loader-text {
-  font-size: 13px;
-  font-weight: 500;
-  color: #64748b;
-  font-family: Roboto, sans-serif;
+.progress-card .progress-step[data-state='done'] {
+  color: #1c5d95;
+
+  .progress-step__label {
+    color: #334155;
+  }
+}
+
+.progress-card .progress-step[data-state='failed'] {
+  color: #c0392b;
+  background: #fdf1ef;
+
+  .progress-step__label {
+    color: #a93226;
+    font-weight: 500;
+  }
+}
+
+// The running step's ring is <ws-spinner>; it takes the step's colour.
+.progress-card .progress-step__spinner {
+  color: inherit;
+}
+
+.progress-card__note {
   margin: 0;
-  letter-spacing: 0.1px;
+  font-size: 12px;
+  line-height: 16px;
+  color: #64748b;
+}
+
+// Every step finished: the head icon turns into a tick for a moment before the card fades.
+.progress-card--done .progress-card__icon {
+  background: #1c5d95;
+  color: #ffffff;
+  animation: done-pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes done-pop {
+  from {
+    transform: scale(0.7);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@media (max-width: 480px) {
+  .progress-card {
+    padding: 20px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay,
+  .loader-card,
+  .loader-slow,
+  .progress-card,
+  .progress-card .progress-step,
+  .progress-card--done .progress-card__icon {
+    animation: none;
+  }
+
+  .loader-overlay,
+  .loader-card__fill,
+  .progress-card__fill,
+  .progress-card .progress-step,
+  .progress-card .progress-step__icon,
+  .progress-card .progress-step__label {
+    transition: none;
+  }
 }

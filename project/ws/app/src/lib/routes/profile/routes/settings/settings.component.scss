@@ -49,7 +49,6 @@
   }
 }
 
-
 .btn-circle {
   width: 56px;
   height: 56px;
@@ -101,3 +100,8 @@
 // .domain-drop-down-width {
 //   width: 200px;
 // }
+
+// Language: the shared native select (src/styles/_ws-forms.scss).
+.language-drop-down-width {
+  max-width: 320px;
+}

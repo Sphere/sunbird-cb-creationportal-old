@@ -1,15 +1,13 @@
 import {
-  buildCompetencyLevels,
   levelChangeMessage,
   levelChildName,
   levelFromName,
+  levelLinksFromChildren,
   levelsOfCompetency,
-  mergeCompetencyLevels,
+  mergeLevelLinks,
   orderByLevel,
-  parseCompetencyLevels,
   planCompetencyChange,
-  sameCompetencyLevels,
-  withCompetencyLevel,
+  withLevelLink,
 } from './competency-levels'
 
 describe('competency-levels', () => {
@@ -49,7 +47,7 @@ describe('competency-levels', () => {
     })
   })
 
-  describe('mergeCompetencyLevels', () => {
+  describe('mergeLevelLinks', () => {
     const stored = [
       { level: 2, name: 'Diagnostic Testing', identifier: 'do_2' },
       { level: 1, name: 'Old name', identifier: 'do_1' },
@@ -62,22 +60,22 @@ describe('competency-levels', () => {
         { identifier: 'do_2', name: 'Diagnostic Testing' },
         { identifier: 'do_3', name: 'Assessment' },
       ]
-      expect(mergeCompetencyLevels(children, stored)).toEqual([
+      expect(mergeLevelLinks(children, stored)).toEqual([
         { level: 1, name: 'Basic', identifier: 'do_1' },
         { level: 2, name: 'Diagnostic Testing', identifier: 'do_2' },
       ])
     })
 
     it('returns an empty map for no children', () => {
-      expect(mergeCompetencyLevels(undefined, stored)).toEqual([])
-      expect(mergeCompetencyLevels([], stored)).toEqual([])
+      expect(mergeLevelLinks(undefined, stored)).toEqual([])
+      expect(mergeLevelLinks([], stored)).toEqual([])
     })
   })
 
-  describe('buildCompetencyLevels', () => {
+  describe('levelLinksFromChildren', () => {
     it('maps each level child to its level, ordered by level', () => {
       expect(
-        buildCompetencyLevels([
+        levelLinksFromChildren([
           { identifier: 'do_3', name: 'Level 3 : Expert' },
           { identifier: 'do_1', name: 'Level 1 : Basic' },
         ]),
@@ -88,7 +86,7 @@ describe('competency-levels', () => {
     })
 
     it('takes the level from the name, not the position -- the gap a failed level leaves stays a gap', () => {
-      const links = buildCompetencyLevels([
+      const links = levelLinksFromChildren([
         { identifier: 'do_a', name: 'Level 1 : Basic' },
         { identifier: 'do_b', name: 'Level 3 : Expert' },
       ])
@@ -97,7 +95,7 @@ describe('competency-levels', () => {
 
     it('leaves out children without a level name or an id', () => {
       expect(
-        buildCompetencyLevels([
+        levelLinksFromChildren([
           { identifier: 'do_1', name: 'Assessment' },
           { identifier: '', name: 'Level 1 : Basic' },
           { name: 'Level 2 : Advanced' },
@@ -108,14 +106,14 @@ describe('competency-levels', () => {
     })
 
     it.each([[undefined], [null], ['children'], [{}]])('returns an empty map for %p', children => {
-      expect(buildCompetencyLevels(children)).toEqual([])
+      expect(levelLinksFromChildren(children)).toEqual([])
     })
   })
 
-  describe('withCompetencyLevel', () => {
+  describe('withLevelLink', () => {
     it('adds a link in level order without changing the original map', () => {
       const links = [{ level: 2, name: 'Advanced', identifier: 'do_2' }]
-      const next = withCompetencyLevel(links, { level: 1, name: 'Basic', identifier: 'do_1' })
+      const next = withLevelLink(links, { level: 1, name: 'Basic', identifier: 'do_1' })
       expect(next).toEqual([
         { level: 1, name: 'Basic', identifier: 'do_1' },
         { level: 2, name: 'Advanced', identifier: 'do_2' },
@@ -124,63 +122,8 @@ describe('competency-levels', () => {
     })
 
     it('replaces an earlier link for the same child', () => {
-      const next = withCompetencyLevel([{ level: 1, name: 'Old', identifier: 'do_1' }], { level: 2, name: 'New', identifier: 'do_1' })
+      const next = withLevelLink([{ level: 1, name: 'Old', identifier: 'do_1' }], { level: 2, name: 'New', identifier: 'do_1' })
       expect(next).toEqual([{ level: 2, name: 'New', identifier: 'do_1' }])
-    })
-  })
-
-  describe('parseCompetencyLevels', () => {
-    const links = [
-      { level: 1, name: 'Basic', identifier: 'do_1' },
-      { level: 2, name: 'Advanced', identifier: 'do_2' },
-    ]
-
-    it('reads the array Sunbird Spark returns', () => {
-      expect(parseCompetencyLevels(links)).toEqual(links)
-    })
-
-    it('reads the JSON string that is sent', () => {
-      expect(parseCompetencyLevels(JSON.stringify(links))).toEqual(links)
-    })
-
-    it('accepts a level number stored as a string and a missing name', () => {
-      expect(parseCompetencyLevels([{ level: '2', identifier: 'do_2' }])).toEqual([{ level: 2, name: '', identifier: 'do_2' }])
-    })
-
-    it('drops malformed entries', () => {
-      expect(
-        parseCompetencyLevels([
-          { level: 'x', name: 'Bad', identifier: 'do_x' },
-          { level: '', identifier: 'do_y' },
-          { level: null, identifier: 'do_n' },
-          { level: 1.5, identifier: 'do_f' },
-          { level: 1, name: 'No id' },
-          null,
-          { level: 3, name: 'Expert', identifier: 'do_3' },
-        ]),
-      ).toEqual([{ level: 3, name: 'Expert', identifier: 'do_3' }])
-    })
-
-    it.each([[undefined], [null], [''], ['not json']])('returns an empty map for %p', raw => {
-      expect(parseCompetencyLevels(raw)).toEqual([])
-    })
-  })
-
-  describe('sameCompetencyLevels', () => {
-    const a = { level: 1, name: 'Basic', identifier: 'do_1' }
-    const b = { level: 2, name: 'Advanced', identifier: 'do_2' }
-
-    it('is true for the same links in any order', () => {
-      expect(sameCompetencyLevels([a, b], [b, a])).toBe(true)
-    })
-
-    it.each([
-      ['a missing link', [a]],
-      ['a different level', [a, { ...b, level: 3 }]],
-      ['a different name', [a, { ...b, name: 'Renamed' }]],
-      ['a different child', [a, { ...b, identifier: 'do_9' }]],
-    ])('is false for %s', (_case, other) => {
-      expect(sameCompetencyLevels([a, b], other)).toBe(false)
     })
   })
 

@@ -107,7 +107,15 @@ describe('AuthTableOfContentsComponent', () => {
       createChildOrSibling: jest.fn().mockResolvedValue(true),
     }
     editorStore = { currentContent: '', changeActiveCont: { next: jest.fn() } }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = {
       collectionConfig: {
         childrenConfig: {
@@ -573,6 +581,18 @@ describe('AuthTableOfContentsComponent', () => {
       await Promise.resolve()
 
       expect(store.addChildOrSibling).toHaveBeenCalledWith(['do_new'], nodeById(2), 4, 'below')
+    })
+
+    it('reports a failure, and ends the loader, when the store throws', async () => {
+      store.addChildOrSibling.mockRejectedValue(new Error('boom'))
+      withTree()
+      component.addChildOrSibling(nodeById(2))
+      afterClosed$.next(['do_new'])
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve()
+      }
+      expect(loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(lastNotify()).toBe(Notify.FAIL)
     })
 
     it('reports a failure from the store', async () => {

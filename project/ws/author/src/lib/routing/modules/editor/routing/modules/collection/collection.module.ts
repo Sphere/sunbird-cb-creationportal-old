@@ -54,6 +54,9 @@ import { MatRadioModule } from '@angular/material/radio'
 import { MatTableModule } from '@angular/material/table'
 
 import { ModuleCreationComponent } from './components/collection/module-creation/module-creation.component'
+import { SkeletonModule } from '@ws-widget/utils'
+import { NgxExtendedPdfViewerModule } from 'ngx-extended-pdf-viewer'
+import { ResourceFilePreviewComponent } from './components/collection/resource-file-preview/resource-file-preview.component'
 
 @NgModule({
   declarations: [
@@ -65,11 +68,13 @@ import { ModuleCreationComponent } from './components/collection/module-creation
     AuthTocComponent,
     CourseHeaderComponent,
     ModuleCreationComponent,
+    ResourceFilePreviewComponent,
     ContentQualityComponent,
     FormatDurationPipe,
     MimeTypePipe,
   ],
   imports: [
+    SkeletonModule,
     CommonModule,
     CollectionRoutingModule,
     SharedModule,
@@ -90,6 +95,7 @@ import { ModuleCreationComponent } from './components/collection/module-creation
     MatProgressBarModule,
     MatRadioModule,
     MatTableModule,
+    NgxExtendedPdfViewerModule,
   ],
 })
 export class CollectionModule {}

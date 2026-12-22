@@ -13,18 +13,20 @@
       </a>
     </span>
 
-    <mat-form-field class="font-size-select" *ngIf="!screenSizeIsXSmall">
-      <mat-select [(ngModel)]="defaultFontSize" placeholder="Font Size">
-        <mat-option
-          *ngFor="let fontSize of fontSizes"
-          [value]="fontSize"
-          (click)="modifyIframeStyle('fontSize', fontSize + 'px')"
-          (keydown)="isActivationKey($event) && modifyIframeStyle('fontSize', fontSize + 'px')"
-        >
-          {{ fontSize }}
-        </mat-option>
+    <div class="ws-select font-size-select" *ngIf="!screenSizeIsXSmall">
+      <label class="sr-only" id="web-module-font-size-1-label" for="web-module-font-size-1" i18n>Font Size</label>
+      <mat-select
+        id="web-module-font-size-1"
+        class="ws-input ws-dropdown"
+        [ngModel]="defaultFontSize"
+        (ngModelChange)="defaultFontSize = $event; modifyIframeStyle('fontSize', $event + 'px')"
+        aria-labelledby="web-module-font-size-1-label"
+      >
+        @for (fontSize of fontSizes; track fontSize) {
+          <mat-option [value]="fontSize">{{ fontSize }}</mat-option>
+        }
       </mat-select>
-    </mat-form-field>
+    </div>
 
     <button mat-icon-button (click)="pageChange(-1)" [disabled]="currentSlideNumber < 2" aria-label="previous" i18n-aria-label>
       <mat-icon>arrow_left</mat-icon>
@@ -76,18 +78,20 @@
           <mat-divider></mat-divider>
         </div>
       </mat-action-list>
-      <mat-form-field class="margin-left-m" *ngIf="screenSizeIsXSmall">
-        <mat-select [(ngModel)]="defaultFontSize" placeholder="Font Size">
-          <mat-option
-            *ngFor="let fontSize of fontSizes"
-            [value]="fontSize"
-            (click)="modifyIframeStyle('fontSize', fontSize + 'px')"
-            (keydown)="isActivationKey($event) && modifyIframeStyle('fontSize', fontSize + 'px')"
-          >
-            {{ fontSize }}
-          </mat-option>
+      <div class="ws-select margin-left-m" *ngIf="screenSizeIsXSmall">
+        <label class="sr-only" id="web-module-font-size-2-label" for="web-module-font-size-2" i18n>Font Size</label>
+        <mat-select
+          id="web-module-font-size-2"
+          class="ws-input ws-dropdown"
+          [ngModel]="defaultFontSize"
+          (ngModelChange)="defaultFontSize = $event; modifyIframeStyle('fontSize', $event + 'px')"
+          aria-labelledby="web-module-font-size-2-label"
+        >
+          @for (fontSize of fontSizes; track fontSize) {
+            <mat-option [value]="fontSize">{{ fontSize }}</mat-option>
+          }
         </mat-select>
-      </mat-form-field>
+      </div>
     </mat-sidenav>
     <mat-sidenav-content>
       <iframe

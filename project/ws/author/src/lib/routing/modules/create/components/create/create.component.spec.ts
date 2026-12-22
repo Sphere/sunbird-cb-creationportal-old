@@ -39,7 +39,16 @@ describe('CreateComponent', () => {
     snackBar = { openFromComponent: jest.fn() }
     svc = { createV2: jest.fn().mockReturnValue(of('do_new1')) }
     router = { navigateByUrl: jest.fn() }
-    loaderService = { changeLoadState: jest.fn(), changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoadState: jest.fn(),
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     accessControlSvc = {
       locale: 'en',
       hasRole: jest.fn().mockReturnValue(false),

@@ -119,7 +119,16 @@ describe('ModuleCreationComponent (direct instantiation)', () => {
     router = { navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' }
     profanityService = { startProfanity: jest.fn().mockReturnValue(of({})) }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'a.pdf' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
@@ -845,6 +854,16 @@ describe('ModuleCreationComponent (direct instantiation)', () => {
       expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
     })
 
+    it('names the wait after what is loading: a course or a self assessment', () => {
+      const children = [{ contentType: 'Resource', duration: '60' }]
+      editorService.readcontentV3.mockReturnValue(of(course({ duration: '60', children })))
+      component.ngAfterViewInit()
+      expect(loader.setLabel).toHaveBeenLastCalledWith('Loading the course')
+      editorService.readcontentV3.mockReturnValue(of(course({ duration: '60', competency: true, children })))
+      component.ngAfterViewInit()
+      expect(loader.setLabel).toHaveBeenLastCalledWith('Loading the self assessment')
+    })
+
     it('skips the update when the stored duration already matches', () => {
       editorService.readcontentV3.mockReturnValue(of(course({ duration: '60', children: [{ contentType: 'Resource', duration: '60' }] })))
       component.ngAfterViewInit()
@@ -1128,6 +1147,23 @@ describe('ModuleCreationComponent (direct instantiation)', () => {
       afterClosed.next(true)
       expect(storeService.deleteContentNode).toHaveBeenCalled()
       expect(editorService.updateContentV4).toHaveBeenCalled()
+    })
+
+    it('delete says it failed, and ends the loader, when the hierarchy update fails', async () => {
+      component.courseData = course()
+      storeService.getNewTreeHierarchy.mockReturnValue({
+        do_course: { children: ['do_1'] },
+        do_1: { children: [] },
+      })
+      editorService.updateContentV4.mockReturnValue(throwError(() => new Error('boom')))
+      component.delete({ identifier: 'do_1' } as any)
+      afterClosed.next(true)
+      await Promise.resolve()
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: 'SAVE_FAIL' },
+        duration: expect.any(Number),
+      })
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
     })
 
     it('getParentNode returns null for a root node', () => {

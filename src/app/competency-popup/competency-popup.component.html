@@ -18,10 +18,19 @@
 <mat-dialog-content class="cp-content">
   <!-- Competency selector -->
   <div class="cp-section">
-    <p class="cp-section-label">Competency</p>
-    <mat-form-field appearance="outline" class="cp-field">
-      <mat-label>Search by name or code...</mat-label>
-      <input id="competency-popup-search" matInput [formControl]="competencyCtrl" [matAutocomplete]="compAuto" autocomplete="off" />
+    <label class="cp-section-label" for="competency-popup-search">Competency</label>
+    <div class="ws-field cp-field">
+      <div class="ws-input-group">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input
+          id="competency-popup-search"
+          class="ws-input"
+          placeholder="Search by name or code"
+          [formControl]="competencyCtrl"
+          [matAutocomplete]="compAuto"
+          autocomplete="off"
+        />
+      </div>
       <mat-autocomplete
         #compAuto="matAutocomplete"
         [displayWith]="displayCompetency"
@@ -33,8 +42,10 @@
           {{ list.name }}
         </mat-option>
       </mat-autocomplete>
-      <mat-hint>{{ proficiencyList?.length || 0 }} competencies</mat-hint>
-    </mat-form-field>
+      <div class="ws-field-footer">
+        <span class="ws-counter">{{ proficiencyList?.length || 0 }} competencies</span>
+      </div>
+    </div>
   </div>
 
   <!-- A course carries one competency at any number of levels, so picking a
@@ -43,8 +54,8 @@
   <div *ngIf="willReplaceExisting" class="cp-warning" role="status">
     <mat-icon class="cp-warning-icon">info</mat-icon>
     <span class="cp-warning-text">
-      This course already maps <strong>{{ existingCompetencyName }}</strong
-      >. A course can have only one competency, so adding <strong>{{ proficiency?.name }}</strong> will replace it and all of its levels.
+      This course already maps <strong>{{ existingCompetencyName }}</strong>. A course can have only one competency, so adding
+      <strong>{{ proficiency?.name }}</strong> will replace it and all of its levels.
     </span>
   </div>
 

@@ -79,7 +79,16 @@ describe('ModuleCreationComponent (validation and uploads)', () => {
     }
     activateRoute = { parent: null }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     initService = {
       backToHomeMessage: new Subject<any>(),
       updateResourceMessage: new Subject<any>(),

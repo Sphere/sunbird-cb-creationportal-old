@@ -42,7 +42,16 @@ describe('WebModuleEditorComponent (direct instantiation)', () => {
     router = { url: '/author/web/lex-1/page', navigateByUrl: jest.fn() }
     activateRoute = { parent: { parent: {} } }
     breakpointObserver = { observe: jest.fn().mockReturnValue(of({ matches: false })) }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     metaContentService = {
       changeActiveCont: new Subject<string>(),
       upDatedContent: {},

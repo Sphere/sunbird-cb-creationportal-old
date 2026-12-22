@@ -347,8 +347,14 @@ export class AuthTableOfContentsComponent implements OnInit, OnDestroy {
       if (contents && contents.length) {
         const parentNode = (asSibling ? this.getParentNode(node) : node) as IContentTreeNode
         this.expandedNodes.add(parentNode.id)
+        this.loaderService.setLabel('Adding the item')
         this.loaderService.changeLoad.next(true)
-        const isDone = await this.store.addChildOrSibling(contents, parentNode, asSibling ? node.id : undefined, 'below')
+        let isDone = false
+        try {
+          isDone = await this.store.addChildOrSibling(contents, parentNode, asSibling ? node.id : undefined, 'below')
+        } catch {
+          isDone = false
+        }
         this.loaderService.changeLoad.next(false)
         this.snackBar.openFromComponent(NotificationComponent, {
           data: {
@@ -362,6 +368,7 @@ export class AuthTableOfContentsComponent implements OnInit, OnDestroy {
 
   async createNewChildOrSibling(type: string, node: IContentTreeNode, asSibling = false) {
     const parentNode = (asSibling ? this.getParentNode(node) : node) as IContentTreeNode
+    this.loaderService.setLabel('Adding the item')
     this.loaderService.changeLoad.next(true)
     this.preserveExpandedNodes()
     this.expandedNodes.add(parentNode.id)

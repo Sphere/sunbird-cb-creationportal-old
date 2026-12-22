@@ -17,8 +17,18 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
         createV2: jest.fn().mockReturnValue(of({ identifier: 'do_new', versionKey: 'vk1' })),
         createForum: jest.fn().mockReturnValue(of({ ok: true })),
       },
-      router: { navigateByUrl: jest.fn() },
-      loaderService: { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() },
+      router: { navigateByUrl: jest.fn().mockResolvedValue(true) },
+      loaderService: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        addSteps: jest.fn(),
+        progress: { value: null },
+        changeLoadState: jest.fn(),
+        startProgress: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        handOff: jest.fn(),
+      },
       dialog: { open: jest.fn().mockReturnValue({ afterClosed: () => EMPTY }) },
       authInitService: { creationEntity: [], uploadData: jest.fn() },
       accessControlSvc: { locale: 'en', userId: 'u1', userName: 'User One' },
@@ -31,7 +41,16 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
         instanceConfig: { logos: { defaultContent: 'default.png' } },
         userProfile: { userId: 'u1', userName: 'User One' },
       },
-      loader: { changeLoad: { next: jest.fn() } },
+      loader: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        handOff: jest.fn(),
+        progress: { value: null },
+      },
       http: { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) },
       route: { queryParams: of({}) },
       uploadService: { upload: jest.fn().mockReturnValue(of({ name: 'ok', artifactUrl: 'https://cdn/bucket/i.png' })) },
@@ -155,6 +174,8 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
       component.createSelfAssessmentCourse()
       await settle()
       expect(mocks.svc.createV2).not.toHaveBeenCalled()
+      expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(mocks.loaderService.startProgress).not.toHaveBeenCalled()
     })
 
     it('does nothing without a named competency', async () => {
@@ -164,6 +185,7 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
       component.createSelfAssessmentCourse()
       await settle()
       expect(mocks.svc.createV2).not.toHaveBeenCalled()
+      expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
     })
 
     it('marks the new course as a competency course and seeds its levels', async () => {
@@ -181,6 +203,9 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
           lang: 'en',
           versionKey: 'vk1',
           competencies_v1: [{ competencyName: 'Immunisation', competencyId: '42' }],
+          // competencyInfo mirrors competencies_v1 -- an array of objects, not a string -- and
+          // starts with no levels; each level is added as its child is created.
+          competencyInfo: [{ id: '42', name: 'Immunisation', levels: [] }],
         }),
       )
       expect(setContentType).toHaveBeenCalledWith(
@@ -221,6 +246,121 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
       component.createSelfAssessmentCourse()
       await settle()
       expect(mocks.router.navigateByUrl).not.toHaveBeenCalled()
+      // It used to leave the loader up for good here.
+      expect(mocks.loaderService.setStep).toHaveBeenLastCalledWith('details', 'failed')
+      expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(mocks.snackBar.openFromComponent).toHaveBeenCalled()
+    })
+
+    it('takes the loader down when the new self assessment cannot be read back', async () => {
+      const { component, mocks } = build()
+      ready(component)
+      mocks.editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+      component.createSelfAssessmentCourse()
+      await settle()
+      expect(mocks.router.navigateByUrl).not.toHaveBeenCalled()
+      expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(mocks.snackBar.openFromComponent).toHaveBeenCalled()
+    })
+
+    describe('the step-by-step loader', () => {
+      const twoLevels = () =>
+        competency({
+          levels: [
+            { levelNumber: 1, levelName: 'Basic' },
+            { levelNumber: 2, levelName: 'Advanced' },
+          ],
+        })
+      const states = (mocks: any) => mocks.loaderService.setStep.mock.calls.map((call: any[]) => `${call[0]}:${call[1]}`)
+
+      it('lists the creation, the competency, each level by name and the editor', () => {
+        const { component, mocks } = build()
+        ready(component)
+        component.courseData.proficiency = twoLevels() as any
+        mocks.svc.createV2.mockReturnValue(EMPTY)
+        component.createSelfAssessmentCourse()
+        expect(mocks.loaderService.startProgress).toHaveBeenCalledWith(
+          'Creating your self assessment',
+          [
+            { id: 'create', label: 'Creating the self assessment' },
+            { id: 'details', label: 'Saving its competency and language' },
+            { id: 'level-0', label: 'Level 1 : Basic' },
+            { id: 'level-1', label: 'Level 2 : Advanced' },
+            { id: 'open', label: 'Opening the editor' },
+          ],
+          'Immunisation · 2 levels',
+        )
+        expect(states(mocks)).toEqual(['create:active'])
+      })
+
+      it('names the self assessment alone when it has no levels', () => {
+        const { component, mocks } = build()
+        ready(component)
+        component.courseData.proficiency = competency({ levels: undefined }) as any
+        mocks.svc.createV2.mockReturnValue(EMPTY)
+        component.createSelfAssessmentCourse()
+        const [, steps, detail] = mocks.loaderService.startProgress.mock.calls[0]
+        expect(steps.map((step: any) => step.id)).toEqual(['create', 'details', 'open'])
+        expect(detail).toBe('Immunisation')
+      })
+
+      it('marks each step off in order, a failed level as failed, and ends once the editor opens', async () => {
+        const { component, mocks } = build()
+        ready(component)
+        component.courseData.proficiency = twoLevels() as any
+        jest.spyOn(component, 'setContentType').mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+        jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
+        component.createSelfAssessmentCourse()
+        await settle()
+        expect(states(mocks)).toEqual([
+          'create:active',
+          'create:done',
+          'details:active',
+          'details:done',
+          'level-0:active',
+          'level-0:done',
+          'level-1:active',
+          'level-1:failed',
+        ])
+        // The last step is handed to the loader, not cleared: the step card stays up
+        // (no swap to a bare "Please wait...") until the builder has opened.
+        expect(mocks.loaderService.handOff).toHaveBeenCalledWith('open')
+        expect(mocks.loaderService.endProgress).not.toHaveBeenCalled()
+        expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+        expect(mocks.loaderService.handOff.mock.invocationCallOrder[0]).toBeLessThan(mocks.router.navigateByUrl.mock.invocationCallOrder[0])
+      })
+
+      it('ends the steps even when the navigation is refused', async () => {
+        const { component, mocks } = build()
+        ready(component)
+        mocks.router.navigateByUrl.mockResolvedValue(false)
+        jest.spyOn(component, 'setContentType').mockResolvedValue(true)
+        jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
+        component.createSelfAssessmentCourse()
+        await settle()
+        expect(mocks.loaderService.setStep).toHaveBeenCalledWith('open', 'failed')
+        expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+      })
+
+      it('marks the last step failed and still ends the loader when the navigation throws', async () => {
+        const { component, mocks } = build()
+        ready(component)
+        mocks.router.navigateByUrl.mockRejectedValue(new Error('route failed'))
+        jest.spyOn(component, 'setContentType').mockResolvedValue(true)
+        jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
+        component.createSelfAssessmentCourse()
+        await settle()
+        expect(mocks.loaderService.setStep).toHaveBeenCalledWith('open', 'failed')
+        expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+      })
+
+      it('names the job on the card before it opens', () => {
+        const { component, mocks } = build()
+        ready(component)
+        mocks.svc.createV2.mockReturnValue(EMPTY)
+        component.createSelfAssessmentCourse()
+        expect(mocks.loaderService.setLabel).toHaveBeenCalledWith('Creating your self assessment')
+      })
     })
 
     it('shows the error parser when creation conflicts', async () => {
@@ -293,17 +433,19 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
         expect(mocks.snackBar.open).not.toHaveBeenCalled()
       })
 
-      it('starts each new self assessment with an empty level map', async () => {
+      it('starts each new self assessment with no level links and its own competency', async () => {
         const { component } = build()
         ready(component)
-        ;(component as any).competencyLevels = [{ level: 1, name: 'Old', identifier: 'do_old' }]
+        ;(component as any).levelLinks = [{ level: 1, name: 'Old', identifier: 'do_old' }]
+        ;(component as any).competency = { id: 'old', name: 'Old' }
         jest.spyOn(component, 'setContentType').mockResolvedValue(true)
         jest.spyOn(component, 'getChildrenCount').mockReturnValue(undefined as any)
 
         component.createSelfAssessmentCourse()
         await settle()
 
-        expect((component as any).competencyLevels).toEqual([])
+        expect((component as any).levelLinks).toEqual([])
+        expect((component as any).competency).toEqual({ id: '42', name: 'Immunisation' })
       })
     })
 

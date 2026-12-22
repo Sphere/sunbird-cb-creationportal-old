@@ -16,6 +16,8 @@ import { MatToolbarModule } from '@angular/material/toolbar'
 import { MatTooltipModule } from '@angular/material/tooltip'
 import { MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS } from '@angular/material/progress-spinner'
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar'
+import { MAT_SELECT_CONFIG } from '@angular/material/select'
+import { MAT_AUTOCOMPLETE_DEFAULT_OPTIONS } from '@angular/material/autocomplete'
 import { MatInputModule } from '@angular/material/input'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatListModule } from '@angular/material/list'
@@ -130,6 +132,23 @@ const getBaseHref = (platformLocation: PlatformLocation): string => {
     {
       provide: MAT_SNACK_BAR_DEFAULT_OPTIONS,
       useValue: { duration: 5000 },
+    },
+    // Every dropdown and autocomplete list opens in the same white panel
+    // (.ws-select-panel in src/styles/_ws-forms.scss).
+    {
+      provide: MAT_SELECT_CONFIG,
+      useValue: { overlayPanelClass: 'ws-select-panel' },
+    },
+    {
+      provide: MAT_AUTOCOMPLETE_DEFAULT_OPTIONS,
+      useValue: {
+        autoActiveFirstOption: false,
+        autoSelectActiveOption: false,
+        hideSingleSelectionIndicator: false,
+        requireSelection: false,
+        hasBackdrop: false,
+        overlayPanelClass: 'ws-select-panel',
+      },
     },
     {
       provide: MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS,

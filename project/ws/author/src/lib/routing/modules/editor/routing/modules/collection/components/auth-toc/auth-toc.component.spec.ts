@@ -83,7 +83,15 @@ describe('AuthTocComponent', () => {
       resetOriginalMeta: jest.fn(),
       resetOriginalMetaWithHierarchy: jest.fn(),
     }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = {
       collectionConfig: { childrenConfig: { CourseUnit: { searchFilter: { a: 1 } } } },
     }
@@ -555,6 +563,16 @@ describe('AuthTocComponent', () => {
       await component.addChildOrSibling(node())
       afterClosed.next([])
       expect(store.addChildOrSibling).not.toHaveBeenCalled()
+    })
+
+    it('reports a failure, and ends the loader, when attaching throws', async () => {
+      store.addChildOrSibling.mockRejectedValue(new Error('boom'))
+      await component.addChildOrSibling(node())
+      afterClosed.next(['do_9'])
+      for (let i = 0; i < 5; i++) {
+        await Promise.resolve()
+      }
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'FAIL' } }))
     })
 
     it('reports a failed attach', async () => {

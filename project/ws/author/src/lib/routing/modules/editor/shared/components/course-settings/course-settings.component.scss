@@ -190,7 +190,8 @@
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  // Native fields (src/styles/_ws-forms.scss) carry no Material subscript space, so the gap spaces them.
+  gap: 20px;
 }
 
 // ── Form Fields ───────────────────────────────────────────────────────────

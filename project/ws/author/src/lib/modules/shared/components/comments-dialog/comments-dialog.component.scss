@@ -22,22 +22,22 @@
 // ── MDC Form Field Tokens (scoped to this dialog) ─────────────────────────
 ::ng-deep .cd-body .mat-mdc-form-field {
   --mdc-outlined-text-field-container-shape: 8px;
-  --mdc-outlined-text-field-outline-color: #CBD5E1;
-  --mdc-outlined-text-field-hover-outline-color: #1C5D95;
-  --mdc-outlined-text-field-focus-outline-color: #1C5D95;
+  --mdc-outlined-text-field-outline-color: #cbd5e1;
+  --mdc-outlined-text-field-hover-outline-color: #1c5d95;
+  --mdc-outlined-text-field-focus-outline-color: #1c5d95;
   --mdc-outlined-text-field-focus-outline-width: 2px;
   --mdc-outlined-text-field-label-text-font: Roboto, sans-serif;
   --mdc-outlined-text-field-input-text-font: Roboto, sans-serif;
   --mdc-outlined-text-field-label-text-size: 14px;
   --mdc-outlined-text-field-input-text-size: 14px;
-  --mdc-outlined-text-field-label-text-color: #64748B;
-  --mdc-outlined-text-field-input-text-color: #0F172A;
-  --mdc-outlined-text-field-hover-label-text-color: #1C5D95;
+  --mdc-outlined-text-field-label-text-color: #64748b;
+  --mdc-outlined-text-field-input-text-color: #0f172a;
+  --mdc-outlined-text-field-hover-label-text-color: #1c5d95;
 }
 ::ng-deep .cd-body .mat-mdc-form-field .mat-mdc-form-field-hint {
   font-family: Roboto, sans-serif !important;
   font-size: 11px !important;
-  color: #64748B !important;
+  color: #64748b !important;
 }
 
 // Suppress AM's double required marker
@@ -54,7 +54,7 @@
   width: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: #FFFFFF;
+  background: #ffffff;
 }
 
 // ── Header ────────────────────────────────────────────────────────────────
@@ -63,8 +63,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 18px 24px 16px;
-  border-bottom: 1px solid #F1F5F9;
-  background: #FAFBFC;
+  border-bottom: 1px solid #f1f5f9;
+  background: #fafbfc;
   flex-shrink: 0;
 }
 
@@ -75,36 +75,67 @@
 }
 
 .cd-header-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #EBF4FD;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: #ebf4fd;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 
   mat-icon {
-    color: #1C5D95;
+    color: #1c5d95;
     font-size: 20px;
     width: 20px;
     height: 20px;
   }
 }
 
+.cd-header-left {
+  min-width: 0;
+}
+
+.cd-titles {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .cd-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
-  color: #0F172A;
+  color: #0f172a;
   margin: 0;
   font-family: Roboto, sans-serif;
-  line-height: 1.3;
+  line-height: 24px;
+}
+
+// Which course this is about: the same dialog serves creator, reviewer and publisher.
+.cd-subtitle {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 13px;
+  line-height: 18px;
+  color: #64748b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// The dialog had nothing to offer (see the fallback version in the template).
+.cd-empty {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: #334155;
 }
 
 .cd-close {
   width: 32px !important;
   height: 32px !important;
-  color: #64748B !important;
+  color: #64748b !important;
   border-radius: 6px !important;
   flex-shrink: 0;
 
@@ -115,17 +146,17 @@
   }
 
   &:hover {
-    color: #0F172A !important;
-    background: #F1F5F9 !important;
+    color: #0f172a !important;
+    background: #f1f5f9 !important;
   }
 }
 
 // ── Body ──────────────────────────────────────────────────────────────────
 .cd-body {
-  padding: 16px 24px;
+  padding: 20px 24px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
   flex: 1;
   overflow-y: auto;
   overflow-x: hidden;
@@ -136,11 +167,10 @@
 // ── Form field ────────────────────────────────────────────────────────────
 .cd-field {
   width: 100%;
-  display: block;
 }
 
 .cd-req {
-  color: #EF4444;
+  color: #ef4444;
   font-weight: 600;
   margin-left: 1px;
 }
@@ -150,8 +180,8 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  background: #EFF6FF;
-  border: 1px solid #BFDBFE;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
   border-radius: 8px;
   padding: 12px 14px;
 
@@ -159,13 +189,13 @@
     margin: 0;
     font-family: Roboto, sans-serif;
     font-size: 13px;
-    color: #1E40AF;
+    color: #1e40af;
     line-height: 1.5;
   }
 }
 
 .cd-info-icon {
-  color: #3B82F6;
+  color: #3b82f6;
   font-size: 18px !important;
   width: 18px !important;
   height: 18px !important;
@@ -182,18 +212,18 @@
 .cd-note {
   font-family: Roboto, sans-serif;
   font-size: 13px;
-  color: #64748B;
+  color: #64748b;
   margin: 0;
   line-height: 1.6;
   padding: 10px 14px;
-  background: #FFF7ED;
-  border: 1px solid #FED7AA;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
   border-radius: 8px;
 }
 
 // ── Table ─────────────────────────────────────────────────────────────────
 .cd-table-wrap {
-  border: 1px solid #E2E8F0;
+  border: 1px solid #e2e8f0;
   border-radius: 8px;
   overflow: hidden;
   max-height: 240px;
@@ -207,7 +237,7 @@
   font-size: 13px;
 
   th {
-    background: #F8FAFC;
+    background: #f8fafc;
     color: #475569;
     font-weight: 600;
     font-size: 12px;
@@ -215,7 +245,7 @@
     letter-spacing: 0.4px;
     padding: 10px 16px;
     text-align: left;
-    border-bottom: 1px solid #E2E8F0;
+    border-bottom: 1px solid #e2e8f0;
     position: sticky;
     top: 0;
   }
@@ -223,7 +253,7 @@
   td {
     padding: 10px 16px;
     color: #334155;
-    border-bottom: 1px solid #F1F5F9;
+    border-bottom: 1px solid #f1f5f9;
     vertical-align: middle;
   }
 
@@ -232,7 +262,7 @@
   }
 
   tr:hover td {
-    background: #F8FAFC;
+    background: #f8fafc;
   }
 }
 
@@ -244,12 +274,21 @@
   font-size: 11px;
   font-weight: 500;
   font-family: Roboto, sans-serif;
-  background: #F1F5F9;
+  background: #f1f5f9;
   color: #475569;
 
-  &.cd-status-live    { background: #DCFCE7; color: #16A34A; }
-  &.cd-status-draft   { background: #FEF9C3; color: #A16207; }
-  &.cd-status-review  { background: #EFF6FF; color: #2563EB; }
+  &.cd-status-live {
+    background: #dcfce7;
+    color: #16a34a;
+  }
+  &.cd-status-draft {
+    background: #fef9c3;
+    color: #a16207;
+  }
+  &.cd-status-review {
+    background: #eff6ff;
+    color: #2563eb;
+  }
 }
 
 // ── Footer ────────────────────────────────────────────────────────────────
@@ -260,10 +299,14 @@
   flex-wrap: wrap;
   gap: 10px;
   padding: 14px 24px;
-  border-top: 1px solid #F1F5F9;
-  background: #FAFBFC;
+  border-top: 1px solid #f1f5f9;
+  background: #fafbfc;
   flex-shrink: 0;
   min-width: 0;
+}
+
+.cd-footer--end {
+  justify-content: flex-end;
 }
 
 .cd-footer-left {
@@ -286,12 +329,14 @@
   font-weight: 600 !important;
   height: 38px !important;
   border-radius: 8px !important;
-  background: #1C5D95 !important;
-  color: #FFFFFF !important;
+  background: #1c5d95 !important;
+  color: #ffffff !important;
   padding: 0 18px !important;
   white-space: nowrap !important;
   letter-spacing: 0.2px;
-  transition: background 0.2s, box-shadow 0.2s;
+  transition:
+    background 0.2s,
+    box-shadow 0.2s;
 
   mat-icon {
     font-size: 17px;
@@ -301,13 +346,13 @@
   }
 
   &:hover:not([disabled]) {
-    background: #154F81 !important;
+    background: #154f81 !important;
     box-shadow: 0 4px 12px rgba(28, 93, 149, 0.3) !important;
   }
 
   &[disabled] {
-    background: #E2E8F0 !important;
-    color: #94A3B8 !important;
+    background: #e2e8f0 !important;
+    color: #94a3b8 !important;
     box-shadow: none !important;
   }
 }
@@ -320,8 +365,8 @@
   height: 38px !important;
   border-radius: 8px !important;
   color: #475569 !important;
-  border-color: #CBD5E1 !important;
-  background: #FFFFFF !important;
+  border-color: #cbd5e1 !important;
+  background: #ffffff !important;
   padding: 0 16px !important;
   white-space: nowrap !important;
   transition: background 0.15s;
@@ -334,11 +379,11 @@
   }
 
   &:hover:not([disabled]) {
-    background: #F1F5F9 !important;
+    background: #f1f5f9 !important;
   }
 
   &[disabled] {
-    color: #CBD5E1 !important;
-    border-color: #E2E8F0 !important;
+    color: #cbd5e1 !important;
+    border-color: #e2e8f0 !important;
   }
 }

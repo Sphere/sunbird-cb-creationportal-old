@@ -36,7 +36,15 @@ describe('ContentDetailComponent', () => {
       snapshot: { paramMap: { get: jest.fn().mockReturnValue('do_1') } },
     }
     router = { navigateByUrl: jest.fn() }
-    loadService = { changeLoad: { next: jest.fn() } }
+    loadService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     accessService = {
       hasRole: jest.fn().mockReturnValue(true),
       authoringConfig: { newDesign: true },

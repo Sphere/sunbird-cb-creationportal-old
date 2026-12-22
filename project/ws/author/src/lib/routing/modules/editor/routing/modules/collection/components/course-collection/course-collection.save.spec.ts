@@ -113,7 +113,16 @@ describe('CourseCollectionComponent (save path)', () => {
       updateResources: jest.fn(),
       isBackButtonClickedFromAssessmentAction: jest.fn(),
     }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     dialog = {
       open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }),
       closeAll: jest.fn(),
@@ -313,6 +322,15 @@ describe('CourseCollectionComponent (save path)', () => {
     it('runs the next action straight away when nothing changed', async () => {
       await component.save('push')
       expect(component.action).toHaveBeenCalledWith('push')
+    })
+
+    it('names the wait on the module page, so it is not a bare "Please wait..."', async () => {
+      component.isModulePageEnabled = true
+      component.viewMode = 'meta'
+      await component.save()
+      const loader = (component as any).loaderService
+      expect(loader.setLabel).toHaveBeenCalledWith('Saving your changes')
+      expect(loader.setLabel.mock.invocationCallOrder[0]).toBeLessThan(loader.changeLoad.next.mock.invocationCallOrder[0])
     })
 
     it('advances the stepper when an up-to-date course is on the module page', async () => {

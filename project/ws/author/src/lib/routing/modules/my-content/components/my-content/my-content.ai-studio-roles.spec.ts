@@ -38,7 +38,15 @@ describe('MyContentComponent (AI Studio roles)', () => {
       } as any,
       { queryParams: of({ status }) } as any,
       router as any,
-      { changeLoad: { next: jest.fn() } } as any,
+      {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        progress: { value: null },
+      } as any,
       {
         userId: 'user-1',
         hasRole: jest.fn((asked: string[]) => asked.some(r => userRoles.has(r))),

@@ -1,0 +1,78 @@
+// The app's one busy ring. It turns and its arc breathes (grows and shrinks), so it
+// reads as alive even when small. Colour comes from the text colour.
+
+:host(.ws-spinner) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  color: #1c5d95;
+  line-height: 0;
+}
+
+// Inside a filled (primary) button the ring follows the button text.
+:host-context(button) {
+  color: inherit;
+}
+
+.ws-spinner__svg {
+  display: block;
+  animation: ws-spinner-turn 1.4s linear infinite;
+}
+
+.ws-spinner__track {
+  stroke: currentColor;
+  opacity: 0.18;
+}
+
+.ws-spinner__arc {
+  stroke: currentColor;
+  // Circumference of r = 9.5 is ~59.7.
+  stroke-dasharray: 60;
+  stroke-dashoffset: 45;
+  transform-origin: 50% 50%;
+  animation: ws-spinner-breathe 1.4s ease-in-out infinite;
+}
+
+.ws-spinner__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@keyframes ws-spinner-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ws-spinner-breathe {
+  0% {
+    stroke-dashoffset: 52;
+    transform: rotate(0deg);
+  }
+  50% {
+    stroke-dashoffset: 18;
+    transform: rotate(45deg);
+  }
+  100% {
+    stroke-dashoffset: 52;
+    transform: rotate(360deg);
+  }
+}
+
+// Reduced motion: keep a slow turn (a wait must still look like a wait) but drop the breathing.
+@media (prefers-reduced-motion: reduce) {
+  .ws-spinner__svg {
+    animation-duration: 2.4s;
+  }
+
+  .ws-spinner__arc {
+    animation: none;
+    stroke-dashoffset: 40;
+  }
+}

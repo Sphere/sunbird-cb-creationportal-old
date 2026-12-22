@@ -2,7 +2,6 @@
 
 import { CommonModule } from '@angular/common'
 
-
 import { QuizComponent } from './quiz.component'
 
 import { OverviewComponent } from './components/overview/overview.component'
@@ -11,9 +10,7 @@ import { QuestionComponent } from './components/question/question.component'
 
 import { SubmitQuizDialogComponent } from './components/submit-quiz-dialog/submit-quiz-dialog.component'
 
-
-import { PipeDurationTransformModule, PipeLimitToModule } from '@ws-widget/utils'
-
+import { PipeDurationTransformModule, PipeLimitToModule, SkeletonModule } from '@ws-widget/utils'
 
 import { MatCardModule } from '@angular/material/card'
 import { MatDialogModule } from '@angular/material/dialog'
@@ -25,14 +22,12 @@ import { MatSidenavModule } from '@angular/material/sidenav'
 import { MatTableModule } from '@angular/material/table'
 import { MatButtonModule } from '@angular/material/button'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
-import {
-  BtnFullscreenModule,
-} from '@ws-widget/collection'
-
+import { BtnFullscreenModule } from '@ws-widget/collection'
 
 @NgModule({
   declarations: [QuizComponent, OverviewComponent, QuestionComponent, SubmitQuizDialogComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     PipeDurationTransformModule,
     PipeLimitToModule,
@@ -48,8 +43,6 @@ import {
     BtnFullscreenModule,
     MatProgressSpinnerModule,
   ],
-  exports: [
-    QuizComponent,
-  ],
+  exports: [QuizComponent],
 })
-export class QuizModule { }
+export class QuizModule {}

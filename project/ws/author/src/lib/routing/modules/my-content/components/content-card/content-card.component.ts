@@ -285,6 +285,7 @@ export class ContentCardComponent implements OnInit, OnChanges {
   }
   uploadCertificate(data: any) {
     console.log(data)
+    this.loader.setLabel('Uploading the certificate')
     this.loader.changeLoad.next(true)
     const req = {
       request: {

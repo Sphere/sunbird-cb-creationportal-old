@@ -1,6 +1,8 @@
 @import 'ws-vars';
 @import 'ws-mixins';
 @import './utility.scss';
+@import 'ws-forms';
+@import 'ws-dialog';
 
 @include print {
   * {
@@ -174,30 +176,7 @@ iframe {
   border: 0;
 }
 
-.mat-menu-panel,
-.mat-mdc-menu-panel {
-  max-width: 290px !important;
-  background-color: #ffffff !important;
-  --mat-menu-container-color: #ffffff;
-  border-radius: 8px !important;
-  box-shadow:
-    0 4px 16px rgba(0, 0, 0, 0.12),
-    0 1px 4px rgba(0, 0, 0, 0.08) !important;
-}
-
-.mat-mdc-menu-content,
-.mat-menu-content {
-  background-color: #ffffff !important;
-  padding: 4px 0 !important;
-}
-
-.mat-mdc-menu-item,
-.mat-menu-item {
-  background-color: transparent !important;
-  &:hover {
-    background-color: rgba(28, 93, 149, 0.06) !important;
-  }
-}
+// Menus (every mat-menu): see the "Menus" section of _ws-forms.scss.
 
 // Select dropdown panel — clean white surface + on-theme option states
 .mat-mdc-select-panel {
@@ -898,30 +877,38 @@ a.width-auto.mat-mdc-button {
   }
 }
 
-// ── Global snackbar (NotificationComponent) styling ───────────────────────
+// ── Snackbars ───────────────────────────────────────────────────────────────
+// Every snackbar -- NotificationComponent (tone icon, message, close) and a plain
+// snackBar.open(message, 'OK') -- on one dark theme surface, so they read alike.
 .mat-mdc-snack-bar-container {
-  --mdc-snackbar-container-color: #1a2d45;
-  --mdc-snackbar-container-shape: 12px;
-  --mdc-snackbar-supporting-text-font: Roboto, sans-serif;
-  --mdc-snackbar-supporting-text-size: 14px;
-  --mdc-snackbar-supporting-text-weight: 400;
-  --mdc-snackbar-supporting-text-color: #ffffff;
+  --mat-snack-bar-container-color: #1a2d45;
+  --mat-snack-bar-container-shape: 10px;
+  --mat-snack-bar-supporting-text-color: #ffffff;
+  --mat-snack-bar-supporting-text-font: Roboto, sans-serif;
+  --mat-snack-bar-supporting-text-size: 14px;
+  --mat-snack-bar-supporting-text-line-height: 20px;
+  --mat-snack-bar-supporting-text-weight: 400;
+  --mat-snack-bar-button-color: #93c5fd;
 
   .mdc-snackbar__surface {
-    background-color: #1a2d45 !important;
-    border-radius: 12px !important;
-    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.28) !important;
-    padding: 12px 20px !important;
-    min-width: 280px !important;
-    max-width: 480px !important;
+    min-width: 300px;
+    max-width: 520px;
+    padding: 0;
+    box-shadow: 0 10px 30px rgba(15, 23, 42, 0.28);
   }
 
-  // The inner content is our NotificationComponent — give it room to breathe
   .mdc-snackbar__label {
-    padding: 0 !important;
-    font-family: Roboto, sans-serif !important;
-    font-size: 14px !important;
-    color: #ffffff !important;
+    padding: 12px 16px;
+  }
+
+  // The OK / action button of a plain snackbar.
+  .mat-mdc-snack-bar-actions {
+    padding-right: 8px;
+  }
+
+  .mat-mdc-snack-bar-action:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 1px;
   }
 }
 

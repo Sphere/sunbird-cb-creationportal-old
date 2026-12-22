@@ -97,7 +97,15 @@ describe('EditMetaComponent', () => {
       activeLocale: { locals: ['en'] },
     }
     ref = { detach: jest.fn(), detectChanges: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = {
       ordinals: ordinals(),
       authConfig: {},
@@ -435,7 +443,11 @@ describe('EditMetaComponent', () => {
       afterClosed.next(true)
       setTimeout(() => {
         expect(editorService.updateNewContentV3).toHaveBeenCalledWith(
-          { request: { content: { versionKey: 'vk1', competencySearch: [], competency: false, competencies_v1: [] } } },
+          {
+            request: {
+              content: { versionKey: 'vk1', competencySearch: [], competency: false, competencies_v1: [], competencyInfo: [] },
+            },
+          },
           '',
         )
         done()
@@ -463,6 +475,112 @@ describe('EditMetaComponent', () => {
         const body = editorService.updateNewContentV3.mock.calls[0][0]
         expect(body.request.content.competencySearch).toEqual(['c9-1'])
         expect(body.request.content.competencies_v1).toEqual([{ competencyName: 'B', competencyId: 'c9', level: 1 }])
+        expect(body.request.content.competencyInfo).toEqual([{ id: 'c9', name: 'B', levels: [{ level: 1, name: '' }] }])
+        done()
+      })
+    })
+
+    it('deleteCompetancy keeps competencyInfo in step with the levels left, keeping their names', done => {
+      component.proficiencyList = [{ entityId: 'c1', levels: [{ levelNumber: 3, levelName: 'Three from the list' }] }]
+      editorService.checkReadAPI.mockReturnValue(
+        of({
+          result: {
+            content: {
+              versionKey: 'vk1',
+              competencySearch: ['c1-2', 'c1-3', 'c1-5'],
+              competencies_v1: [
+                { competencyName: 'A', competencyId: 'c1', level: '2' },
+                { competencyName: 'A', competencyId: 'c1', level: '3' },
+                { competencyName: 'A', competencyId: 'c1', level: '5' },
+              ],
+              competencyInfo: [
+                {
+                  id: 'c1',
+                  name: 'A',
+                  levels: [
+                    { level: 2, name: 'Two' },
+                    { level: 5, name: 'Five' },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+      )
+      component.deleteCompetancy({ competencyName: 'A', competencyId: 'c1', level: '2' })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencyInfo).toEqual([
+          {
+            id: 'c1',
+            name: 'A',
+            levels: [
+              { level: 3, name: 'Three from the list' },
+              { level: 5, name: 'Five' },
+            ],
+          },
+        ])
+        done()
+      })
+    })
+
+    it('deleteCompetancy keeps the recorded competency name, else the list name, over competencies_v1', done => {
+      component.proficiencyList = [
+        { entityId: 'c1', name: 'List c1', levels: [] },
+        { entityId: 'c2', name: 'सूची c2', levels: [{ levelNumber: 1, levelName: 'एक' }] },
+      ]
+      editorService.checkReadAPI.mockReturnValue(
+        of({
+          result: {
+            content: {
+              versionKey: 'vk1',
+              competencySearch: ['c1-1', 'c1-2', 'c2-1'],
+              competencies_v1: [
+                { competencyName: 'English c1', competencyId: 'c1', level: 1 },
+                { competencyName: 'English c1', competencyId: 'c1', level: 2 },
+                { competencyName: 'English c2', competencyId: 'c2', level: 1 },
+              ],
+              competencyInfo: [
+                {
+                  id: 'c1',
+                  name: 'हिंदी c1',
+                  levels: [
+                    { level: 1, name: 'एक' },
+                    { level: 2, name: 'दो' },
+                  ],
+                },
+              ],
+            },
+          },
+        }),
+      )
+      component.deleteCompetancy({ competencyName: 'English c1', competencyId: 'c1', level: 2 })
+      afterClosed.next(true)
+      setTimeout(() => {
+        const info = editorService.updateNewContentV3.mock.calls[0][0].request.content.competencyInfo
+        expect(info.map((item: any) => item.name)).toEqual(['हिंदी c1', 'सूची c2'])
+        done()
+      })
+    })
+
+    it('deleteCompetancy never touches competencyInfo on a self assessment root', done => {
+      editorService.checkReadAPI.mockReturnValue(
+        of({
+          result: {
+            content: {
+              versionKey: 'vk1',
+              competency: true,
+              competencySearch: [],
+              competencies_v1: [{ competencyName: 'A', competencyId: 'c1' }],
+              competencyInfo: [{ id: 'c1', name: 'A', levels: [{ level: 1, name: 'One', identifier: 'do_1' }] }],
+            },
+          },
+        }),
+      )
+      component.deleteCompetancy({ competencyName: 'A', competencyId: 'c1' })
+      afterClosed.next(true)
+      setTimeout(() => {
+        expect(editorService.updateNewContentV3.mock.calls[0][0].request.content).not.toHaveProperty('competencyInfo')
         done()
       })
     })
@@ -478,6 +596,177 @@ describe('EditMetaComponent', () => {
       component.getAllEntity()
       expect(component.addedCompetency).toBe('')
       expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
+    })
+
+    it('getAllEntity loads the list in the language picked in the form, before it is saved', () => {
+      component.createForm()
+      component.contentMeta = { lang: 'hi' } as any
+      component.contentForm.controls.lang.setValue('en')
+      component.getAllEntity()
+      expect(editorService.getAllEntities).toHaveBeenLastCalledWith('en')
+    })
+
+    it('getAllEntity maps a stored full language name to its code', () => {
+      component.contentMeta = { lang: 'Hindi' } as any
+      component.getAllEntity()
+      expect(editorService.getAllEntities).toHaveBeenLastCalledWith('hi')
+    })
+
+    describe('onCourseLanguageChange', () => {
+      const hindiCourse = (over: any = {}) => ({
+        result: {
+          content: {
+            versionKey: 'vk9',
+            competencies_v1: JSON.stringify([
+              { competencyId: '101', competencyName: 'जन्म योजना', level: 1 },
+              { competencyId: '101', competencyName: 'जन्म योजना', level: 2 },
+            ]),
+            competencyInfo: [
+              {
+                id: '101',
+                name: 'जन्म योजना',
+                levels: [
+                  { level: 1, name: 'स्तर एक' },
+                  { level: 2, name: 'स्तर दो' },
+                ],
+              },
+            ],
+            ...over,
+          },
+        },
+      })
+      const englishList = {
+        result: {
+          entity: [
+            {
+              entityId: '101',
+              name: 'Birth Planning',
+              levels: [
+                { levelNumber: 1, levelName: 'Understands birth planning' },
+                { levelNumber: 2, levelName: 'Prepares a birth plan' },
+              ],
+            },
+          ],
+        },
+      }
+      const body = () => editorService.updateNewContentV3.mock.calls[0][0].request.content
+
+      beforeEach(() => {
+        component.createForm()
+        component.parentContent = 'do_course'
+        editorService.checkReadAPI.mockReturnValue(of(hindiCourse()))
+        editorService.getAllEntities.mockReturnValue(of(englishList))
+      })
+
+      it('renames the competencies in the new language and saves them with the language at once', async () => {
+        await component.onCourseLanguageChange('en')
+        expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
+        expect(editorService.updateNewContentV3).toHaveBeenCalledTimes(1)
+        expect(editorService.updateNewContentV3.mock.calls[0][1]).toBe('do_course')
+        expect(body()).toEqual({
+          versionKey: 'vk9',
+          lang: 'en',
+          competencies_v1: [
+            { competencyId: '101', competencyName: 'Birth Planning', level: 1 },
+            { competencyId: '101', competencyName: 'Birth Planning', level: 2 },
+          ],
+          competencyInfo: [
+            {
+              id: '101',
+              name: 'Birth Planning',
+              levels: [
+                { level: 1, name: 'Understands birth planning' },
+                { level: 2, name: 'Prepares a birth plan' },
+              ],
+            },
+          ],
+        })
+        expect(component.competencies.map((entry: any) => entry.competencyName)).toEqual(['Birth Planning', 'Birth Planning'])
+        expect(snackBar.open).not.toHaveBeenCalled()
+      })
+
+      it('keeps a competency the new list lacks, with its stored level names, and says so', async () => {
+        editorService.checkReadAPI.mockReturnValue(
+          of(
+            hindiCourse({
+              competencies_v1: JSON.stringify([
+                { competencyId: '101', competencyName: 'जन्म योजना', level: 1 },
+                { competencyId: 'UP-C14', competencyName: 'Normal delivery', level: 3 },
+              ]),
+              competencyInfo: [
+                { id: '101', name: 'जन्म योजना', levels: [{ level: 1, name: 'स्तर एक' }] },
+                { id: 'UP-C14', name: 'Normal delivery', levels: [{ level: 3, name: 'Conducts normal delivery' }] },
+              ],
+            }),
+          ),
+        )
+        await component.onCourseLanguageChange('en')
+        expect(body().competencies_v1).toEqual([
+          { competencyId: '101', competencyName: 'Birth Planning', level: 1 },
+          { competencyId: 'UP-C14', competencyName: 'Normal delivery', level: 3 },
+        ])
+        expect(body().competencyInfo[1]).toEqual({
+          id: 'UP-C14',
+          name: 'Normal delivery',
+          levels: [{ level: 3, name: 'Conducts normal delivery' }],
+        })
+        expect(snackBar.open.mock.calls[0][0]).toBe(
+          '"Normal delivery" has no English version in the competency list, so its name stays as it is.',
+        )
+      })
+
+      it('writes nothing when the names are already in that language', async () => {
+        editorService.checkReadAPI.mockReturnValue(
+          of(
+            hindiCourse({
+              competencies_v1: JSON.stringify([{ competencyId: '101', competencyName: 'Birth Planning', level: 1 }]),
+              competencyInfo: [{ id: '101', name: 'Birth Planning', levels: [{ level: 1, name: 'Understands birth planning' }] }],
+            }),
+          ),
+        )
+        await component.onCourseLanguageChange('en')
+        expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      })
+
+      it('changes nothing and says so when the new language has no competency list', async () => {
+        editorService.getAllEntities.mockReturnValue(of({ result: { entity: [] } }))
+        await component.onCourseLanguageChange('kn')
+        expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+        expect(snackBar.open.mock.calls[0][0]).toContain('no competency list in')
+      })
+
+      it('changes nothing when the list fails to load', async () => {
+        editorService.getAllEntities.mockReturnValue(throwError(() => new Error('down')))
+        await component.onCourseLanguageChange('en')
+        expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      })
+
+      it('reports a failed save and keeps the competencies on screen', async () => {
+        component.competencies = [{ competencyId: '101', competencyName: 'जन्म योजना', level: 1 }]
+        editorService.updateNewContentV3.mockReturnValue(throwError(() => new Error('409')))
+        await component.onCourseLanguageChange('en')
+        expect(component.competencies[0].competencyName).toBe('जन्म योजना')
+        expect(snackBar.open.mock.calls[0][0]).toContain('could not be changed')
+      })
+
+      it('leaves a self assessment root to course settings', async () => {
+        editorService.checkReadAPI.mockReturnValue(of(hindiCourse({ competency: true })))
+        await component.onCourseLanguageChange('en')
+        expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      })
+
+      it('only refreshes the list for a course with no competencies', async () => {
+        editorService.checkReadAPI.mockReturnValue(of({ result: { content: { versionKey: 'vk9' } } }))
+        await component.onCourseLanguageChange('en')
+        expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+        expect(editorService.getAllEntities).toHaveBeenCalledTimes(1)
+      })
+
+      it('changes nothing when the course can not be read', async () => {
+        editorService.checkReadAPI.mockReturnValue(throwError(() => new Error('down')))
+        await component.onCourseLanguageChange('en')
+        expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      })
     })
   })
 
@@ -546,6 +835,12 @@ describe('EditMetaComponent', () => {
       component.addCreatorDetails({ input, value: ' Jane ' } as any)
       expect(component.contentForm.controls.creatorDetails.value).toEqual([{ id: '', name: 'Jane' }])
       expect(input.value).toBe('')
+    })
+
+    it('addCreatorDetails does not add the same name twice', () => {
+      component.contentForm.controls.creatorDetails.setValue([{ id: '', name: 'Jane' }])
+      component.addCreatorDetails({ input: { value: 'jane' }, value: ' jane ' } as any)
+      expect(component.contentForm.controls.creatorDetails.value).toEqual([{ id: '', name: 'Jane' }])
     })
 
     it('addCreatorDetails ignores a blank name', () => {
@@ -1056,7 +1351,7 @@ describe('EditMetaComponent', () => {
       component.contentMeta = { identifier: 'do_1' } as any
       ;(component as any).openThumbnailCropDialog(file('icon.png'), 'icon.png', new FormData())
       afterClosed.next(file('icon.png'))
-      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 2000 })
+      expect(snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 4000 })
     })
   })
 
@@ -1235,6 +1530,17 @@ describe('EditMetaComponent', () => {
     it('ignores a selection without an id', () => {
       component.addEmployee({ option: { value: {} } } as any, 'trackContacts')
       expect(component.contentForm.controls.trackContacts.value).toEqual([])
+    })
+
+    it('does not add a person who is already on the list, and says so', () => {
+      component.contentForm.controls.trackContacts.setValue([{ id: 'u2', name: 'Two' }])
+      component.addEmployee({ option: { value: { id: 'u2', displayName: 'Two' } } } as any, 'trackContacts')
+      expect(component.contentForm.controls.trackContacts.value).toEqual([{ id: 'u2', name: 'Two' }])
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ data: { type: 'DATA_PRESENT' } }),
+      )
+      expect(component.trackContactsView.nativeElement.value).toBe('')
     })
 
     it('adds the employee when no unique role check is configured', () => {

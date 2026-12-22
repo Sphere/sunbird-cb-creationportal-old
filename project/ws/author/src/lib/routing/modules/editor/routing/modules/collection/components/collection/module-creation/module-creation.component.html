@@ -1,12 +1,4 @@
 <div class="main-model">
-  <div class="overlay" *ngIf="isLoading">
-    <div class="loader-container">
-      <div class="loader-ripple">
-        <div></div>
-        <div></div>
-      </div>
-    </div>
-  </div>
   <div class="mc-builder-wrap" *ngIf="!isSettingsPage">
     <div class="mc-builder">
       <div class="mc-left-col">
@@ -690,13 +682,6 @@
                   autocomplete="off"
                   maxlength="100"
                 />
-                <button
-                  *ngIf="uploadVideoUrl && content?.mimeType === 'video/mp4'"
-                  class="re-upload-btn mat-button-base"
-                  (click)="deleteUploadedFile(); $event.stopPropagation()"
-                >
-                  <img alt="" src="cbp-assets/icons/mage_reload.svg" style="width: 16px; height: 16px" /> Re-upload
-                </button>
               </div>
               <div class="mc-field-footer">
                 <span *ngIf="moduleName == ''" class="invalid-text">This field is Required</span>
@@ -724,9 +709,6 @@
             </div>
             <div class="module-txt-block margin-top-l" *ngIf="isSelfAssessment">
               <span class="self-assessment-name">{{ moduleName }}</span>
-            </div>
-            <div class="module-txt-block" *ngIf="content?.mimeType === 'application/json' && !isSelfAssessment">
-              <ng-container *ngTemplateOutlet="assessmentWarningTpl"></ng-container>
             </div>
             <!-- is link enabled -->
             <div class="module-txt-block" *ngIf="isLinkEnabled">
@@ -783,40 +765,39 @@
                 <span *ngIf="acceptType == '.pdf'" class="mc-upload-note">Note: The PDF should have high resolution</span>
               </ng-container>
 
-              <!-- File uploaded (non-video) -->
-              <div class="mc-uploaded-row" *ngIf="uploadFileName != '' && content?.mimeType !== 'video/mp4'">
-                <div class="mc-uploaded-file-card">
-                  <img alt="" class="uploaded-img" src="{{ uploadIcon }}" />
-                  <span class="text-wrap mc-uploaded-name">{{ uploadFileName }}</span>
-                  <button
-                    mat-icon-button
-                    class="mc-remove-file-btn"
-                    (click)="deleteUploadedFile(); $event.stopPropagation()"
-                    matTooltip="Remove file"
-                  >
-                    <mat-icon>close</mat-icon>
-                  </button>
-                </div>
-                <span class="mc-upload-info">Files allowed: {{ uploadText }} &nbsp;·&nbsp; Max. file size: 200 MB</span>
-              </div>
-
-              <!-- Video uploaded -->
-              <div *ngIf="uploadVideoUrl && content?.mimeType === 'video/mp4'" class="mc-video-preview">
-                <video
-                  #videoPlayer
-                  width="100%"
-                  height="auto"
-                  crossorigin="anonymous"
-                  [poster]="uploadVideoUrl"
-                  class="video-js"
-                  controls
-                  (loadedmetadata)="onVideoMetadataLoaded($event)"
+              <!-- File uploaded: one card for every format, with a preview -->
+              @if (resourceFileKind && (uploadFileName != '' || uploadVideoUrl)) {
+                <ws-auth-resource-file-preview
+                  [kind]="resourceFileKind"
+                  [fileName]="uploadFileName"
+                  [src]="previewSrc"
+                  [packageUrl]="previewPackageUrl"
+                  [canOpenInPlayer]="canOpenFileInPlayer"
+                  (remove)="deleteUploadedFile()"
+                  (openInPlayer)="openFileInPlayer()"
                 >
-                  <source [src]="uploadVideoUrl" type="video/mp4" />
-                  <source [src]="uploadVideoUrl" type="application/x-mpegURL" />
-                  <track kind="captions" [src]="uploadVideoUrl" srclang="en" label="English" default />
-                </video>
-              </div>
+                  @if (uploadVideoUrl) {
+                    <div class="mc-video-preview">
+                      <video
+                        #videoPlayer
+                        width="100%"
+                        height="auto"
+                        crossorigin="anonymous"
+                        [poster]="uploadVideoUrl"
+                        class="video-js"
+                        controls
+                        (loadedmetadata)="onVideoMetadataLoaded($event)"
+                      >
+                        <source [src]="uploadVideoUrl" type="video/mp4" />
+                        <source [src]="uploadVideoUrl" type="application/x-mpegURL" />
+                        <track kind="captions" [src]="uploadVideoUrl" srclang="en" label="English" default />
+                      </video>
+                    </div>
+                  } @else {
+                    <p class="mc-preview-note">The player appears once the upload finishes.</p>
+                  }
+                </ws-auth-resource-file-preview>
+              }
             </div>
             <div class="module-txt-block" *ngIf="isLinkEnabled">
               <label class="rd-checkbox-item" for="mc-open-new-tab">
@@ -824,49 +805,48 @@
                 <span>Open link in new tab</span>
               </label>
             </div>
-            <!-- Show Correct Answer Popup — Assessment resources only (not quiz / self-assessment / pdf / etc.) -->
-            <div class="module-txt-block" *ngIf="isAssessmentResource">
-              <label class="rd-checkbox-item" for="mc-correct-answer-popup">
-                <input id="mc-correct-answer-popup" type="checkbox" [(ngModel)]="content.isCorrectAnswerPopUp" />
-                <span>Show Correct Answer Popup</span>
-              </label>
-            </div>
-            <div class="module-txt-block" *ngIf="content?.mimeType === 'application/json' && isAddOrEdit">
-              <button
-                mat-raised-button
-                class="text-white ws-mat-primary-background mat-button-base save-btn-bottom"
-                (click)="editAssessmentRes(content)"
-              >
-                Edit {{ content?.isAssessment ? 'Assessment' : 'Quiz' }}
-              </button>
-            </div>
-            <div class="module-txt-block" *ngIf="content?.mimeType === 'application/json' && !isAddOrEdit">
-              <button
-                *ngIf="!isSelfAssessment"
-                mat-raised-button
-                class="text-white ws-mat-primary-background mat-button-base save-btn-bottom"
-                (click)="editAssessmentRes(content)"
-              >
-                Add {{ content?.isAssessment ? 'Assessment' : 'Quiz' }}
-              </button>
-              <button
-                *ngIf="isSelfAssessment"
-                mat-raised-button
-                class="text-white ws-mat-primary-background mat-button-base save-btn-bottom"
-                (click)="editAssessmentRes(content)"
-              >
-                Add Assessment
-              </button>
-            </div>
-            <span *ngIf="content?.mimeType === 'application/json' && !isSelfAssessment" class="margin-top-s module-txt-block quiz-help-txt"
-              >Note: You will be taken to {{ content?.isAssessment ? 'Assessment' : 'Quiz' }} builder
-            </span>
-            <span *ngIf="content?.mimeType === 'application/json' && isSelfAssessment" class="margin-top-s module-txt-block quiz-help-txt"
-              >Note: You will be taken to Assessment builder
-            </span>
+            <!-- Questions: one card for every assessment and quiz. Opening the builder saves a changed
+                 name and the answer popup setting first (editAssessmentRes), so nothing is lost. -->
+            @if (content?.mimeType === 'application/json') {
+              <div class="module-txt-block">
+                <section class="qa-card" aria-labelledby="mc-qa-title">
+                  <span class="qa-card__icon" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path d="M11 6h9M11 12h9M11 18h9" />
+                      <path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />
+                    </svg>
+                  </span>
+                  <div class="qa-card__body">
+                    <h3 class="qa-card__title" id="mc-qa-title">Questions</h3>
+                    <p class="qa-card__text">
+                      You will be taken to the {{ isSelfAssessment || content?.isAssessment ? 'Assessment' : 'Quiz' }} builder.
+                    </p>
+                    <!-- Show Correct Answer Popup — Assessment resources only (not quiz / self-assessment) -->
+                    @if (isAssessmentResource) {
+                      <label class="rd-checkbox-item qa-card__option" for="mc-correct-answer-popup">
+                        <input id="mc-correct-answer-popup" type="checkbox" [(ngModel)]="content.isCorrectAnswerPopUp" />
+                        <span>Show Correct Answer Popup</span>
+                      </label>
+                    }
+                  </div>
+                  <button type="button" class="ws-btn qa-card__action" (click)="editAssessmentRes(content)">
+                    {{ isAddOrEdit ? 'Edit questions' : 'Add questions' }}
+                  </button>
+                </section>
+              </div>
+            }
 
             <div class="margin-top-s" *ngIf="isSaveModuleFormEnable">
-              <span style="color: #808080" *ngIf="content?.contentType === 'Course'">Course Thumbnail</span>
+              <span style="color: #808080" *ngIf="content?.contentType === 'Course'">{{
+                isSelfAssessment ? 'Self Assessment Thumbnail' : 'Course Thumbnail'
+              }}</span>
             </div>
             <div class="mc-thumbnail-row module-txt-block margin-top-s" *ngIf="content?.contentType === 'CourseUnit'">
               <label class="sr-only" for="mc-module-thumbnail-file" i18n>Upload module thumbnail</label>
@@ -913,8 +893,7 @@
               class="duration-style module-txt-block margin-bottom-s"
               *ngIf="content?.mimeType !== 'application/json' && content?.contentType !== 'Course' && content?.contentType !== 'CourseUnit'"
             >
-              <span class="duration-text">Duration:</span>
-              <!-- <mat-form-field appearance="outline" class="width-55"> -->
+              <span class="duration-text">Duration</span>
               <label class="sr-only" for="mc-duration-hours" i18n>Duration in hours</label>
               <input
                 id="mc-duration-hours"
@@ -933,9 +912,7 @@
                     : !isNaN(Number(event.key)) && event.code !== 'Space'
                 "
               />
-              <!-- </mat-form-field> -->
-              <div class="colon-block">:</div>
-              <!-- <mat-form-field appearance="outline" class="width-55"> -->
+              <span class="time-unit" aria-hidden="true">h</span>
               <label class="sr-only" for="mc-duration-minutes" i18n>Duration in minutes</label>
               <input
                 id="mc-duration-minutes"
@@ -954,9 +931,7 @@
                     : !isNaN(Number(event.key)) && event.code !== 'Space'
                 "
               />
-              <!-- </mat-form-field> -->
-              <div class="colon-block">:</div>
-              <!-- <mat-form-field appearance="outline" class="width-55"> -->
+              <span class="time-unit" aria-hidden="true">m</span>
               <label class="sr-only" for="mc-duration-seconds" i18n>Duration in seconds</label>
               <input
                 id="mc-duration-seconds"
@@ -975,7 +950,7 @@
                     : !isNaN(Number(event.key)) && event.code !== 'Space'
                 "
               />
-              <!-- </mat-form-field> -->
+              <span class="time-unit" aria-hidden="true">s</span>
             </div>
 
             <span
@@ -1059,26 +1034,17 @@
                     autocomplete="off"
                   />
                   <div class="rd-field-footer">
-                    <span *ngIf="resourceLinkForm.get('name').hasError('required')" class="invalid-text">This field is Required</span>
+                    <span
+                      *ngIf="
+                        resourceLinkForm.get('name').hasError('required') &&
+                        (resourceLinkForm.get('name').touched || resourceLinkForm.get('name').dirty)
+                      "
+                      class="invalid-text"
+                      >Add a name for this resource.</span
+                    >
                     <span class="mt-hint">{{ resourceLinkForm.value.name.length }}/100</span>
                   </div>
                 </div>
-
-                <!-- Save-before-adding warning (assessment / quiz) -->
-                <div *ngIf="isAssessmentOrQuizEnabled && !isSelfAssessment">
-                  <ng-container *ngTemplateOutlet="assessmentWarningTpl"></ng-container>
-                </div>
-
-                <!-- Show Correct Answer Popup — Assessment resources only (not quiz / self-assessment) -->
-                <label class="rd-checkbox-item" *ngIf="isAssessmentResource" for="rd-correct-answer-popup">
-                  <input
-                    id="rd-correct-answer-popup"
-                    type="checkbox"
-                    [(ngModel)]="content.isCorrectAnswerPopUp"
-                    [ngModelOptions]="{ standalone: true }"
-                  />
-                  <span>Show Correct Answer Popup</span>
-                </label>
 
                 <!-- Link URL (link type only) -->
                 <div class="rd-name-row" *ngIf="isLinkEnabled && !isAssessmentOrQuizEnabled">
@@ -1108,25 +1074,46 @@
                   <span>Open link in new tab</span>
                 </label>
 
-                <!-- Add Questions button (assessment / quiz) -->
-                <div *ngIf="isAssessmentOrQuizEnabled">
-                  <button
-                    mat-raised-button
-                    class="text-white ws-mat-primary-background mat-button-base save-btn-bottom"
-                    (click)="addAssessment()"
-                  >
-                    Add Questions
-                  </button>
-                </div>
-
-                <!-- Builder note (assessment / quiz only) -->
-                <span class="quiz-help-txt" *ngIf="isAssessmentOrQuizEnabled">
-                  Note: You will be taken to {{ content?.isAssessment ? 'Assessment' : 'Quiz' }} builder
-                </span>
+                <!-- Questions (assessment / quiz): addAssessment saves the name and the answer popup
+                     setting, then opens the builder. -->
+                @if (isAssessmentOrQuizEnabled) {
+                  <section class="qa-card" aria-labelledby="rd-qa-title">
+                    <span class="qa-card__icon" aria-hidden="true">
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <path d="M11 6h9M11 12h9M11 18h9" />
+                        <path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" />
+                      </svg>
+                    </span>
+                    <div class="qa-card__body">
+                      <h3 class="qa-card__title" id="rd-qa-title">Questions</h3>
+                      <p class="qa-card__text">You will be taken to the {{ content?.isAssessment ? 'Assessment' : 'Quiz' }} builder.</p>
+                      <!-- Show Correct Answer Popup — Assessment resources only (not quiz / self-assessment) -->
+                      @if (isAssessmentResource) {
+                        <label class="rd-checkbox-item qa-card__option" for="rd-correct-answer-popup">
+                          <input
+                            id="rd-correct-answer-popup"
+                            type="checkbox"
+                            [(ngModel)]="content.isCorrectAnswerPopUp"
+                            [ngModelOptions]="{ standalone: true }"
+                          />
+                          <span>Show Correct Answer Popup</span>
+                        </label>
+                      }
+                    </div>
+                    <button type="button" class="ws-btn qa-card__action" (click)="addAssessment()">Add questions</button>
+                  </section>
+                }
 
                 <!-- Duration (link type only) -->
                 <div class="duration-style" *ngIf="!isAssessmentOrQuizEnabled">
-                  <span class="duration-text">Duration:</span>
+                  <span class="duration-text">Duration</span>
                   <label class="sr-only" for="rd-link-duration-hours" i18n>Duration in hours</label>
                   <input
                     id="rd-link-duration-hours"
@@ -1145,7 +1132,7 @@
                         : !isNaN(Number(event.key)) && event.code !== 'Space'
                     "
                   />
-                  <div class="colon-block">:</div>
+                  <span class="time-unit" aria-hidden="true">h</span>
                   <label class="sr-only" for="rd-link-duration-minutes" i18n>Duration in minutes</label>
                   <input
                     id="rd-link-duration-minutes"
@@ -1165,7 +1152,7 @@
                         : !isNaN(Number(event.key)) && event.code !== 'Space'
                     "
                   />
-                  <div class="colon-block">:</div>
+                  <span class="time-unit" aria-hidden="true">m</span>
                   <label class="sr-only" for="rd-link-duration-seconds" i18n>Duration in seconds</label>
                   <input
                     id="rd-link-duration-seconds"
@@ -1185,6 +1172,7 @@
                         : !isNaN(Number(event.key)) && event.code !== 'Space'
                     "
                   />
+                  <span class="time-unit" aria-hidden="true">s</span>
                 </div>
                 <span *ngIf="resourceLinkForm.get('duration').hasError('required') && !isAssessmentOrQuizEnabled" class="invalid-text"
                   >This field is Required</span
@@ -1212,14 +1200,9 @@
                       <span class="mt-hint">{{ resourcePdfForm.value.name.length }}/100</span>
                     </div>
                   </div>
-                  <ng-container *ngIf="content?.contentType === 'Resource' && uploadVideoUrl && content?.mimeType === 'video/mp4'">
-                    <button class="re-upload-btn mat-button-base" (click)="deleteUploadedFile(); $event.stopPropagation()">
-                      <img alt="" src="cbp-assets/icons/mage_reload.svg" style="width: 16px; height: 16px" />Re-upload
-                    </button>
-                  </ng-container>
                 </div>
                 <!-- No file yet — upload card -->
-                <div class="module-txt-block margin-top-s">
+                <div class="rd-file-block">
                   <ng-container *ngIf="uploadFileName == '' && !uploadVideoUrl">
                     <div
                       class="mc-upload-card"
@@ -1248,40 +1231,39 @@
                     <span *ngIf="acceptType == '.pdf'" class="mc-upload-note">Note: The PDF should have high resolution</span>
                   </ng-container>
 
-                  <!-- File uploaded (non-video) -->
-                  <div class="mc-uploaded-row" *ngIf="uploadFileName != '' && content?.mimeType !== 'video/mp4'">
-                    <div class="mc-uploaded-file-card">
-                      <img alt="" class="uploaded-img" src="{{ uploadIcon }}" />
-                      <span class="text-wrap mc-uploaded-name">{{ uploadFileName }}</span>
-                      <button
-                        mat-icon-button
-                        class="mc-remove-file-btn"
-                        (click)="deleteUploadedFile(); $event.stopPropagation()"
-                        matTooltip="Remove file"
-                      >
-                        <mat-icon>close</mat-icon>
-                      </button>
-                    </div>
-                    <span class="mc-upload-info">Files allowed: {{ uploadText }} &nbsp;·&nbsp; Max. file size: 200 MB</span>
-                  </div>
-
-                  <!-- Video uploaded -->
-                  <div *ngIf="uploadVideoUrl && content?.mimeType === 'video/mp4'" class="mc-video-preview">
-                    <video
-                      #videoPlayer2
-                      width="100%"
-                      height="auto"
-                      crossorigin="anonymous"
-                      [poster]="uploadVideoUrl"
-                      class="video-js"
-                      controls
-                      (loadedmetadata)="onVideoMetadataLoaded($event)"
+                  <!-- File uploaded: one card for every format, with a preview -->
+                  @if (resourceFileKind && (uploadFileName != '' || uploadVideoUrl)) {
+                    <ws-auth-resource-file-preview
+                      [kind]="resourceFileKind"
+                      [fileName]="uploadFileName"
+                      [src]="previewSrc"
+                      [packageUrl]="previewPackageUrl"
+                      [canOpenInPlayer]="canOpenFileInPlayer"
+                      (remove)="deleteUploadedFile()"
+                      (openInPlayer)="openFileInPlayer()"
                     >
-                      <source [src]="uploadVideoUrl" type="video/mp4" />
-                      <source [src]="uploadVideoUrl" type="application/x-mpegURL" />
-                      <track kind="captions" [src]="uploadVideoUrl" srclang="en" label="English" default />
-                    </video>
-                  </div>
+                      @if (uploadVideoUrl) {
+                        <div class="mc-video-preview">
+                          <video
+                            #videoPlayer2
+                            width="100%"
+                            height="auto"
+                            crossorigin="anonymous"
+                            [poster]="uploadVideoUrl"
+                            class="video-js"
+                            controls
+                            (loadedmetadata)="onVideoMetadataLoaded($event)"
+                          >
+                            <source [src]="uploadVideoUrl" type="video/mp4" />
+                            <source [src]="uploadVideoUrl" type="application/x-mpegURL" />
+                            <track kind="captions" [src]="uploadVideoUrl" srclang="en" label="English" default />
+                          </video>
+                        </div>
+                      } @else {
+                        <p class="mc-preview-note">The player appears once the upload finishes.</p>
+                      }
+                    </ws-auth-resource-file-preview>
+                  }
 
                   <span *ngIf="isSaveModuleFormEnable && uploadFileName == ''" class="invalid-text mc-upload-error">
                     This field is Required
@@ -1295,8 +1277,8 @@
                 <mat-checkbox class="module-txt-block" formControlName="showDownloadBtn">Show
                   Download Button</mat-checkbox>
               </div> -->
-                <div class="margin-top-m duration-style module-txt-block">
-                  <span class="duration-text">Duration:</span><br />
+                <div class="duration-style">
+                  <span class="duration-text">Duration</span>
                   <label class="sr-only" for="rd-file-duration-hours" i18n>Duration in hours</label>
                   <input
                     id="rd-file-duration-hours"
@@ -1315,8 +1297,7 @@
                         : !isNaN(Number(event.key)) && event.code !== 'Space'
                     "
                   />
-                  <div class="colon-block">:</div>
-
+                  <span class="time-unit" aria-hidden="true">h</span>
                   <label class="sr-only" for="rd-file-duration-minutes" i18n>Duration in minutes</label>
                   <input
                     id="rd-file-duration-minutes"
@@ -1336,8 +1317,7 @@
                         : !isNaN(Number(event.key)) && event.code !== 'Space'
                     "
                   />
-                  <div class="colon-block">:</div>
-
+                  <span class="time-unit" aria-hidden="true">m</span>
                   <label class="sr-only" for="rd-file-duration-seconds" i18n>Duration in seconds</label>
                   <input
                     id="rd-file-duration-seconds"
@@ -1357,18 +1337,17 @@
                         : !isNaN(Number(event.key)) && event.code !== 'Space'
                     "
                   />
+                  <span class="time-unit" aria-hidden="true">s</span>
                 </div>
-                <span *ngIf="resourcePdfForm.get('duration').hasError('required')" class="module-txt-block invalid-text"
-                  >This field is Required</span
-                >
-                <div class="module-txt-block margin-top-m" *ngIf="content?.mimeType === 'video/mp4'">
+                <span *ngIf="resourcePdfForm.get('duration').hasError('required')" class="invalid-text">This field is Required</span>
+                <div class="margin-top-s" *ngIf="content?.mimeType === 'video/mp4'">
                   <span
                     [ngClass]="{ 'disabled-text': (!uploadVideoUrl && uploadFileName == '') || videoQuestions.length >= 4 }"
                     class="video-quiz-text"
                     >Add In-video Quiz</span
                   >
                 </div>
-                <div class="module-txt-block margin-top-xs" *ngIf="content?.mimeType === 'video/mp4'">
+                <div *ngIf="content?.mimeType === 'video/mp4'">
                   <button
                     [disabled]="(!uploadVideoUrl && uploadFileName == '') || videoQuestions.length >= 4"
                     class="add-video-question-btn margin-bottom-m text-white save-btn-bottom"
@@ -1436,38 +1415,6 @@
           </div>
 
           <!-- ── Shared template: assessment/quiz "save before adding questions" warning ── -->
-          <ng-template #assessmentWarningTpl>
-            <div class="flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="15" viewBox="0 0 16 15" fill="none">
-                <g clip-path="url(#clip0_warn)">
-                  <path
-                    d="M7.9936 14.9957C5.80575 14.9957 3.61362 14.9957 1.42577 14.9957C0.637968 14.9957 0.0685271 14.5064 0.00430449 13.7808C-0.0213846 13.4686 0.0770902 13.1943 0.235506 12.9286C1.39579 10.95 2.55608 8.97138 3.71637 6.98858C4.75678 5.21249 5.79719 3.4364 6.84187 1.66031C7.15442 1.13296 7.69818 0.888275 8.28903 1.01484C8.69577 1.09921 8.98263 1.33968 9.18814 1.69405C10.5497 4.02702 11.9155 6.35576 13.2813 8.68451C14.1162 10.1062 14.9468 11.5279 15.7817 12.9497C16.3597 13.9368 15.7389 14.9957 14.5786 14.9957C12.3821 14.9957 10.1857 14.9957 7.98932 14.9957H7.9936ZM7.9936 13.9537C10.1686 13.9537 12.3436 13.9537 14.5186 13.9537C14.9468 13.9537 15.0538 13.7808 14.844 13.4264C12.6604 9.70123 10.4769 5.97186 8.29331 2.24671C8.12205 1.9514 7.90797 1.9514 7.72815 2.24249C7.70674 2.27624 7.68961 2.30999 7.66821 2.34374C5.93848 5.29686 4.20875 8.2542 2.47474 11.2073C2.02518 11.9751 1.57562 12.7387 1.12606 13.5065C0.98477 13.7512 1.10037 13.9453 1.38723 13.9537C1.43861 13.9537 1.49427 13.9537 1.54565 13.9537C3.69497 13.9537 5.84428 13.9537 7.9936 13.9537Z"
-                    fill="black"
-                  />
-                  <path
-                    d="M7.98926 13.9538C5.83994 13.9538 3.69063 13.9538 1.54131 13.9538C1.48993 13.9538 1.43427 13.9538 1.38289 13.9538C1.09603 13.9453 0.980432 13.7513 1.12172 13.5066C1.567 12.7388 2.02084 11.971 2.4704 11.2074C4.20013 8.25426 5.92986 5.29692 7.66387 2.3438C7.68527 2.31005 7.7024 2.2763 7.72381 2.24255C7.89935 1.95568 8.11771 1.95568 8.28897 2.24677C10.4725 5.97192 12.6561 9.70129 14.8397 13.4264C15.0495 13.785 14.9424 13.9538 14.5143 13.9538C12.3393 13.9538 10.1643 13.9538 7.98926 13.9538ZM7.23143 5.97192C7.33419 7.01395 7.43695 8.07286 7.54399 9.13598C7.57824 9.4777 7.60821 9.82363 7.65102 10.1654C7.67671 10.3636 7.82656 10.4986 8.00211 10.5029C8.18193 10.5029 8.3275 10.3763 8.36175 10.178C8.3746 10.1063 8.38316 10.0346 8.38744 9.96285C8.51589 8.6677 8.64433 7.37254 8.7685 6.07739C8.78134 5.94239 8.78134 5.80317 8.76421 5.66817C8.69999 5.19989 8.43454 4.98474 7.95501 5.00161C7.53542 5.01427 7.28281 5.26739 7.24856 5.71458C7.24428 5.79052 7.24 5.87067 7.23572 5.97192H7.23143ZM8.7685 11.9668C8.7685 11.5407 8.41741 11.1947 7.98498 11.1947C7.55683 11.1947 7.20146 11.5491 7.20575 11.9668C7.20575 12.3928 7.55683 12.7346 7.98926 12.7346C8.42169 12.7346 8.77278 12.3886 8.7685 11.9625V11.9668Z"
-                    fill="#F9F487"
-                  />
-                  <path
-                    d="M7.23145 5.9719C7.23574 5.87065 7.23574 5.79471 7.2443 5.71456C7.28283 5.26737 7.53116 5.01425 7.95075 5.00159C8.43028 4.98472 8.69573 5.19987 8.75995 5.66815C8.77708 5.80315 8.77708 5.94237 8.76423 6.07737C8.64007 7.37252 8.51163 8.66768 8.38318 9.96283C8.37462 10.0345 8.37034 10.1063 8.35749 10.178C8.32324 10.3763 8.17767 10.507 7.99784 10.5028C7.8223 10.5028 7.67245 10.3678 7.64676 10.1653C7.60395 9.82361 7.57398 9.47768 7.53972 9.13596C7.43269 8.07283 7.32993 7.01393 7.22717 5.9719H7.23145Z"
-                    fill="black"
-                  />
-                  <path
-                    d="M8.76856 11.9667C8.76856 12.3886 8.42176 12.7388 7.98933 12.7388C7.55689 12.7388 7.21009 12.397 7.20581 11.9709C7.20581 11.5491 7.55689 11.1989 7.98505 11.1989C8.4132 11.1989 8.76428 11.5449 8.76856 11.9709V11.9667Z"
-                    fill="black"
-                  />
-                </g>
-                <defs>
-                  <clipPath id="clip0_warn">
-                    <rect width="16" height="14.0147" fill="white" transform="translate(0 0.985352)" />
-                  </clipPath>
-                </defs>
-              </svg>
-              <span class="quiz-help-txt" style="margin-left: 5px"
-                >Save the {{ content?.isAssessment ? 'Assessment' : 'Quiz' }} details before clicking on add Questions</span
-              >
-            </div>
-          </ng-template>
 
           <!-- ── Shared template: in-video quiz form ── -->
           <!-- Context: { useResourceSave: boolean } -->
@@ -1502,7 +1449,7 @@
                 [ngClass]="{ 'active-form': i === activeTabIndex }"
               >
                 <div class="duration-style margin-bottom-s timestamp">
-                  <span class="timestamp-text">Timestamp:</span>
+                  <span class="timestamp-text">Timestamp</span>
                   <input
                     matInput
                     class="numberInput"
@@ -1516,7 +1463,7 @@
                     step="1"
                     (ngModelChange)="updateTimestampInSeconds(i)"
                   />
-                  <div class="colon-block">:</div>
+                  <span class="time-unit" aria-hidden="true">h</span>
                   <label class="sr-only" [for]="'vq-timestamp-minutes-' + i" i18n>Timestamp minutes</label>
                   <input
                     [id]="'vq-timestamp-minutes-' + i"
@@ -1531,7 +1478,7 @@
                     step="1"
                     (ngModelChange)="updateTimestampInSeconds(i)"
                   />
-                  <div class="colon-block">:</div>
+                  <span class="time-unit" aria-hidden="true">m</span>
                   <label class="sr-only" [for]="'vq-timestamp-seconds-' + i" i18n>Timestamp seconds</label>
                   <input
                     [id]="'vq-timestamp-seconds-' + i"
@@ -1546,6 +1493,7 @@
                     step="1"
                     (ngModelChange)="updateTimestampInSeconds(i)"
                   />
+                  <span class="time-unit" aria-hidden="true">s</span>
                 </div>
                 <span class="invalid-text timestamp-error" *ngIf="isTimestampBeyondVideo(question)">
                   Timestamp must be within the video length ({{ videoActualDuration | formatDuration }}). The quiz won't appear after the
@@ -1621,7 +1569,7 @@
                       <label class="sr-only" [for]="'vq-option-note-' + i + '-' + j + '-' + k" i18n>Option note</label>
                       <input
                         [id]="'vq-option-note-' + i + '-' + j + '-' + k"
-                        class="option-input option-answerinfo-input pl-0"
+                        class="option-input option-answerinfo-input"
                         matInput
                         type="text"
                         [(ngModel)]="option.answerInfo"

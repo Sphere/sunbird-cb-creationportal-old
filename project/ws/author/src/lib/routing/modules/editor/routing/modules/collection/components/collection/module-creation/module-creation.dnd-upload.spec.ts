@@ -109,7 +109,17 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
     }
     activateRoute = { parent: null }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      uploadProgress: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'https://cdn/bucket/f.pdf' })) }
     initService = {
       backToHomeMessage: new Subject<any>(),
@@ -484,6 +494,14 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
       component.duration = '120'
     })
 
+    it('shows how much of the file is sent on the loading card', () => {
+      component.mimeType = 'application/pdf'
+      component.upload()
+      const onProgress = uploadService.upload.mock.calls[0][4]
+      onProgress(40, { loaded: 4, total: 10, name: 'f.pdf' })
+      expect(loader.uploadProgress).toHaveBeenCalledWith(40, { loaded: 4, total: 10, name: 'f.pdf' })
+    })
+
     it('stores the bucket url of an uploaded PDF and runs the profanity check', () => {
       component.mimeType = 'application/pdf'
       component.upload()
@@ -790,12 +808,28 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
       expect(component.clearForm).toHaveBeenCalled()
     })
 
-    it('still finishes when the update call fails', async () => {
+    it('says the save failed, and ends the loader, when the update call fails', async () => {
       editorService.updateNewContentV3.mockReturnValue(throwError(() => new Error('boom')))
       component.moduleName = 'My course'
       await component.saveCourseDetails()
       await flush()
-      expectNotified(Notify.SAVE_SUCCESS)
+      expectNotified(Notify.SAVE_FAIL)
+      expect(snackBar.openFromComponent).not.toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ data: { type: Notify.SAVE_SUCCESS } }),
+      )
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(component.clearForm).not.toHaveBeenCalled()
+    })
+
+    it('says the save failed when the course cannot be read', async () => {
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      component.moduleName = 'My course'
+      await component.saveCourseDetails()
+      await flush()
+      expectNotified(Notify.SAVE_FAIL)
+      expect(editorService.updateNewContentV3).not.toHaveBeenCalled()
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
     })
   })
 

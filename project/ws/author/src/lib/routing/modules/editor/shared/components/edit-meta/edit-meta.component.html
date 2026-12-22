@@ -377,11 +377,16 @@
             </div>
             <div class="em-card-body">
               <ng-container *ngIf="metaLoaded">
-                <mat-form-field appearance="outline" class="em-field" [ngClass]="{ 'mat-form-field-invalid': showError('name') }">
-                  <mat-label i18n>Course Name <span class="em-req">*</span></mat-label>
+                @let nameCtrl = contentForm.controls['name'];
+                @let nameInvalid = showError('name') || (nameCtrl.touched && nameCtrl.invalid);
+                <div class="ws-field em-native-field">
+                  <label class="ws-label" for="edit-meta-course-name"
+                    ><span i18n>Course Name</span> <span class="ws-req" aria-hidden="true">*</span></label
+                  >
                   <input
                     id="edit-meta-course-name"
-                    matInput
+                    class="ws-input"
+                    [class.is-invalid]="nameInvalid"
                     trim="blur"
                     formControlName="name"
                     #name
@@ -389,16 +394,27 @@
                     (keyup)="setPurposeValue(name.value)"
                     i18n-placeholder
                     placeholder="e.g., Advanced Infection Control Practices"
+                    [attr.aria-invalid]="nameInvalid ? true : null"
+                    aria-describedby="edit-meta-course-name-help"
                   />
-                  <mat-hint>{{ name.value.length }} / 500 <span i18n>characters</span></mat-hint>
-                  <mat-error i18n>Course name is required</mat-error>
-                </mat-form-field>
+                  <div class="ws-field-footer" id="edit-meta-course-name-help">
+                    @if (nameInvalid) {
+                      <p class="ws-error" role="alert" i18n>Course name is required</p>
+                    }
+                    <span class="ws-counter">{{ name.value.length }} / 500 <span i18n>characters</span></span>
+                  </div>
+                </div>
 
-                <mat-form-field appearance="outline" class="em-field" [ngClass]="{ 'mat-form-field-invalid': showError('subTitle') }">
-                  <mat-label i18n>Subtitle <span class="em-req">*</span></mat-label>
+                @let subTitleCtrl = contentForm.controls['subTitle'];
+                @let subTitleInvalid = showError('subTitle') || (subTitleCtrl.touched && subTitleCtrl.invalid);
+                <div class="ws-field em-native-field">
+                  <label class="ws-label" for="edit-meta-subtitle"
+                    ><span i18n>Subtitle</span> <span class="ws-req" aria-hidden="true">*</span></label
+                  >
                   <input
                     id="edit-meta-subtitle"
-                    matInput
+                    class="ws-input"
+                    [class.is-invalid]="subTitleInvalid"
                     trim="blur"
                     formControlName="subTitle"
                     #subTitle
@@ -407,24 +423,44 @@
                     [required]="checkCondition('subTitle', 'required') ? true : null"
                     i18n-placeholder
                     placeholder="Short summary displayed to learners"
+                    [attr.aria-invalid]="subTitleInvalid ? true : null"
+                    aria-describedby="edit-meta-subtitle-help"
                   />
-                  <mat-hint>{{ subTitle.value.length }} / 500 <span i18n>characters</span></mat-hint>
-                  <mat-error i18n>Subtitle is required</mat-error>
-                </mat-form-field>
+                  <div class="ws-field-footer" id="edit-meta-subtitle-help">
+                    @if (subTitleInvalid) {
+                      <p class="ws-error" role="alert" i18n>Subtitle is required</p>
+                    }
+                    <span class="ws-counter">{{ subTitle.value.length }} / 500 <span i18n>characters</span></span>
+                  </div>
+                </div>
 
-                <mat-form-field
-                  appearance="outline"
-                  class="em-field"
-                  hideRequiredMarker
-                  [ngClass]="{ 'mat-form-field-invalid': showError('lang') }"
-                >
-                  <mat-label i18n>Course Language <span class="em-req">*</span></mat-label>
-                  <mat-select formControlName="lang">
-                    <mat-option *ngFor="let lang of languageList; trackBy: trackByIndex" [value]="lang.value">{{ lang.name }}</mat-option>
+                @let langCtrl = contentForm.controls['lang'];
+                @let langInvalid = showError('lang') || (langCtrl.touched && langCtrl.invalid);
+                <div class="ws-field em-native-field">
+                  <label class="ws-label" id="edit-meta-language-label" for="edit-meta-language"
+                    ><span i18n>Course Language</span> <span class="ws-req" aria-hidden="true">*</span></label
+                  >
+                  <mat-select
+                    id="edit-meta-language"
+                    class="ws-input ws-dropdown"
+                    [class.is-invalid]="langInvalid"
+                    formControlName="lang"
+                    (selectionChange)="onCourseLanguageChange($event.value)"
+                    aria-describedby="edit-meta-language-help"
+                    aria-labelledby="edit-meta-language-label"
+                  >
+                    @for (lang of languageList; track lang.value) {
+                      <mat-option [value]="lang.value">{{ lang.name }}</mat-option>
+                    }
                   </mat-select>
-                  <mat-hint i18n>Primary language of the course content</mat-hint>
-                  <mat-error i18n>Language is required</mat-error>
-                </mat-form-field>
+                  <div class="ws-field-footer" id="edit-meta-language-help">
+                    @if (langInvalid) {
+                      <p class="ws-error" role="alert" i18n>Language is required</p>
+                    } @else {
+                      <span class="ws-hint" i18n>Primary language of the course content</span>
+                    }
+                  </div>
+                </div>
               </ng-container>
             </div>
           </div>

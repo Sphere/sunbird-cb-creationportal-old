@@ -17,6 +17,7 @@ export * from './lib/components/new-image-crop/new-image-crop.module'
 export * from './lib/components/skeleton/skeleton.component'
 
 export * from './lib/components/skeleton/skeleton.module'
+export * from './lib/components/skeleton/spinner.component'
 
 export * from './lib/constants/features.enum'
 

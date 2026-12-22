@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common'
 
 import { DashboardComponent } from './components/dashboard/dashboard.component'
 
-import { HorizontalScrollerModule, PipeDurationTransformModule, DefaultThumbnailModule } from '@ws-widget/utils'
+import { HorizontalScrollerModule, PipeDurationTransformModule, DefaultThumbnailModule, SkeletonModule } from '@ws-widget/utils'
 
 import { UserImageModule } from '@ws-widget/collection'
 
@@ -25,6 +25,7 @@ import { CoursePendingCardComponent } from './components/course-pending-card/cou
 @NgModule({
   declarations: [DashboardComponent, CoursePendingCardComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     MatCardModule,
     MatChipsModule,

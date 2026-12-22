@@ -31,12 +31,12 @@ import { DialogSocialActivityUserModule } from './dialog/dialog-social-activity-
 
 import { DialogSocialDeletePostModule } from './dialog/dialog-social-delete-post/dialog-social-delete-post.module'
 
-import { PipeRelativeTimeModule } from '@ws-widget/utils'
-
+import { PipeRelativeTimeModule, SkeletonModule } from '@ws-widget/utils'
 
 @NgModule({
   declarations: [DiscussionForumComponent, DiscussionPostComponent, DiscussionReplyComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     MatIconModule,
     MatButtonModule,
@@ -59,4 +59,4 @@ import { PipeRelativeTimeModule } from '@ws-widget/utils'
   ],
   exports: [DiscussionForumComponent],
 })
-export class DiscussionForumModule { }
+export class DiscussionForumModule {}

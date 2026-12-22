@@ -6,7 +6,7 @@ describe('ErrorParserComponent', () => {
   const makeComponent = (data: any) => new ErrorParserComponent(dialogRef, data)
 
   beforeEach(() => {
-    dialogRef = { close: jest.fn() }
+    dialogRef = { close: jest.fn(), updateSize: jest.fn() }
   })
 
   it('should be created', () => {
@@ -112,5 +112,10 @@ describe('ErrorParserComponent', () => {
       component.close()
       expect(dialogRef.close).toHaveBeenCalledWith(undefined)
     })
+  })
+
+  it('sizes itself to its content, whatever height the caller asked for', () => {
+    makeComponent({ errorFromBackendData: {} })
+    expect(dialogRef.updateSize).toHaveBeenCalledWith('560px', '')
   })
 })

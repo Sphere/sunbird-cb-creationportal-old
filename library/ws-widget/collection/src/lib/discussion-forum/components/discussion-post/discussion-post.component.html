@@ -150,7 +150,7 @@
       (deleteSuccess)="onDeleteReply(i)"
     ></ws-widget-discussion-reply>
     <div *ngIf="replyFetchStatus === 'fetching'" class="margin-top-s text-center">
-      <mat-spinner class="display-inline-block" [diameter]="30" [strokeWidth]="3"></mat-spinner>
+      <ws-spinner class="display-inline-block" size="30" />
       <div class="mat-caption" class="margin-top-xs">Fetching replies</div>
     </div>
     <div *ngIf="replyFetchStatus === 'hasMore' || isNewRepliesAvailable" class="text-center margin-top-xs margin-bottom-s flex flex-around">
@@ -220,7 +220,7 @@
               Cancel
             </button>
             <div *ngIf="isPostingReply" class="text-center">
-              <mat-spinner class="display-inline-block" [diameter]="30" [strokeWidth]="3"></mat-spinner>
+              <ws-spinner class="display-inline-block" size="30" />
             </div>
           </div>
         </div>

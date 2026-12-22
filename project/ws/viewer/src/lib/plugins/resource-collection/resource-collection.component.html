@@ -16,11 +16,22 @@
       </mat-tab>
     </mat-tab-group>
     <ng-template #submitAsTextView>
-      <mat-form-field class="textView margin-m">
-        <mat-label i18n>Your answer here</mat-label>
-        <textarea id="resource-collection-answer-text" rows="7" minlength="10" matInput [formControl]="answerControl"></textarea>
-        <mat-error i18n> Min length should be 10 characters </mat-error>
-      </mat-form-field>
+      @let answerInvalid = answerControl.touched && answerControl.invalid;
+      <div class="ws-field textView margin-m">
+        <label class="ws-label" for="resource-collection-answer-text" i18n>Your answer here</label>
+        <textarea
+          id="resource-collection-answer-text"
+          class="ws-input"
+          [class.is-invalid]="answerInvalid"
+          rows="7"
+          minlength="10"
+          [formControl]="answerControl"
+          [attr.aria-invalid]="answerInvalid ? true : null"
+        ></textarea>
+        @if (answerInvalid) {
+          <p class="ws-error" role="alert" i18n>Min length should be 10 characters</p>
+        }
+      </div>
     </ng-template>
 
     <ng-template #submitAsFileUpload>
@@ -65,9 +76,15 @@
 <h2 class="pt-6" i18n>SUBMISSION HISTORY</h2>
 <mat-card class="mb-5">
   <mat-card-content>
-    <div *ngIf="fetchingStatus === 'fetching'" class="spinner">
-      <mat-progress-spinner mode="indeterminate" diameter="100" stroleWidth="3"> </mat-progress-spinner>
-    </div>
+    @if (fetchingStatus === 'fetching') {
+      <!-- The history table as it loads: a header and three rows. -->
+      <ws-skeleton-group class="history-skeleton" label="Loading the submission history" i18n-label>
+        <ws-skeleton shape="line" height="20px" />
+        @for (row of [1, 2, 3]; track row) {
+          <ws-skeleton shape="line" [width]="row === 2 ? '84%' : '100%'" height="16px" />
+        }
+      </ws-skeleton-group>
+    }
     <ng-container>
       <table *ngIf="submissionData.length > 0 && fetchingStatus === 'fetched'" mat-table [dataSource]="dataSource" class="table">
         <ng-container matColumnDef="#">

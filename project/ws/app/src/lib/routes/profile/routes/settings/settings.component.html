@@ -8,64 +8,64 @@
             <ng-container i18n="settings: choose a language">Choose your Language</ng-container>
           </h3>
           <section>
-            <mat-form-field class="language-drop-down-width">
-              <mat-select [value]="appLanguage" (selectionChange)="langChanged($event)">
-                <mat-option value="en" *ngIf="isLocaleAvailable('')" [disabled]="!isLocaleEnabled('')">
-                  <a mat-line>
-                    <ng-container>English&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n> English (en)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="de" *ngIf="isLocaleAvailable('de')" [disabled]="!isLocaleEnabled('de')">
-                  <a mat-line>
-                    <ng-container>Deutsch&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n> German (de)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="ar" *ngIf="isLocaleAvailable('ar')" [disabled]="!isLocaleEnabled('ar')">
-                  <a mat-line>
-                    <ng-container>عربى&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n>Arabic (ar)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="zh-CN" *ngIf="isLocaleAvailable('zh-CN')" [disabled]="!isLocaleEnabled('zh-CN')">
-                  <a mat-line>
-                    <ng-container>中文&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n>Chinese (zh-CN)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="fr" *ngIf="isLocaleAvailable('fr')" [disabled]="!isLocaleEnabled('fr')">
-                  <a mat-line>
-                    <ng-container>Français&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n>French (fr)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="fr-ca" *ngIf="isLocaleAvailable('fr-ca')" [disabled]="!isLocaleEnabled('fr-ca')">
-                  <a mat-line>
-                    <ng-container>Français-Canada&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n>French Canada (fr-ca)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="nl" *ngIf="isLocaleAvailable('nl')" [disabled]="!isLocaleEnabled('nl')">
-                  <a mat-line>
-                    <ng-container>Dutch&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n>Dutch (nl)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="ja" *ngIf="isLocaleAvailable('ja')" [disabled]="!isLocaleEnabled('ja')">
-                  <a mat-line>
-                    <ng-container>日本人&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n>Japanese (ja)</ng-container>
-                  </a>
-                </mat-option>
-                <mat-option value="es" *ngIf="isLocaleAvailable('es')" [disabled]="!isLocaleEnabled('es')">
-                  <a mat-line>
-                    <ng-container>Español&nbsp;&nbsp;</ng-container>
-                    <ng-container i18n>Spanish (es)</ng-container>
-                  </a>
-                </mat-option>
+            <label class="sr-only" id="settings-app-language-label" for="settings-app-language" i18n="settings: choose a language"
+              >Choose your Language</label
+            >
+            <div class="language-drop-down-width">
+              <mat-select
+                id="settings-app-language"
+                class="ws-input ws-dropdown"
+                [value]="appLanguage"
+                (selectionChange)="langChanged($event)"
+                aria-labelledby="settings-app-language-label"
+              >
+                @if (isLocaleAvailable('')) {
+                  <mat-option value="en" [disabled]="!isLocaleEnabled('')">
+                    English · <ng-container i18n>English (en)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('de')) {
+                  <mat-option value="de" [disabled]="!isLocaleEnabled('de')">
+                    Deutsch · <ng-container i18n>German (de)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('ar')) {
+                  <mat-option value="ar" [disabled]="!isLocaleEnabled('ar')">
+                    عربى · <ng-container i18n>Arabic (ar)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('zh-CN')) {
+                  <mat-option value="zh-CN" [disabled]="!isLocaleEnabled('zh-CN')">
+                    中文 · <ng-container i18n>Chinese (zh-CN)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('fr')) {
+                  <mat-option value="fr" [disabled]="!isLocaleEnabled('fr')">
+                    Français · <ng-container i18n>French (fr)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('fr-ca')) {
+                  <mat-option value="fr-ca" [disabled]="!isLocaleEnabled('fr-ca')">
+                    Français-Canada · <ng-container i18n>French Canada (fr-ca)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('nl')) {
+                  <mat-option value="nl" [disabled]="!isLocaleEnabled('nl')">
+                    Dutch · <ng-container i18n>Dutch (nl)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('ja')) {
+                  <mat-option value="ja" [disabled]="!isLocaleEnabled('ja')">
+                    日本人 · <ng-container i18n>Japanese (ja)</ng-container>
+                  </mat-option>
+                }
+                @if (isLocaleAvailable('es')) {
+                  <mat-option value="es" [disabled]="!isLocaleEnabled('es')">
+                    Español · <ng-container i18n>Spanish (es)</ng-container>
+                  </mat-option>
+                }
               </mat-select>
-            </mat-form-field>
+            </div>
           </section>
 
           <mat-divider></mat-divider>

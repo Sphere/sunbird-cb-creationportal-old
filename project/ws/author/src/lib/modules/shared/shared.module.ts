@@ -1,4 +1,5 @@
-﻿import { WorkFlowService } from './../../services/work-flow.service'
+import { SkeletonModule } from '@ws-widget/utils'
+import { WorkFlowService } from './../../services/work-flow.service'
 
 import { NotificationService } from './../../services/notification.service'
 
@@ -182,6 +183,7 @@ import { ProgressStepperComponent } from './components/progress-stepper/progress
     MatDatepickerModule,
     MatNativeDateModule,
     MatProgressSpinnerModule,
+    SkeletonModule,
     MatSlideToggleModule,
     MatTreeModule,
     MatRadioModule,

@@ -31,7 +31,15 @@ describe('ReviewerChecklist', () => {
     editorService = {
       readcontentV3: jest.fn().mockReturnValue(of(opts.content ?? { identifier: 'CONTENT_ID' })),
     }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authAccessService = { hasRole: jest.fn(opts.hasRole ?? (() => false)) }
     dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => of('closed') }) }
     return new ReviewerChecklist(qualityService, router, editorService, loader, authAccessService, dialog)

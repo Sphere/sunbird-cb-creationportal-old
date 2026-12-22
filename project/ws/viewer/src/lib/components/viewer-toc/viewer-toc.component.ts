@@ -122,6 +122,11 @@ export class ViewerTocComponent implements OnInit, OnDestroy {
   isErrorOccurred = false
   private paramSubscription: Subscription | null = null
   private viewerDataServiceSubscription: Subscription | null = null
+  /** Where the open resource sits among the course's resources, 1-based; 0 when it is not one of them. */
+  get currentPosition(): number {
+    return this.resourceId ? this.queue.findIndex(item => item.identifier === this.resourceId) + 1 : 0
+  }
+
   hasNestedChild = (_: number, nodeData: IViewerTocCard) => nodeData && nodeData.children && nodeData.children.length
   private _getChildren = (node: IViewerTocCard) => {
     return node && node.children ? node.children : []

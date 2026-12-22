@@ -49,6 +49,7 @@ import { DepartmentResolver } from './services/department-resolv.servive'
 import { QualityJSONResolver } from './services/quality-json-resolver.service'
 
 import { ReviewerChecklist } from '../lib/routing/modules/editor/shared/components/reviewer-checklist/reviewer-checklist.component'
+import { MatSelectModule } from '@angular/material/select'
 
 /**
  * This function is used internal to get a string instance of the `<base href="" />` value from `index.html`.
@@ -67,7 +68,16 @@ export function getBaseHref(platformLocation: PlatformLocation): string {
 
 @NgModule({
   declarations: [AuthRootComponent, AuthNavigationComponent, ViewerComponent, ReviewerChecklist],
-  imports: [CommonModule, SharedModule, CreateModule, HomeModule, WsAuthorRootRoutingModule, PipeSafeSanitizerModule, BtnPageBackModule],
+  imports: [
+    MatSelectModule,
+    CommonModule,
+    SharedModule,
+    CreateModule,
+    HomeModule,
+    WsAuthorRootRoutingModule,
+    PipeSafeSanitizerModule,
+    BtnPageBackModule,
+  ],
   providers: [
     AuthInitService,
     CKEditorResolverService,

@@ -340,32 +340,34 @@
               (change)="updateNumber('fontSize', $any($event.target).value)"
             />
 
-            <label class="props-label" for="prop-align" i18n>Align</label>
-            <select
+            <label class="props-label" id="prop-align-label" for="prop-align" i18n>Align</label>
+            <mat-select
               id="prop-align"
-              class="module-input"
+              class="module-input ws-dropdown"
               [value]="field.anchor"
-              (change)="updateSelected({ anchor: $any($event.target).value })"
+              (selectionChange)="updateSelected({ anchor: $event.value })"
+              aria-labelledby="prop-align-label"
             >
-              <option value="start" i18n>Left</option>
-              <option value="middle" i18n>Centre</option>
-              <option value="end" i18n>Right</option>
-            </select>
+              <mat-option value="start" i18n>Left</mat-option>
+              <mat-option value="middle" i18n>Centre</mat-option>
+              <mat-option value="end" i18n>Right</mat-option>
+            </mat-select>
 
-            <label class="props-label" for="prop-font" i18n>Font</label>
-            <select
+            <label class="props-label" id="prop-font-label" for="prop-font" i18n>Font</label>
+            <mat-select
               id="prop-font"
-              class="module-input"
+              class="module-input ws-dropdown"
               [value]="field.fontFamily"
-              (change)="updateSelected({ fontFamily: $any($event.target).value })"
+              (selectionChange)="updateSelected({ fontFamily: $event.value })"
+              aria-labelledby="prop-font-label"
             >
               @for (font of fonts; track font) {
-                <option [value]="font">{{ font }}</option>
+                <mat-option [value]="font">{{ font }}</mat-option>
               }
               @if (fonts.indexOf(field.fontFamily) < 0) {
-                <option [value]="field.fontFamily">{{ field.fontFamily }}</option>
+                <mat-option [value]="field.fontFamily">{{ field.fontFamily }}</mat-option>
               }
-            </select>
+            </mat-select>
 
             <span class="props-label" i18n>Style</span>
             <label class="props-check" for="prop-bold">
@@ -448,32 +450,34 @@
               (change)="updateDecorationNumber('fontSize', $any($event.target).value)"
             />
 
-            <label class="props-label" for="deco-align" i18n>Align</label>
-            <select
+            <label class="props-label" id="deco-align-label" for="deco-align" i18n>Align</label>
+            <mat-select
               id="deco-align"
-              class="module-input"
+              class="module-input ws-dropdown"
               [value]="item.anchor"
-              (change)="updateDecoration({ anchor: $any($event.target).value })"
+              (selectionChange)="updateDecoration({ anchor: $event.value })"
+              aria-labelledby="deco-align-label"
             >
-              <option value="start" i18n>Left</option>
-              <option value="middle" i18n>Centre</option>
-              <option value="end" i18n>Right</option>
-            </select>
+              <mat-option value="start" i18n>Left</mat-option>
+              <mat-option value="middle" i18n>Centre</mat-option>
+              <mat-option value="end" i18n>Right</mat-option>
+            </mat-select>
 
-            <label class="props-label" for="deco-font" i18n>Font</label>
-            <select
+            <label class="props-label" id="deco-font-label" for="deco-font" i18n>Font</label>
+            <mat-select
               id="deco-font"
-              class="module-input"
+              class="module-input ws-dropdown"
               [value]="item.fontFamily"
-              (change)="updateDecoration({ fontFamily: $any($event.target).value })"
+              (selectionChange)="updateDecoration({ fontFamily: $event.value })"
+              aria-labelledby="deco-font-label"
             >
               @for (font of fonts; track font) {
-                <option [value]="font">{{ font }}</option>
+                <mat-option [value]="font">{{ font }}</mat-option>
               }
               @if (item.fontFamily && fonts.indexOf(item.fontFamily) < 0) {
-                <option [value]="item.fontFamily">{{ item.fontFamily }}</option>
+                <mat-option [value]="item.fontFamily">{{ item.fontFamily }}</mat-option>
               }
-            </select>
+            </mat-select>
 
             <span class="props-label" i18n>Style</span>
             <div class="props-checks">
@@ -518,16 +522,17 @@
               (change)="updateDecorationNumber('length', $any($event.target).value)"
             />
 
-            <label class="props-label" for="deco-dir" i18n>Direction</label>
-            <select
+            <label class="props-label" id="deco-dir-label" for="deco-dir" i18n>Direction</label>
+            <mat-select
               id="deco-dir"
-              class="module-input"
+              class="module-input ws-dropdown"
               [value]="item.vertical ? 'v' : 'h'"
-              (change)="updateDecoration({ vertical: $any($event.target).value === 'v' })"
+              (selectionChange)="updateDecoration({ vertical: $event.value === 'v' })"
+              aria-labelledby="deco-dir-label"
             >
-              <option value="h" i18n>Horizontal</option>
-              <option value="v" i18n>Vertical</option>
-            </select>
+              <mat-option value="h" i18n>Horizontal</mat-option>
+              <mat-option value="v" i18n>Vertical</mat-option>
+            </mat-select>
 
             <label class="props-label" for="deco-weight" i18n>Thickness</label>
             <input

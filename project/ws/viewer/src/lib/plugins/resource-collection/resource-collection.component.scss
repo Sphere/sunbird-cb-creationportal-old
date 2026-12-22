@@ -1,8 +1,6 @@
 @import 'ws-mixins';
 @import 'ws-vars';
 
-
-
 .textView {
   width: calc(100% - 32px);
 }
@@ -11,27 +9,32 @@
   margin-left: 36%;
 }
 
-
-.table{
+.table {
   width: 100% !important;
-   @include breakpoint-lt-m {
-      width: 100%;
-      margin:  1em 12em 2em -1em;
-    }
+  @include breakpoint-lt-m {
+    width: 100%;
+    margin: 1em 12em 2em -1em;
+  }
 }
 
-td.mat-cell, td.mat-mdc-cell{
-  padding:10px !important;
+td.mat-cell,
+td.mat-mdc-cell {
+  padding: 10px !important;
 }
-th.mat-header-cell, th.mat-mdc-header-cell{
-   padding:10px !important;
+th.mat-header-cell,
+th.mat-mdc-header-cell {
+  padding: 10px !important;
 }
 
-.submissionbutton{
+.submissionbutton {
   font-size: 16px !important;
   @include breakpoint-lt-m {
-      font-size: 12px !important;
-
-    }
+    font-size: 12px !important;
+  }
 }
 
+// Submission history loading placeholder: shaped like the table.
+.history-skeleton {
+  gap: 12px;
+  padding: 16px 0;
+}

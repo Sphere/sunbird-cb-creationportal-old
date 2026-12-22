@@ -1,4 +1,5 @@
-import { of } from 'rxjs'
+import { HttpEventType } from '@angular/common/http'
+import { lastValueFrom, of, toArray } from 'rxjs'
 
 import { UploadService } from './upload.service'
 import { CONTENT_BASE_ENCODE, CONTENT_VIDEO_ENCODE } from '@ws/author/src/lib/constants/apiEndpoints'
@@ -68,6 +69,48 @@ describe('UploadService', () => {
       const fd = makeFormData('channel.json')
       service.upload(fd, { contentId: 'do_1' } as any)
       expect(appendSpy).not.toHaveBeenCalled()
+    })
+
+    describe('with onProgress', () => {
+      const response = { result: { artifactUrl: 'https://cdn/file.mp4' } }
+
+      it('asks for progress events and reports the share sent, then emits the body once', async () => {
+        http.post.mockReturnValue(
+          of(
+            { type: HttpEventType.Sent },
+            { type: HttpEventType.UploadProgress, loaded: 25, total: 100 },
+            { type: HttpEventType.UploadProgress, loaded: 100, total: 100 },
+            { type: HttpEventType.Response, body: response },
+          ),
+        )
+        const seen: number[] = []
+        const out = await lastValueFrom(
+          service
+            .upload(makeFormData('video.mp4'), { contentId: 'do_7' } as any, { headers: {} }, false, p => seen.push(p))
+            .pipe(toArray()),
+        )
+        expect(out).toEqual([response])
+        expect(seen).toEqual([25, 100])
+        const sent = jest.fn()
+        http.post.mockReturnValue(
+          of({ type: HttpEventType.UploadProgress, loaded: 5, total: 20 }, { type: HttpEventType.Response, body: response }),
+        )
+        await lastValueFrom(service.upload(makeFormData('clip.mp4'), { contentId: 'do_7' } as any, undefined, false, sent))
+        expect(sent).toHaveBeenCalledWith(25, { loaded: 5, total: 20, name: 'clip.mp4' })
+        expect(apiService.post).not.toHaveBeenCalled()
+        const [url, body, options] = http.post.mock.calls[0]
+        expect(url).toBe('apis/proxies/v8/upload/action/content/v3/upload/do_7')
+        expect(body).toBeInstanceOf(FormData)
+        expect(options).toEqual({ headers: {}, reportProgress: true, observe: 'events' })
+      })
+
+      it('counts an upload of unknown size as just started', async () => {
+        http.post.mockReturnValue(of({ type: HttpEventType.UploadProgress, loaded: 40 }, { type: HttpEventType.Response, body: response }))
+        const onProgress = jest.fn()
+        await lastValueFrom(service.upload(makeFormData('a.pdf'), { contentId: 'do_8' } as any, undefined, false, onProgress))
+        expect(onProgress).toHaveBeenCalledWith(0, { loaded: 40, total: undefined, name: 'a.pdf' })
+        expect(http.post.mock.calls[0][2]).toEqual({ reportProgress: true, observe: 'events' })
+      })
     })
   })
 

@@ -69,7 +69,15 @@ describe('EditMetaComponent (autocompletes)', () => {
         activeLocale: { locals: ['en'] },
       } as any,
       { detach: jest.fn(), detectChanges: jest.fn() } as any,
-      { changeLoad: { next: jest.fn() } } as any,
+      {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        progress: { value: null },
+      } as any,
       {
         ordinals: ordinals(),
         authConfig: {},

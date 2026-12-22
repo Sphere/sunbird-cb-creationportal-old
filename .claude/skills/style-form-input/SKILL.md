@@ -17,20 +17,20 @@ Angular Material 17+ MDC components (`mat-form-field`, `mat-checkbox`, …) have
 
 ## Design tokens (the one true input style)
 
-| Token | Value |
-| --- | --- |
-| Font | `Roboto, sans-serif` |
-| Border (default) | `#b8c9d9` |
-| Border (hover) | `#8aaac8` |
-| Border (focus) | `#1C5D95`, width `2px` |
-| Border radius | `8px` |
-| Padding | `8px 12px` |
-| Text color | `#0F172A` / `#1a2d45` |
-| Placeholder | `#94A3B8` |
-| Hint text | `#808080` / `#64748B`, 11–12px |
-| Error | `#EF4444` |
-| Accent (checkbox/primary) | `#1C5D95` |
-| Required asterisk | `#EF4444` (`.cc-req`) |
+| Token                     | Value                          |
+| ------------------------- | ------------------------------ |
+| Font                      | `Roboto, sans-serif`           |
+| Border (default)          | `#b8c9d9`                      |
+| Border (hover)            | `#8aaac8`                      |
+| Border (focus)            | `#1C5D95`, width `2px`         |
+| Border radius             | `8px`                          |
+| Padding                   | `8px 12px`                     |
+| Text color                | `#0F172A` / `#1a2d45`          |
+| Placeholder               | `#94A3B8`                      |
+| Hint text                 | `#808080` / `#64748B`, 11–12px |
+| Error                     | `#EF4444`                      |
+| Accent (checkbox/primary) | `#1C5D95`                      |
+| Required asterisk         | `#EF4444` (`.cc-req`)          |
 
 ## Text input
 
@@ -42,10 +42,11 @@ Angular Material 17+ MDC components (`mat-form-field`, `mat-checkbox`, …) have
   [formControlName]="'courseName'"
   placeholder="Enter the course name"
   autocomplete="off"
-  maxlength="250" />
+  maxlength="250"
+/>
 <div class="mc-field-footer">
   @if (form.get('courseName')?.invalid && form.get('courseName')?.touched) {
-    <span class="invalid-text">This field is required</span>
+  <span class="invalid-text">This field is required</span>
   }
   <span class="mt-hint">{{ form.get('courseName')?.value?.length || 0 }}/250</span>
 </div>
@@ -65,19 +66,29 @@ Angular Material 17+ MDC components (`mat-form-field`, `mat-checkbox`, …) have
   box-sizing: border-box;
   transition: border-color 0.15s;
 
-  &:hover  { border-color: #8aaac8; }
-  &:focus  { outline: none; border-color: #1C5D95; border-width: 2px; }
-  &::placeholder { color: #94A3B8; }
+  &:hover {
+    border-color: #8aaac8;
+  }
+  &:focus {
+    outline: none;
+    border-color: #1c5d95;
+    border-width: 2px;
+  }
+  &::placeholder {
+    color: #94a3b8;
+  }
 }
 
 .module-input.ng-invalid.ng-touched,
 .module-input.ng-invalid.ng-dirty {
-  border-color: #EF4444;
-  &:focus { border-color: #EF4444; }
+  border-color: #ef4444;
+  &:focus {
+    border-color: #ef4444;
+  }
 }
 
 .invalid-text {
-  color: #EF4444;
+  color: #ef4444;
   font-family: Roboto, sans-serif;
   font-size: 12px;
   display: block;
@@ -109,12 +120,12 @@ Angular Material 17+ MDC components (`mat-form-field`, `mat-checkbox`, …) have
   cursor: pointer;
   user-select: none;
 
-  input[type="checkbox"] {
+  input[type='checkbox'] {
     width: 16px;
     height: 16px;
     min-width: 16px;
     margin: 0;
-    accent-color: #1C5D95;
+    accent-color: #1c5d95;
     border-radius: 3px;
     cursor: pointer;
   }
@@ -147,8 +158,8 @@ If a Material field genuinely can't be replaced, restyle it via MDC CSS custom p
 ```scss
 ::ng-deep .mat-mdc-form-field {
   --mdc-outlined-text-field-container-shape: 8px;
-  --mdc-outlined-text-field-outline-color: #CBD5E1;
-  --mdc-outlined-text-field-focus-outline-color: #1C5D95;
+  --mdc-outlined-text-field-outline-color: #cbd5e1;
+  --mdc-outlined-text-field-focus-outline-color: #1c5d95;
   --mdc-outlined-text-field-focus-outline-width: 2px;
   --mdc-outlined-text-field-input-text-font: Roboto, sans-serif;
 }
@@ -162,4 +173,4 @@ If a Material field genuinely can't be replaced, restyle it via MDC CSS custom p
 - [ ] Inline validation, helper/hint text, required indicator, char counter preserved
 - [ ] No `!important` fighting a global utility class
 - [ ] Error/touched states styled; field works with `formControlName`/`[(ngModel)]`
-- [ ] Angular 21 standards (CLAUDE.md §3): `@if`/`@for` control flow in the template; strongly-typed reactive form (no `any`)
+- [ ] Angular 21 standards (CLAUDE.md "Angular 21 coding standards"): `@if`/`@for` control flow in the template; strongly-typed reactive form (no `any`)

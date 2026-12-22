@@ -16,11 +16,12 @@ import { NotificationComponent } from './components/notification/notification.co
 import { BtnPageBackModule } from '@ws-widget/collection'
 
 import { PipeLimitToModule } from '../../../../../../../library/ws-widget/utils/src/public-api'
-
+import { SkeletonModule } from '@ws-widget/utils'
 
 @NgModule({
   declarations: [NotificationComponent],
   imports: [
+    SkeletonModule,
     CommonModule,
     NotificationRoutingModule,
     MatToolbarModule,
@@ -35,4 +36,4 @@ import { PipeLimitToModule } from '../../../../../../../library/ws-widget/utils/
     MatProgressSpinnerModule,
   ],
 })
-export class NotificationModule { }
+export class NotificationModule {}

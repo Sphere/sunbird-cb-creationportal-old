@@ -90,7 +90,16 @@ describe('ModuleCreationComponent (logic)', () => {
     router = { navigateByUrl: jest.fn(), navigate: jest.fn() }
     profanityService = { startProfanity: jest.fn().mockReturnValue(of({})) }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     accessService = { authoringConfig: {}, hasRole: jest.fn().mockReturnValue(true) }
     uploadService = { upload: jest.fn().mockReturnValue(of({})) }
     http = { get: jest.fn().mockReturnValue(of({})), post: jest.fn().mockReturnValue(of({})) }

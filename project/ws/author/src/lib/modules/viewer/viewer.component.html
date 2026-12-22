@@ -1,13 +1,19 @@
 <div style="height: 100vh; top: 0px; left: 0px; position: fixed; right: 0px; bottom: 0px; z-index: 1000">
   <mat-toolbar style="display: flex; justify-content: center; height: auto">
-    <mat-label class="padding-s font-size-m" i18n>Device Type</mat-label>
-    <mat-form-field class="font-size-m">
-      <mat-select [(value)]="selected">
-        <mat-option style="z-index: 1002" *ngFor="let device of previewDevices" [value]="device">
-          {{ device.viewValue }}
-        </mat-option>
+    <label class="padding-s font-size-m" id="viewer-device-type-label" for="viewer-device-type" i18n>Device Type</label>
+    <div class="viewer-device-select">
+      <mat-select
+        id="viewer-device-type"
+        class="ws-input ws-dropdown"
+        [value]="selected"
+        (selectionChange)="selected = $event.value"
+        aria-labelledby="viewer-device-type-label"
+      >
+        @for (device of previewDevices; track $index) {
+          <mat-option [value]="device">{{ device.viewValue }}</mat-option>
+        }
       </mat-select>
-    </mat-form-field>
+    </div>
   </mat-toolbar>
   <div style="display: flex; justify-content: center; overflow: hidden; padding: 8px" class="mat-toolbar">
     <iframe
