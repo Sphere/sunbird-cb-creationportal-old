@@ -114,7 +114,7 @@
 }
 
 .rf__body {
-  padding: 16px;
+  padding: 12px;
 }
 
 .rf__audio audio {
@@ -128,10 +128,93 @@
   border-radius: 8px;
 }
 
+// Our own page bar, the same controls as the course player's: the viewer's toolbar is hidden.
+.rf__pdfbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 6px;
+  border-bottom: 1px solid #e6edf4;
+  background: #fff;
+}
+
+.rf__tool,
+.rf__zoom {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 28px;
+  border: 1px solid #dde8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: #1c5d95;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: #f1f6fb;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    color: #94a3b8;
+    cursor: not-allowed;
+  }
+}
+
+.rf__tool {
+  width: 28px;
+  padding: 0;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+.rf__zoom {
+  min-width: 68px;
+  padding: 0 8px;
+  font:
+    500 13px/1 Roboto,
+    sans-serif;
+}
+
+.rf__pages {
+  min-width: 96px;
+  color: #334155;
+  font-size: 13px;
+  text-align: center;
+}
+
+.rf__spacer {
+  flex: 1;
+}
+
+.rf__pdfdoc {
+  position: relative;
+  background: #eef2f6;
+}
+
+.rf__pdfloading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748b;
+  font-size: 13px;
+  background: #eef2f6;
+}
+
 .rf__frame {
   display: block;
   width: 100%;
-  height: 420px;
+  height: 300px;
   border: 1px solid #e6edf4;
   border-radius: 8px;
   background: #fff;

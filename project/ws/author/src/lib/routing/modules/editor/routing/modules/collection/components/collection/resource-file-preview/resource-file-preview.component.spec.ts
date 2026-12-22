@@ -1,7 +1,14 @@
 import { Component, NO_ERRORS_SCHEMA, signal } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { By } from '@angular/platform-browser'
-import { ResourceFileKind, ResourceFilePreviewComponent } from './resource-file-preview.component'
+import { pdfDefaultOptions } from 'ngx-extended-pdf-viewer'
+import {
+  displayFileName,
+  PDF_ASSETS_FOLDER,
+  PDF_PREVIEW_HEIGHT,
+  ResourceFileKind,
+  ResourceFilePreviewComponent,
+} from './resource-file-preview.component'
 
 @Component({
   standalone: false,
@@ -130,6 +137,107 @@ describe('ResourceFilePreviewComponent', () => {
       fixture.detectChanges()
       ;(el().querySelector('.rf__scorm button') as HTMLButtonElement).click()
       expect(host.opened).toBe(1)
+    })
+  })
+
+  describe('PDF preview', () => {
+    const bar = (): HTMLElement => el().querySelector('.rf__pdfbar') as HTMLElement
+    const button = (label: string): HTMLButtonElement => bar().querySelector(`[aria-label="${label}"]`) as HTMLButtonElement
+
+    beforeEach(() => {
+      host.src.set('blob:notes')
+      fixture.detectChanges()
+    })
+
+    it('keeps the preview short so the fields below stay in view', () => {
+      expect(preview().pdfHeight).toBe(PDF_PREVIEW_HEIGHT)
+      expect(parseInt(PDF_PREVIEW_HEIGHT, 10)).toBeLessThanOrEqual(260)
+    })
+
+    it('points the viewer at the PDF engine the build ships, as the course player does', () => {
+      expect(PDF_ASSETS_FOLDER).toBe('bleeding-edge')
+      expect(pdfDefaultOptions.assetsFolder).toBe('bleeding-edge')
+    })
+
+    it('shows its own page bar, waiting for the document', () => {
+      expect(bar().querySelector('.rf__pages')!.textContent!.trim()).toBe('Loading…')
+      expect(button('Previous page').disabled).toBe(true)
+      expect(button('Next page').disabled).toBe(true)
+      expect(button('Zoom in').disabled).toBe(true)
+    })
+
+    it('counts the pages once loaded and pages through them within bounds', () => {
+      preview().onPagesLoaded({ pagesCount: 3 })
+      fixture.detectChanges()
+      expect(bar().querySelector('.rf__pages')!.textContent!.trim()).toBe('Page 1 of 3')
+      expect(button('Previous page').disabled).toBe(true)
+
+      button('Next page').click()
+      button('Next page').click()
+      fixture.detectChanges()
+      expect(preview().pdfPage()).toBe(3)
+      expect(button('Next page').disabled).toBe(true)
+
+      preview().goToPage(4)
+      preview().goToPage(0)
+      expect(preview().pdfPage()).toBe(3)
+      button('Previous page').click()
+      expect(preview().pdfPage()).toBe(2)
+    })
+
+    it('ignores a page count it cannot use', () => {
+      preview().onPagesLoaded({ pagesCount: 0 })
+      expect(preview().pdfPages()).toBe(0)
+      preview().goToPage(2)
+      expect(preview().pdfPage()).toBe(1)
+    })
+
+    it('zooms in steps between 25% and 300%, and back to the whole page', () => {
+      preview().onPagesLoaded({ pagesCount: 1 })
+      fixture.detectChanges()
+      expect(preview().zoomLabel()).toBe('Fit page')
+      button('Zoom in').click()
+      expect(preview().pdfZoom()).toBe(50)
+      expect(preview().zoomLabel()).toBe('50%')
+      for (let i = 0; i < 20; i += 1) {
+        preview().zoomBy(1)
+      }
+      expect(preview().pdfZoom()).toBe(300)
+      for (let i = 0; i < 20; i += 1) {
+        preview().zoomBy(-1)
+      }
+      expect(preview().pdfZoom()).toBe(25)
+      ;(bar().querySelector('.rf__zoom') as HTMLButtonElement).click()
+      expect(preview().pdfZoom()).toBe('page-fit')
+    })
+
+    it('starts a new file at its first page, with the whole page in view', () => {
+      preview().onPagesLoaded({ pagesCount: 5 })
+      preview().goToPage(4)
+      preview().zoomBy(1)
+      host.src.set('blob:other')
+      fixture.detectChanges()
+      expect(preview().pdfPage()).toBe(1)
+      expect(preview().pdfPages()).toBe(0)
+      expect(preview().pdfZoom()).toBe('page-fit')
+    })
+  })
+
+  describe('file name', () => {
+    it('shows the name the author uploaded, not the stored one, and keeps the full name as a tooltip', () => {
+      const stored = 'do_2147285016198594561568_1797912806383_testbihar14122026822da145certificate21797912805061.pdf'
+      host.fileName.set(stored)
+      fixture.detectChanges()
+      const name = el().querySelector('.rf__name') as HTMLElement
+      expect(name.textContent!.trim()).toBe('testbihar14122026822da145certificate2.pdf')
+      expect(name.title).toBe(stored)
+    })
+
+    it('leaves any other name as it is', () => {
+      expect(displayFileName('Week 1 notes.pdf')).toBe('Week 1 notes.pdf')
+      expect(displayFileName('do_123_notes.pdf')).toBe('do_123_notes.pdf')
+      expect(displayFileName(undefined)).toBe('')
+      expect(displayFileName('  do_1_1797912806383_lesson.mp3 ')).toBe('lesson.mp3')
     })
   })
 })
