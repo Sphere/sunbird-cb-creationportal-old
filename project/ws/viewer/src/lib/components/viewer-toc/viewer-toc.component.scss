@@ -40,16 +40,20 @@
 .resource-container {
   display: flex;
   align-items: flex-start;
-  padding: 10px 16px;
+  padding: 12px 20px;
   width: 100%;
   box-sizing: border-box;
-  border-bottom: 1px solid #dde8f0;
+  border-bottom: 1px solid #e6edf3;
+  border-left: 3px solid transparent;
   transition: background 0.15s ease;
 
+  &:hover {
+    background-color: #f7fafd;
+  }
+
   &.content-active-bg {
-    background-color: #e7f2fa;
-    border-left: 3px solid #1c5d95;
-    padding-left: 13px; // compensate for the 3px border
+    background-color: #eef5fb;
+    border-left-color: #1c5d95;
   }
 
   .resource-meta {
@@ -62,7 +66,7 @@
 .toc-item-title {
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: 500;
   line-height: 1.4;
   color: #1d2b36;
   margin: 0 0 4px;
@@ -73,7 +77,6 @@
 // Active link overrides
 a.content-active .toc-item-title {
   color: #154976;
-  font-weight: 500;
 }
 
 // Module h3 title
@@ -242,4 +245,53 @@ a.disabled {
 
 .toc-skeleton-stats {
   gap: 18px;
+}
+
+// ── Panel heading: the course, how many resources, and which one is open ─────
+.toc-head {
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid #e6edf3;
+  background: #fff;
+  font-family: Roboto, sans-serif;
+}
+
+.toc-head__eyebrow {
+  margin: 0 0 4px;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.toc-head__title {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 22px;
+  color: #1a2d45;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.toc-head__meta {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: #64748b;
+}
+
+// "PDF · 10m": the type, then the duration after a dot.
+.resource-meta .flex .type-name {
+  font-weight: 500;
+  color: #334155;
+}
+
+.resource-meta .flex .type-name + span:not(:empty)::before {
+  content: '·';
+  margin-right: 6px;
+  color: #94a3b8;
 }

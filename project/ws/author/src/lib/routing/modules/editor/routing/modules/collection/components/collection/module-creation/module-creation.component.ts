@@ -131,6 +131,9 @@ import {
 } from '@ws/author/src/lib/modules/shared/components/zip-upload-dialogs/zip-package.util'
 import { NO_CONFIG_DEFAULT, configDefault, emptiedFieldValue, isBooleanConfigField } from '@ws/author/src/lib/utils/config-default'
 import { levelFromName, mergeLevelLinks } from '@ws/author/src/lib/utils/competency-levels'
+import { nameAfterUpload } from '@ws/author/src/lib/modules/shared/utils/resource-name'
+import { packageProxyUrl } from '@ws/viewer/src/lib/plugins/html/html-package-url'
+import { ResourceFileKind } from '../resource-file-preview/resource-file-preview.component'
 import {
   CompetencyInfo,
   competencyRefs,
@@ -331,6 +334,14 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   uploadText!: string
   uploadFileName: string = ''
   uploadVideoUrl: string = ''
+  /** What the uploaded-file card previews for PDF and audio: the saved file, or the picked one while it uploads. */
+  previewSrc = ''
+  /** The uploaded HTML or SCORM package's entry page, through the content proxy. */
+  previewPackageUrl = ''
+  /** The picked file's local URL, released when the preview moves on. */
+  private localPreviewUrl = ''
+  /** The open assessment's saved "Show correct answer popup" value, to tell whether the author changed it. */
+  savedCorrectAnswerPopUp: boolean | undefined = undefined
   uploadIcon!: string
   isSelfAssessment: boolean = false
   hideModule: boolean = false
@@ -412,6 +423,87 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.router.navigateByUrl(
       `/author/viewer/${route}/${target.identifier}?collectionId=${this.courseData.identifier}&collectionType=Course`,
     )
+  }
+
+  /** The format of the open resource's file, from the file types its upload accepts. */
+  get resourceFileKind(): ResourceFileKind | null {
+    switch (this.acceptType) {
+      case '.pdf':
+        return 'pdf'
+      case '.mp3':
+        return 'audio'
+      case '.mp4, .m4v':
+        return 'video'
+      case '.zip':
+        return this.zipPackageType === 'html' ? 'html' : 'scorm'
+      default:
+        return null
+    }
+  }
+
+  /** A package that is uploaded and saved can be opened in the course player (SCORM is not previewed inline). */
+  get canOpenFileInPlayer(): boolean {
+    return !!this.previewPackageUrl && this.isPlayableResource(this.content)
+  }
+
+  openFileInPlayer(): void {
+    if (!this.canOpenFileInPlayer || !this.courseData) {
+      return
+    }
+    const route = VIEWER_ROUTE_FROM_MIME(this.content.mimeType)
+    this.router.navigateByUrl(
+      `/author/viewer/${route}/${this.content.identifier}?collectionId=${this.courseData.identifier}&collectionType=Course`,
+    )
+  }
+
+  /** Points the uploaded-file preview at a saved resource's file. */
+  showSavedFilePreview(content: any): void {
+    this.clearFilePreview()
+    if (!content || !content.artifactUrl) {
+      return
+    }
+    if (content.mimeType === 'application/vnd.ekstep.html-archive') {
+      this.previewPackageUrl = content.streamingUrl ? packageProxyUrl(content.streamingUrl, content.entryPoint || '') : ''
+    } else if (content.mimeType === 'application/pdf' || content.mimeType === 'audio/mpeg') {
+      this.previewSrc = this.generateUrl(content.artifactUrl) || content.artifactUrl
+    }
+  }
+
+  /** Shows a picked PDF or audio file straight away, while it uploads. */
+  showPickedFilePreview(file: File): void {
+    this.clearFilePreview()
+    if ((this.mimeType === 'application/pdf' || this.mimeType === 'audio/mpeg') && typeof URL.createObjectURL === 'function') {
+      this.localPreviewUrl = URL.createObjectURL(file)
+      this.previewSrc = this.localPreviewUrl
+    }
+  }
+
+  clearFilePreview(): void {
+    if (this.localPreviewUrl && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(this.localPreviewUrl)
+    }
+    this.localPreviewUrl = ''
+    this.previewSrc = ''
+    this.previewPackageUrl = ''
+  }
+
+  /**
+   * After an upload the resource is named after its file when it still has the placeholder name
+   * ("Resource"); a name the author typed is kept. Only the form that is on screen changes.
+   */
+  nameResourceFromFile(fileName: string): void {
+    if (this.isOnClickOfResourceTypeEnabled) {
+      const control = this.resourcePdfForm && this.resourcePdfForm.get('name')
+      if (control) {
+        const next = nameAfterUpload(control.value, fileName)
+        if (next !== control.value) {
+          control.setValue(next)
+          control.markAsDirty()
+        }
+      }
+    } else {
+      this.moduleName = nameAfterUpload(this.moduleName, fileName)
+    }
   }
 
   private isPlayableResource(node: any): boolean {
@@ -619,6 +711,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   ngOnDestroy() {
+    this.clearFilePreview()
     if (this.activeIndexSubscription) {
       this.activeIndexSubscription.unsubscribe()
     }
@@ -2384,6 +2477,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async resourceLinkSave() {
+    // Errors show once the author has touched a field or tried to save, not on arrival.
+    this.resourceLinkForm.markAllAsTouched()
     // tslint:disable-next-line:no-console
     console.log(' this.resourceLinkForm', this.resourceLinkForm)
     if (this.resourceLinkForm.status == 'INVALID' && !this.isAssessmentOrQuizEnabled) {
@@ -2495,6 +2590,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       if (confirm) {
         this.contentService.removeListOfFilesAndUpdatedIPR(this.currentContent)
         this.uploadFileName = ''
+        this.clearFilePreview()
         this.videoQuestions = []
         this.uploadVideoUrl = ''
         this.videoActualDuration = null
@@ -2623,6 +2719,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     // tslint:disable-next-line:no-console
     console.log(type)
     this.resourceType = name
+    this.clearFilePreview()
     this.independentResourceCount = this.independentResourceCount + 1
     this.independentResourceNames.push({ name: 'Resource ' + this.independentResourceCount })
     this.loader.setLabel('Adding the resource')
@@ -2852,6 +2949,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.duration = content.duration
     this.isPdfOrAudioOrVedioEnabled = false
     this.uploadVideoUrl = ''
+    this.showSavedFilePreview(content)
+    this.savedCorrectAnswerPopUp = content.isCorrectAnswerPopUp
     this.videoActualDuration = null
 
     this.videoQuestions = []
@@ -2980,10 +3079,17 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       }, 50)
       return
     }
-    if (content.name !== this.moduleName && this.moduleName && !this.isSelfAssessment) {
+    const nameChanged = content.name !== this.moduleName && !!this.moduleName
+    // The builder opens without the form's Save, so a changed answer popup setting is saved here
+    // with the name; it used to be lost unless the author pressed Save first.
+    const popUpChanged = this.isAssessmentResource && content.isCorrectAnswerPopUp !== this.savedCorrectAnswerPopUp
+    if ((nameChanged || popUpChanged) && !this.isSelfAssessment) {
       const requestBody: any = {
-        name: this.moduleName,
+        name: this.moduleName || content.name,
         versionKey: this.updatedVersionKey,
+      }
+      if (this.isAssessmentResource) {
+        requestBody.isCorrectAnswerPopUp = this.correctAnswerPopUpToSave()
       }
 
       const body = {
@@ -2997,6 +3103,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           console.log('info', info, this.content)
           if (info) {
             this.editItem = ''
+            this.savedCorrectAnswerPopUp = content.isCorrectAnswerPopUp
             this.initService.updateAssessment(content)
           } else {
             // Nothing to mount — don't leave the loader spinning.
@@ -3035,6 +3142,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       const requestBody: any = {
         name: this.resourceLinkForm.value.name,
         versionKey: this.updatedVersionKey,
+      }
+      if (this.isAssessmentResource) {
+        requestBody.isCorrectAnswerPopUp = this.correctAnswerPopUpToSave()
       }
 
       const body = {
@@ -3350,6 +3460,11 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   // Quiz (isAssessment === false), a Self Assessment (isSelfAssessment), or any
   // other resource type (pdf/audio/video/link). Gate on the assessment mimeType so
   // a stale `isAssessment` flag leaking onto a non-assessment resource can't show it.
+  /** The answer popup setting as it is saved: unset means on, the same default as resourceLinkSave. */
+  correctAnswerPopUpToSave(): boolean {
+    return this.content && this.content.isCorrectAnswerPopUp !== undefined ? !!this.content.isCorrectAnswerPopUp : true
+  }
+
   get isAssessmentResource(): boolean {
     return this.content?.mimeType === 'application/json' && !!this.content?.isAssessment && !this.isSelfAssessment
   }
@@ -4526,6 +4641,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       this.iprChecked()
     } else {
       this.file = file
+      this.showPickedFilePreview(file)
       if (this.mimeType === 'video/mp4' || this.mimeType === 'audio/mpeg') {
         this.getDuration()
       } else if (this.mimeType === 'application/vnd.ekstep.html-archive') {
@@ -5201,6 +5317,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             this.fileUploadForm.controls['streamingUrl'].setValue(v ? this.generateStreamUrl(artifactUrl) : '')
             this.fileUploadForm.controls['entryPoint'].setValue(this.entryPoint ? this.entryPoint : '')
             this.fileUploadForm.controls.duration.setValue(this.duration)
+            this.previewPackageUrl = v && artifactUrl ? packageProxyUrl(this.generateStreamUrl(artifactUrl), this.entryPoint || '') : ''
+          }
+          if ((this.mimeType === 'application/pdf' || this.mimeType === 'audio/mpeg') && v && artifactUrl) {
+            // Preview the uploaded copy, which is what learners get, instead of the local one.
+            this.clearFilePreview()
+            this.previewSrc = this.generateUrl(artifactUrl) || artifactUrl
           }
 
           if (this.mimeType === 'video/mp4') {
@@ -5225,6 +5347,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       .subscribe(
         _ => {
           // this.loader.changeLoad.next(false)
+          this.nameResourceFromFile(this.file ? (this.file as File).name : '')
           this.storeData()
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -5243,6 +5366,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         () => {
           this.loader.changeLoad.next(false)
           this.uploadFileName = ''
+          this.clearFilePreview()
           this.file = null
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
