@@ -542,6 +542,9 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
    * record which child is which level. See planCompetencyChange for how children are matched.
    */
   async eventSelection(event: any, comp: any) {
+    if (!this.isEditEnabled) {
+      return
+    }
     // this.contentForm.controls.name.setValue(event.name)
     // this.contentForm.controls.description.setValue(event.description)
     // this.competencies_v1 = event

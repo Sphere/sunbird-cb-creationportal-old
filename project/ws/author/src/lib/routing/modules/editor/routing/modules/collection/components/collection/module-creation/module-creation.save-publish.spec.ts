@@ -137,7 +137,12 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       changeLoadState: jest.fn(),
       hold: jest.fn(() => jest.fn()),
     }
-    accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
+    accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
+      userId: 'u1',
+      userName: 'User One',
+      hasRole: jest.fn().mockReturnValue(false),
+    }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'a.pdf' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
     initService = {

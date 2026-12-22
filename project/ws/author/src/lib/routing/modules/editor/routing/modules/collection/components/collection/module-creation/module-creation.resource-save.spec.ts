@@ -90,7 +90,12 @@ describe('ModuleCreationComponent (resource save path)', () => {
       changeLoadState: jest.fn(),
     }
     loader.hold = jest.fn(() => loader.release)
-    accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
+    accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
+      userId: 'u1',
+      userName: 'User One',
+      hasRole: jest.fn().mockReturnValue(false),
+    }
     uploadService = { upload: jest.fn().mockReturnValue(of({ name: 'ok', artifactUrl: 'https://cdn/bucket/x.png' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
     initService = {

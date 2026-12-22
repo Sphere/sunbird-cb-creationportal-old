@@ -143,7 +143,12 @@ describe('ModuleCreationComponent (reviewer workflow)', () => {
       { startProfanity: jest.fn().mockReturnValue(of({})) } as any,
       snackBar,
       loader,
-      { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) } as any,
+      {
+        canEditCourse: jest.fn().mockReturnValue(true),
+        userId: 'u1',
+        userName: 'User One',
+        hasRole: jest.fn().mockReturnValue(false),
+      } as any,
       { upload: jest.fn().mockReturnValue(of({})) } as any,
       { post: jest.fn().mockReturnValue(of({})) } as any,
       initService,
@@ -384,13 +389,28 @@ describe('ModuleCreationComponent (reviewer workflow)', () => {
 
     it('warns when a resource is in an unpublishable state', async () => {
       await component.contentPublish([resource({ status: 'Draft', reviewerStatus: 'Draft' })])
-      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('not correct'), undefined, { duration: 3000 })
+      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
     })
 
     it('warns when the publish call reports a failure', async () => {
       editorService.publishContent.mockReturnValue(failed())
       await component.contentPublish([resource()])
-      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('not correct'), undefined, { duration: 3000 })
+      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
+    })
+
+    it('sends the publishing dialog the course as it now is, so it offers Publish Resources again', async () => {
+      editorService.publishContent.mockReturnValue(failed())
+      editorService.readcontentV3.mockReturnValue(of({ identifier: 'do_course', children: [] }))
+      await component.contentPublish([resource()])
+      expect(initService.publishData).toHaveBeenCalledWith({ identifier: 'do_course', children: [] })
+      expect(snackBar.open).not.toHaveBeenCalledWith(expect.stringContaining('retire'), undefined, { duration: 3000 })
+    })
+
+    it('leaves the dialog as it is when that read fails', async () => {
+      editorService.publishContent.mockReturnValue(failed())
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+      await component.contentPublish([resource()])
+      expect(initService.publishData).not.toHaveBeenCalled()
     })
 
     it('surfaces the transport error when the publish call rejects', async () => {

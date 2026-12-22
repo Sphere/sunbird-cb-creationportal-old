@@ -518,6 +518,13 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       }
     }
   }
+  /** View only: the signed-in user may not change this course (see AccessControlService.canEditCourse). */
+  isReadOnlyCourse(): boolean {
+    const id = this.currentCourseId || this.courseId || this.router.url.split('/')[3]
+    const course = id ? this.contentService.getUpdatedMeta(id) : undefined
+    return !!course && !this.accessControlSvc.canEditCourse(course)
+  }
+
   canShow(role: string): boolean {
     switch (role) {
       case 'review':
@@ -550,7 +557,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
     const content = this.contentService.getUpdatedMeta(this.courseId)
     const isCreator =
       this._configurationsService.userProfile && this._configurationsService.userProfile.userId === content.createdBy ? true : false
-    this.checkCreator = isCreator
+    this.checkCreator = isCreator && !this.isReadOnlyCourse()
     // console.log("this.parentNodeId = " + this.courseId)
     // this.expandNodesById([this.parentNodeId])
     this.createTopicForm = this.fb.group({
@@ -854,7 +861,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       this.loaderService.changeLoad.next(true)
     }
 
-    if (this.resourseSelected !== '') {
+    if (this.resourseSelected !== '' && !this.isReadOnlyCourse()) {
       this.update()
     }
     const url = this.router.url
@@ -867,20 +874,24 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       this.currentCourseId = this.courseID
     }
     console.log('this.currentCourseId', this.currentCourseId)
-    const updatedContent = this.contentService.upDatedContent || {}
+    // View only (a reviewer, a publisher, or the creator while it is in review): nothing is
+    // written, so the "nothing to save" path below moves to the next step as before.
+    const readOnly = this.isReadOnlyCourse()
+    const updatedContent = readOnly ? {} : this.contentService.upDatedContent || {}
+    const changedHierarchy = readOnly ? {} : this.storeService.changedHierarchy
     // console.log(updatedContent)
     if (this.viewMode === 'assessment') {
-      this.triggerQuizSave = true
+      this.triggerQuizSave = !readOnly
     } else if (this.viewMode === 'upload') {
       // TODO  console.log('viewmode', this.viewMode)
-      this.triggerUploadSave = true
+      this.triggerUploadSave = !readOnly
     }
 
     if (
       (Object.keys(updatedContent).length &&
         Object.values(updatedContent).length &&
         JSON.stringify(Object.values(updatedContent)[0]) !== '{}') ||
-      Object.keys(this.storeService.changedHierarchy).length
+      Object.keys(changedHierarchy).length
     ) {
       this.isChanged = true
       this.loaderService.setLabel('Saving your changes')
@@ -1606,11 +1617,13 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         this.loaderService.changeLoad.next(false)
       } else {
         this.loaderService.changeLoad.next(false)
-        this.snackBar.open(
-          'The status of the resources present in the course is not correct, please retire the course and start over again',
-          undefined,
-          { duration: 3000 },
-        )
+        this.snackBar.open('Some resources could not be published. Use Publish Resources to try them again.', undefined, { duration: 3000 })
+        // The publishing dialog shows each resource's state: send it the course as it now is,
+        // so it stops waiting and offers Publish Resources again for the ones that did not go.
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+          next: (data: any) => this.initService.publishData(data),
+          error: (_error: unknown) => undefined,
+        })
         // this.snackBar.openFromComponent(NotificationComponent, {
         //   data: {
         //     type: Notify.SAVE_FAIL,
@@ -3332,7 +3345,8 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         }
         const isCreator =
           this._configurationsService.userProfile && this._configurationsService.userProfile.userId === content.createdBy ? true : false
-        this.checkCreator = isCreator
+        // The quiz, link and file editors lock their forms on this: also when the course is view only.
+        this.checkCreator = isCreator && !this.isReadOnlyCourse()
         if (this.isSelfAssessment) {
           this.header = 'Self Assessment Details'
           this.steps = [

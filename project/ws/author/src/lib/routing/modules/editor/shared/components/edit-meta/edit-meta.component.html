@@ -360,7 +360,14 @@
   </mat-sidenav>
 
   <!-- ── Main Content ────────────────────────────────────────────────────── -->
-  <div id="edit-meta" [ngClass]="{ disable: !isEditEnabled }">
+  @if (contentMeta && !isEditEnabled) {
+    <p class="em-readonly-note" role="note">
+      <mat-icon aria-hidden="true">visibility</mat-icon>
+      <span>View only. Only the creator can change these details while the course is a draft.</span>
+    </p>
+  }
+  <!-- View only: inert blocks the mouse and the keyboard alike (the old fade only stopped clicks). -->
+  <div id="edit-meta" [class.em-readonly]="!isEditEnabled" [attr.inert]="isEditEnabled ? null : ''">
     <div class="em-page">
       <!-- ── 2-column page grid ── -->
       <div class="em-grid">

@@ -376,6 +376,9 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
   }
 
   deleteCompetancy(competency: any) {
+    if (!this.isEditEnabled) {
+      return
+    }
     let id = this.parentContent || ''
     let data: any
 
@@ -571,6 +574,9 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
    * the author is told. A self assessment root is left alone: course settings handles its language.
    */
   async onCourseLanguageChange(lang: string): Promise<void> {
+    if (!this.isEditEnabled) {
+      return
+    }
     const language = competencyLanguage(lang) || 'en'
     const id = this.parentContent || ''
     const languageName = this.languageList.find((item: any) => item.value === language)?.name || language
@@ -788,7 +794,9 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
             this.sumDuration = this.resourceDurat.reduce((a: any, b: any) => a + b)
             // tslint:disable-next-line:no-console
             console.log(this.sumDuration.toString(), this.contentMeta.duration)
-            if (this.sumDuration.toString() !== this.contentMeta.duration) {
+            // Only someone who can edit the course stores the corrected duration: opening it to
+            // review or publish used to write to it.
+            if (this.sumDuration.toString() !== this.contentMeta.duration && this.accessService.canEditCourse(this.contentMeta)) {
               let requestBody: any
               requestBody = {
                 request: {

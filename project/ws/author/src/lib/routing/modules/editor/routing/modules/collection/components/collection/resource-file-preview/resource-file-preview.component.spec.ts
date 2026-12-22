@@ -19,6 +19,7 @@ import {
       [src]="src()"
       [packageUrl]="packageUrl()"
       [canOpenInPlayer]="canOpen()"
+      [readOnly]="readOnly()"
       (remove)="removed = removed + 1"
       (openInPlayer)="opened = opened + 1"
     >
@@ -32,6 +33,7 @@ class HostComponent {
   src = signal('')
   packageUrl = signal('')
   canOpen = signal(false)
+  readOnly = signal(false)
   removed = 0
   opened = 0
 }
@@ -238,6 +240,19 @@ describe('ResourceFilePreviewComponent', () => {
       expect(displayFileName('do_123_notes.pdf')).toBe('do_123_notes.pdf')
       expect(displayFileName(undefined)).toBe('')
       expect(displayFileName('  do_1_1797912806383_lesson.mp3 ')).toBe('lesson.mp3')
+    })
+  })
+
+  describe('view only', () => {
+    it('offers Remove file to someone who can edit', () => {
+      expect(el().querySelector('.rf__remove')).not.toBeNull()
+    })
+
+    it('hides Remove file from a reviewer or publisher, and keeps the preview', () => {
+      host.readOnly.set(true)
+      fixture.detectChanges()
+      expect(el().querySelector('.rf__remove')).toBeNull()
+      expect(el().querySelector('.rf__name')!.textContent!.trim()).toBe('notes.pdf')
     })
   })
 })
