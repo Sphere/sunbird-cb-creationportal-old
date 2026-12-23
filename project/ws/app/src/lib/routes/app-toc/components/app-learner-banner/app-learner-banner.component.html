@@ -4,38 +4,33 @@
       <mat-icon>chevron_left</mat-icon>
     </button>
     <div class="duration-block">
-      <img loading="lazy" src=".\cbp-assets\icons\clock.svg" alt="duration" />
+      <img loading="lazy" src="/cbp-assets/icons/clock.svg" alt="" width="18" height="18" />
+      <span class="sr-only">Duration</span>
       <span>{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
     </div>
   </div>
 
-  <span class="cne-block" *ngIf="content?.cneName && content?.cneName != ' '"> CNE hours: {{ content.cneName }} </span>
+  <span class="cne-block" *ngIf="content?.cneName && content?.cneName != ' '">CNE hours {{ content.cneName }}</span>
 
   <div class="banner-title">{{ content?.name }}</div>
 
-  <div class="banner-source" *ngIf="content?.creator">
-    <span i18n>By</span>:
+  <!-- Hidden when there is no source to show, instead of a bare "By:". -->
+  <div class="banner-source" *ngIf="content?.creator && content?.sourceName">
+    <span>By</span>
     <button type="button" class="btn-reset blue-link cursor-pointer" (click)="showOrgprofile(content?.sourceName)">
       {{ content?.sourceName }}
     </button>
   </div>
 
-  <div class="rating-block">
-    <span class="average-rating">N/A</span>
+  <div class="rating-block" role="img" aria-label="Not rated yet">
     <ng-container>
-      <img *ngFor="let star of stars; let i = index" [src]="getStarImage(i)" alt="Star" />
+      <img *ngFor="let star of stars; let i = index" [src]="getStarImage(i)" alt="" class="rating-star" />
     </ng-container>
-    <span class="total-rating">( 5 )</span>
+    <span class="total-rating">Not rated yet</span>
   </div>
 
   <div class="progress-row">
-    <mat-progress-bar
-      [mode]="'determinate'"
-      [value]="optmisticPercentage"
-      class="banner-progress"
-      [attr.aria-labelledby]="'m-c-' + content?.identifier"
-      i18n-aria-label
-    >
+    <mat-progress-bar [mode]="'determinate'" [value]="optmisticPercentage" class="banner-progress" aria-label="Course progress">
     </mat-progress-bar>
     <span class="progress-value">{{ optmisticPercentage }}%</span>
   </div>
@@ -48,21 +43,21 @@
         (click)="openDetails(content, tocConfig)"
         aria-label="Details"
       >
-        <img loading="lazy" src=".\cbp-assets\icons\details.svg" alt="details" />
+        <img loading="lazy" src="/cbp-assets/icons/details.svg" alt="" />
       </button>
       <span class="action-icon-label action-icon-label--active" i18n>Details</span>
     </div>
 
     <div class="action-icon-item" *ngIf="content?.competencies_v1">
       <button mat-icon-button class="action-icon-btn" (click)="openCompetency(content)" aria-label="Competency">
-        <img loading="lazy" src=".\cbp-assets\icons\competency.svg" alt="competency" />
+        <img loading="lazy" src="/cbp-assets/icons/competency.svg" alt="" />
       </button>
       <span class="action-icon-label" i18n>Competency</span>
     </div>
 
     <div class="action-icon-item">
       <button mat-icon-button class="action-icon-btn" i18n-matTooltip matTooltip="Preview Certificate" aria-label="Certificate">
-        <img loading="lazy" src=".\cbp-assets\icons\Vector.png" alt="certificate" class="cert-icon" />
+        <img loading="lazy" src="/cbp-assets/icons/Vector.png" alt="" class="cert-icon" />
       </button>
       <span class="action-icon-label" i18n>Certificate</span>
     </div>

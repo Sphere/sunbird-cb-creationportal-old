@@ -1,15 +1,20 @@
 <div class="flex flex-between flex-wrap-reverse">
   <div class="header-left">
     <div class="header-synopsis" *ngIf="qualityResponse && !loading">
-      <div class="flex flex-column">
-        <a (click)="redirectBack()">
-          <button mat-icon-button class="back-icon text-left"><mat-icon>chevron_left</mat-icon></button>
-        </a>
-        <span *ngIf="content" class="review-text-name">Review Checklist : {{ content.name }}</span>
+      <div class="review-header">
+        <button type="button" class="review-back" (click)="redirectBack()" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="review-header__titles" *ngIf="content">
+          <h1 class="review-text-name">Review checklist</h1>
+          <p class="review-text-course">{{ content.name }}</p>
+        </div>
       </div>
       <div class="percentage-block">
         <span *ngIf="content" class="total-percentage"
-          >Total Percentage -
+          >Total score
           <span
             class="mat-title margin-top-s percentage-text"
             [ngClass]="{

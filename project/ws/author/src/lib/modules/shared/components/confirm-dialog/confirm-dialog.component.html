@@ -121,7 +121,7 @@
       <ng-container *ngIf="data.type === 'editAssessment'">
         <div *ngIf="this.data.data.questionType == 'mcq-sca'">
           <div [formGroup]="questionForm">
-            <span i18n> MCQ: Question </span><br />
+            <span class="ea-qtype" i18n>MCQ question</span>
             <label class="sr-only" for="edit-assessment-mcq-question" i18n>Question statement</label>
             <mat-form-field appearance="outline">
               <input
@@ -135,7 +135,7 @@
             ><br />
           </div>
           <span i18n> Options </span><br />
-          <span>Note : Check the box for the correct answer only</span><br />
+          <span>Note: Check the box for the correct answer only</span><br />
           <form [formGroup]="quizForm">
             <mat-card
               *ngFor="let option of selectedQuiz.options; let i = index"
@@ -185,44 +185,28 @@
               </div>
             </mat-card>
           </form>
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <mat-icon class="material-icons brand-color">add_circle</mat-icon>
             <span>Add Option</span>
           </div>
           <div>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Save
-            </button>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Discard
-            </button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Save</button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Discard</button>
           </div>
         </div>
         <div *ngIf="this.data.data.questionType == 'fitb'">
-          <span i18n> Fill in the blanks:</span><br />
-          <div style="display: flex; flex-direction: row">
+          <span class="ea-qtype" i18n>Fill in the blanks</span>
+          <div class="ea-row">
             <label class="sr-only" for="edit-assessment-fitb-question" i18n>Question statement</label>
             <mat-form-field appearance="outline">
               <input id="edit-assessment-fitb-question" matInput maxlength="100" i18n-placeholder placeholder="Question Statement" />
             </mat-form-field>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important; height: 2rem"
-            >
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn ea-action-btn--compact">
               Add blank
             </button>
           </div>
           <span i18n> Answers </span><br />
-          <span>Note : You will be able to add answers once you start adding blanks</span>
+          <span>Note: You will be able to add answers once you start adding blanks</span>
           <mat-card class="edit-card custom w-full" cdkDrag>
             <div class="cursor-auto item2 item-spacing">
               <label class="sr-only" for="edit-assessment-fitb-answer" i18n>Answer</label>
@@ -244,24 +228,12 @@
             </div>
           </mat-card>
           <div>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Save
-            </button>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Discard
-            </button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Save</button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Discard</button>
           </div>
         </div>
         <div *ngIf="this.data.data.questionType == 'mtf'">
-          <span i18n> Match the following: </span><br />
+          <span class="ea-qtype" i18n>Match the following</span>
           <label class="sr-only" for="edit-assessment-mtf-question" i18n>Question statement</label>
           <mat-form-field appearance="outline">
             <input
@@ -273,7 +245,7 @@
             /> </mat-form-field
           ><br />
           <span i18n>Options</span><br />
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <label class="sr-only" for="edit-assessment-mtf-option-1" i18n>Option 1</label>
             <mat-form-field appearance="outline">
               <input id="edit-assessment-mtf-option-1" matInput maxlength="100" i18n-placeholder placeholder="Type Option" />
@@ -283,7 +255,7 @@
               <input id="edit-assessment-mtf-match-1" matInput maxlength="100" i18n-placeholder placeholder="Type Match" />
             </mat-form-field>
           </div>
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <label class="sr-only" for="edit-assessment-mtf-option-2" i18n>Option 2</label>
             <mat-form-field appearance="outline">
               <input id="edit-assessment-mtf-option-2" matInput maxlength="100" i18n-placeholder placeholder="Type Option" />
@@ -293,25 +265,13 @@
               <input id="edit-assessment-mtf-match-2" matInput maxlength="100" i18n-placeholder placeholder="Type Match" />
             </mat-form-field>
           </div>
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <mat-icon class="material-icons brand-color">add_circle</mat-icon>
             <span>Add Option</span>
           </div>
           <div>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Save
-            </button>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Discard
-            </button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Save</button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Discard</button>
           </div>
         </div>
       </ng-container>

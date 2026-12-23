@@ -293,17 +293,6 @@
   text-transform: uppercase;
   letter-spacing: 0.3px;
 }
-.separate {
-  float: left;
-}
-.vertical-line {
-  height: 40px; /* Match the height of the content div */
-  border-left: 2px solid #dddddd; /* Adjust color and thickness as needed */
-  width: 5px;
-  float: left;
-  margin-left: 10px;
-  margin-right: 7px;
-}
 
 // ── Top action bar ──────────────────────────────────────────────────────────
 .toc-action-bar {
@@ -370,23 +359,31 @@
   flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 0;
+  row-gap: 12px;
   margin: 8px 0 12px;
 }
 
+// Metadata groups. Angular leaves only comment nodes in a group whose items are all hidden,
+// so :empty hides it, and a divider is drawn only between groups that have content.
 .separate {
-  float: none;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
+
+  &:empty {
+    display: none;
+  }
+
+  &:not(:empty) ~ .separate:not(:empty) {
+    margin-left: 16px;
+    padding-left: 16px;
+    border-left: 1px solid #dde8f2;
+  }
 }
 
-.vertical-line {
-  float: none !important;
-  width: 1px !important;
-  height: 36px;
-  border-left: 1.5px solid #dde8f2;
-  margin: 2px 12px 0 !important;
+// "DURATION  20m": the label, then the value after a fixed gap.
+.metadata-row .text {
+  margin-right: 6px;
 }
 
 .toc-banner-item,
@@ -450,23 +447,32 @@
   }
 }
 
-// ── Badge (activity count / comment count) ─────────────────────────────────
-.action-badge {
-  position: absolute;
-  background: #f88808;
-  color: #fff;
-  top: -7px;
-  right: -7px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 9px;
+// ── Hero: title, subtitle and metadata ──────────────────────────────────────
+.toc-hero {
+  width: 100%;
+  overflow: hidden;
+  background-color: #f7f7f7;
   font-family: Roboto, sans-serif;
-  font-size: 10px;
-  font-weight: 600;
-  display: flex;
+}
+
+// ── Count inside an action button (activity entries, comments) ──────────────
+.action-count {
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: #1c5d95;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1;
-  pointer-events: none;
+}
+
+.accept-btn {
+  display: inline-flex;
+  align-items: center;
 }

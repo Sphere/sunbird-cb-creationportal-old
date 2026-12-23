@@ -1,14 +1,25 @@
-<mat-card class="mt-5 ml-5 mb-4" [ngClass]="{ 'ml-5': !isXSmall }">
-  <h2 class="margin-bottom-m">License terms</h2>
-  <p>CC BY</p>
-  <p>
+<section class="license-card" aria-labelledby="license-title">
+  <div class="license-card__head">
+    <h2 id="license-title" class="license-card__title">License terms</h2>
+    <span class="license-card__badge">CC BY 4.0</span>
+  </div>
+  <p class="license-card__body">
     This license allows reusers to distribute, remix, adapt, and build upon the material in any medium or format, so long as attribution is
     given to the creator. The license allows for commercial use.
   </p>
-  <p>CC BY For details see below:‎</p>
-  <div class="license-link cursor-pointer">
-    <a class="blue-link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer"
-      >https://creativecommons.org/licenses/by/4.0/</a
-    >
-  </div>
-</mat-card>
+  <a class="license-card__link" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
+    Read the full CC BY license
+    <span class="license-card__url">creativecommons.org/licenses/by/4.0</span>
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      <path
+        d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      />
+    </svg>
+    <span class="sr-only">(opens in a new tab)</span>
+  </a>
+</section>

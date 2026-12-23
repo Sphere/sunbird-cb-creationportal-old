@@ -1,24 +1,42 @@
 @import 'ws-mixins';
-mat-card{
-  box-shadow: 0 10px 20px 10px rgba(0,0,0,0.19), 0 6px 6px rgba(0,0,0,0.23) !important
 
+// The shell (header, icon, title, close, body) comes from src/styles/_ws-dialog.scss.
+// The dialog is opened full width and, for a video, 80% high: let the shell fill it.
+:host {
+  display: block;
+  height: 100%;
 }
 
-.playerVideo{
-  height:400px !important;
-}
-.textView{
-  border: 1px solid;
-  border-radius: 2px;
-  padding:24px !important;
-  min-height: 250px !important;
+.view-submission {
+  height: 100%;
+  max-height: none;
 }
 
- .pdfVideoPadding{
-   @include breakpoint-lt-s {
-      padding:0;
-    }
+// A typed answer, one paragraph per line the learner wrote.
+.view-submission__text {
+  min-height: 248px;
+  padding: 16px 24px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 14px;
+  line-height: 22px;
+  color: #334155;
+  overflow-wrap: anywhere;
 
+  p {
+    margin: 0;
+  }
 
+  p + p {
+    margin-top: 8px;
+  }
+}
 
- }
+.view-submission__player {
+  flex: 1 1 auto;
+
+  @include breakpoint-lt-s {
+    padding: 0;
+  }
+}

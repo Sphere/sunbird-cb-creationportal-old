@@ -691,7 +691,8 @@ export class CreateCourseComponent implements OnInit {
     })
     dialogRef.afterClosed().subscribe({
       next: (result: File) => {
-        if (true) {
+        // Cancelling or closing the cropper returns nothing: upload only a real crop.
+        if (result) {
           formdata.append('content', result, fileName)
           this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)

@@ -1,4 +1,40 @@
-<mat-dialog-content class="upload-main-block">
+<!--
+  Shared dialog shell (src/styles/_ws-dialog.scss): header, body and footer sit directly in
+  the dialog surface (Material renders the host as display: contents), so the header and the
+  buttons stay put while the body scrolls. No .ws-dialog wrapper on purpose: this dialog opens
+  full screen, and .ws-dialog would round the corners of a viewport-sized panel.
+-->
+<header class="ws-dialog__header cert-header">
+  <span class="ws-dialog__icon" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="9" r="5" />
+      <path d="M9 13.5 7.5 21l4.5-2.5 4.5 2.5-1.5-7.5" />
+    </svg>
+  </span>
+  <div class="ws-dialog__titles">
+    <h2 mat-dialog-title class="ws-dialog__title cert-title">Upload Certificate</h2>
+    <!-- Which course this is for, and (while choosing) the artwork spec. -->
+    @if (data?.name || !svgText) {
+      <p class="ws-dialog__subtitle header-sub">
+        @if (data?.name) {
+          <span class="header-course" [title]="data?.name">{{ data?.name }}</span>
+        }
+        @if (!svgText) {
+          <span class="header-spec">Artwork: SVG, 1350 &times; 808 px</span>
+        }
+      </p>
+    }
+  </div>
+  @if (!attaching) {
+    <button type="button" class="ws-dialog__close" aria-label="Close" (click)="requestClose()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  }
+</header>
+
+<div class="ws-dialog__body upload-main-block">
   <!--
     The application loader, rendered from inside the dialog. The copy in the app
     shell is painted below the CDK overlay, so while this dialog is open it was
@@ -8,27 +44,6 @@
     <ws-auth-loader-card />
   }
   <div class="upload-container">
-    <div class="header-text">
-      <div class="header-titles">
-        <h2 class="upload-text" i18n>Upload Certificate</h2>
-        <!-- Which course this is for, and (while choosing) the artwork spec. The
-             spec was a separate "Accepted Format :SVG; 808 px(h)x1350 px(w)" line. -->
-        <p class="header-sub">
-          @if (data?.name) {
-            <span class="header-course">{{ data?.name }}</span>
-          }
-          @if (!svgText) {
-            <span class="header-spec" i18n>Artwork: SVG, 1350 &times; 808 px</span>
-          }
-        </p>
-      </div>
-      @if (!attaching) {
-        <button type="button" class="cert-close" aria-label="Close" i18n-aria-label (click)="requestClose()">
-          <mat-icon aria-hidden="true">close</mat-icon>
-        </button>
-      }
-    </div>
-
     <!-- Kept outside the steps so the design choice can reach it however it is shown. -->
     <input
       id="cert-file-input"
@@ -300,37 +315,55 @@
       }
     }
   </div>
-</mat-dialog-content>
+</div>
 <!--
-Outside the scrolling content so the buttons stay in view on every step.
+Outside the scrolling body so the buttons stay in view on every step.
 Inside it, a tall preview or a large certificate pushed Attach below the
 dialog's bottom edge.
 -->
-<mat-dialog-actions class="cert-block">
+<footer class="ws-dialog__footer cert-block">
   <!-- Says why Attach is unavailable instead of leaving a silent grey button. -->
   @if (!svgText) {
-    <span class="cert-footer-hint" i18n>Choose or upload a design to continue.</span>
+    <span class="cert-footer-hint">Choose or upload a design to continue.</span>
   }
   @if (!attaching) {
-    <button type="button" class="cert-cancel-btn" (click)="requestClose()" i18n>Cancel</button>
+    <button type="button" class="ws-btn ws-btn--ghost" (click)="requestClose()">Cancel</button>
   }
   @if (svgText && step === 'place') {
-    <button type="button" class="cert-secondary-btn" [disabled]="attaching" (click)="goToPreview()">
-      <mat-icon aria-hidden="true">visibility</mat-icon>
-      <span i18n>Preview</span>
+    <button type="button" class="ws-btn ws-btn--ghost" [disabled]="attaching" (click)="goToPreview()">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+      <span>Preview</span>
     </button>
   }
   <!--
-      Attaching runs three chained calls and takes several seconds. The global
-      loader is painted under the CDK overlay, so the progress has to be shown
-      on the button itself or the dialog looks frozen.
-    -->
-  <button class="add-certificate-btn" [class.is-attaching]="attaching" [disabled]="!file || attaching" (click)="createTemplate()">
+    Attaching runs three chained calls and takes several seconds. The global
+    loader is painted under the CDK overlay, so the progress has to be shown
+    on the button itself or the dialog looks frozen.
+  -->
+  <button
+    type="button"
+    class="ws-btn ws-btn--primary add-certificate-btn"
+    [class.is-attaching]="attaching"
+    [attr.aria-busy]="attaching"
+    [disabled]="!file || attaching"
+    (click)="createTemplate()"
+  >
     @if (attaching) {
       <ws-spinner class="attach-spinner" size="18" />
-      <span i18n>Attaching...</span>
+      <span>Attaching...</span>
     } @else {
-      <span i18n>Attach Certificate</span>
+      <span>Attach Certificate</span>
     }
   </button>
-</mat-dialog-actions>
+</footer>

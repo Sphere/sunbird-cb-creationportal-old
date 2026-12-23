@@ -193,6 +193,13 @@ export class ImageCropComponent implements OnInit {
     }
   }
 
+  /** How far the zoom slider is along its 1x-2.5x range, for the filled part of its track. */
+  get zoomFill(): string {
+    const scale = this.transform.scale || 1
+    const percent = Math.min(100, Math.max(0, ((scale - 1) / 1.5) * 100))
+    return `${Math.round(percent)}%`
+  }
+
   // calls when apply button is clicked,and returns the cropped image
   croppingImage() {
     this.dialogRef.close(this.cropimageFile)

@@ -2,6 +2,9 @@
 // loose mat-radio-buttons: those gave an oversized row, stray scroll arrows and no single
 // selection. Everything is scoped to this component; the old global `.cdk-overlay-pane`
 // rule leaked into every dialog in the app.
+//
+// The shell (header, icon, title, close, body, footer, buttons) comes from
+// src/styles/_ws-dialog.scss; only the question itself is styled here.
 
 :host {
   display: block;
@@ -9,71 +12,8 @@
 }
 
 .vq {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  padding: 24px;
-  box-sizing: border-box;
   max-height: calc(100vh - 64px);
-  overflow-y: auto;
   color: #1a2d45;
-}
-
-.vq-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.vq-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #1c5d95;
-}
-
-.vq-eyebrow-icon {
-  font-size: 18px;
-  width: 18px;
-  height: 18px;
-}
-
-.vq-count {
-  font-weight: 500;
-  letter-spacing: normal;
-  text-transform: none;
-  color: #5b6b7f;
-}
-
-.vq-close {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: #5b6b7f;
-  cursor: pointer;
-
-  &:hover {
-    background: #eef3f8;
-    color: #1a2d45;
-  }
-
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-  }
 }
 
 .vq-question {
@@ -81,6 +21,7 @@
   font-size: 18px;
   font-weight: 500;
   line-height: 1.4;
+  color: #0f172a;
   word-break: break-word;
 }
 
@@ -152,10 +93,13 @@
 }
 
 .vq-option-icon {
+  display: inline-flex;
   flex-shrink: 0;
-  font-size: 20px;
-  width: 20px;
-  height: 20px;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 .vq-option--correct .vq-option-icon {
@@ -209,8 +153,8 @@
   font-size: 14px;
   font-weight: 600;
 
-  mat-icon {
-    font-size: 20px;
+  svg {
+    flex-shrink: 0;
     width: 20px;
     height: 20px;
   }
@@ -223,65 +167,8 @@
   white-space: pre-line;
 }
 
-.vq-actions {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.vq-btn {
-  min-width: 96px;
-  height: 40px;
-  padding: 0 20px;
-  border-radius: 20px;
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 500;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid #133e64;
-    outline-offset: 2px;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.5;
-  }
-}
-
-.vq-btn--primary {
-  border: 1px solid #1c5d95;
-  background: #1c5d95;
-  color: #fff;
-
-  &:hover:not(:disabled) {
-    background: #174b79;
-    border-color: #174b79;
-  }
-}
-
-.vq-btn--secondary {
-  border: 1px solid #1c5d95;
-  background: #fff;
-  color: #1c5d95;
-
-  &:hover:not(:disabled) {
-    background: #eef3f8;
-  }
-}
-
 @media screen and (max-width: 600px) {
-  .vq {
-    padding: 16px;
-  }
-
   .vq-options {
     grid-template-columns: 1fr;
-  }
-
-  .vq-actions .vq-btn {
-    flex: 1 1 auto;
   }
 }

@@ -1,40 +1,30 @@
+// Header, body and footer come from the shared dialog shell (src/styles/_ws-dialog.scss).
+// The dialog opens full screen: the body takes the room between them and scrolls.
 .upload-main-block {
-  // overflow: hidden;
-  padding: 20px 30px !important;
-  // Fills the full-screen dialog down to the pinned actions, scrolling inside
-  // if it has to. Material caps dialog content at 65vh by default.
+  flex: 1 1 auto;
+  min-height: 0;
   max-height: none;
-}
-.header-text {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
+  padding: 24px;
+  gap: 0;
 }
 
-.upload-text {
-  color: #000;
-
-  /* Header 2 */
+// h2 + three classes (+ the emulated attribute) beats Material's mat-dialog-title rule;
+// the .ws-dialog ancestor that the shell's own title rule needs is left out on purpose.
+h2.ws-dialog__title.cert-title {
+  margin: 0;
+  padding: 0;
   font-family: Roboto, sans-serif;
-  font-size: 24px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: 28.8px; /* 120% */
-  letter-spacing: -0.48px;
-  margin-bottom: 5px;
-}
-.accepted-format-txt {
-  color: #000;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 24px;
+  letter-spacing: normal;
+  color: #0f172a;
 
-  /* Body */
-  font-family: Roboto, sans-serif;
-  font-size: 16px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: normal;
-  letter-spacing: -0.32px;
-  margin-bottom: 10px;
+  &::before {
+    display: none;
+  }
 }
+
 .upload-block {
   display: flex;
   flex-direction: column;
@@ -101,43 +91,10 @@
   align-items: center;
   height: 325px;
 }
-.cert-block {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  margin: 0;
-  padding: 16px 30px 20px;
-  border-top: 1px solid #e3e9ef;
-}
+// The footer is the shell's .ws-dialog__footer; the button is .ws-btn--primary.
 .add-certificate-btn {
-  display: flex;
-  // A minimum rather than a fixed width: at 194px the label wrapped onto two
-  // lines, and it has to fit "Attaching..." with its spinner as well.
-  min-width: 194px;
-  height: 44px;
-  white-space: nowrap;
-  box-sizing: border-box;
-  padding: 8px 32px;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  border-radius: 50px;
-  background: #1c5d95;
-  color: #fff;
-  font-family: Roboto, sans-serif;
-  font-size: 16px;
-  font-style: normal;
-  font-weight: 400;
-  line-height: normal;
-  border: none;
-}
-.add-certificate-btn:not([disabled]) {
-  cursor: pointer;
-}
-
-.add-certificate-btn[disabled] {
-  background: #b8c9d9;
-  cursor: not-allowed;
+  // Fits "Attaching..." with its spinner without the width jumping.
+  min-width: 176px;
 }
 
 .preview-img {
@@ -152,11 +109,10 @@
 }
 
 // While attaching, the button is disabled but the work is in progress, not
-// unavailable -- keep the primary colour so the spinner and label stay legible
-// rather than falling back to the muted disabled palette.
+// unavailable -- keep it at full strength so the spinner and label stay legible
+// rather than fading like a disabled button.
 .add-certificate-btn.is-attaching {
-  background: #1c5d95;
-  color: #fff;
+  opacity: 1;
   cursor: progress;
 }
 
@@ -253,8 +209,7 @@
   background: #b8c9d9;
 }
 
-.cert-change-file,
-.cert-secondary-btn {
+.cert-change-file {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -287,10 +242,6 @@
   }
 }
 
-.cert-block {
-  gap: 16px;
-}
-
 .preview-block.is-full {
   flex: none;
   width: 100%;
@@ -308,13 +259,6 @@
   font-family: Roboto, sans-serif;
   font-size: 12px;
   line-height: 1.4;
-}
-
-// Sits beside Attach in the footer, so it shares its height and type size.
-.cert-secondary-btn {
-  height: 44px;
-  padding: 8px 24px;
-  font-size: 16px;
 }
 
 // ---- Choosing a design ------------------------------------------------------
@@ -492,30 +436,6 @@
 
   .is-dont mat-icon {
     color: #c62828;
-  }
-}
-
-// The close control is a real button now, so it is reachable by keyboard.
-.cert-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: #1a2d45;
-  cursor: pointer;
-
-  &:hover {
-    background: #eef4fa;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #1c5d95;
-    outline-offset: 2px;
   }
 }
 
@@ -803,45 +723,21 @@ ws-auth-cert-field-placer {
 }
 
 // ---- Header, choice cards and footer (clean-up pass) -------------------------
-.upload-main-block {
-  padding: 24px !important;
-}
-
-.header-text {
-  align-items: flex-start;
-  gap: 16px;
-  margin-bottom: 16px;
-}
-
-.header-titles {
+// The course name and the artwork spec share the subtitle line.
+.header-sub {
+  display: flex;
+  align-items: center;
   min-width: 0;
 }
 
-// An <h2> now, so the global heading styles are reset here.
-.upload-text {
-  display: block;
-  margin: 0;
-  color: #1a2d45;
-  font-family: Roboto, sans-serif;
-  font-size: 22px;
-  font-weight: 500;
-  line-height: 28px;
-  letter-spacing: 0;
-}
-
-.header-sub {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  margin: 4px 0 0;
-  color: #5b6b7d;
-  font-family: Roboto, sans-serif;
-  font-size: 14px;
-  line-height: 20px;
-}
-
 .header-course {
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.header-spec {
+  flex: none;
 }
 
 // A dot between the course name and the spec when both are shown.
@@ -849,11 +745,6 @@ ws-auth-cert-field-placer {
   content: '·';
   margin: 0 8px;
   color: #9aa3af;
-}
-
-.cert-close {
-  flex: 0 0 auto;
-  margin: -6px -8px 0 0;
 }
 
 // Two equal cards across the dialog; they were capped at 880px and left a
@@ -880,10 +771,6 @@ ws-auth-cert-field-placer {
   padding: 16px 20px;
 }
 
-.cert-block {
-  padding: 16px 24px;
-}
-
 .cert-footer-hint {
   margin-right: auto;
   color: #5b6b7d;
@@ -891,36 +778,9 @@ ws-auth-cert-field-placer {
   font-size: 14px;
 }
 
-.cert-cancel-btn {
-  height: 44px;
-  padding: 0 20px;
-  border: 1px solid #b8c9d9;
-  border-radius: 50px;
-  background: #fff;
-  color: #1c5d95;
-  font-family: Roboto, sans-serif;
-  font-size: 16px;
-  cursor: pointer;
-
-  &:hover {
-    border-color: #8aaac8;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #1c5d95;
-    outline-offset: 2px;
-  }
-}
-
-// Readable while disabled (white on #b8c9d9 failed contrast).
-.add-certificate-btn[disabled] {
-  background: #e3e9ef;
-  color: #7a8a9b;
-}
-
 @media (max-width: 599px) {
   .upload-main-block {
-    padding: 16px !important;
+    padding: 16px;
   }
 
   .cert-route-grid {

@@ -1,73 +1,13 @@
-// ── Dialog header ──────────────────────────────────────────────────────────
-.iup-header {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: space-between !important;
-  gap: 12px;
-  padding: 16px 20px !important;
-  margin: 0 !important;
-  background: #FFFFFF;
-  border-bottom: 1px solid #E2E8F0;
-  box-sizing: border-box;
-}
+// The shell (header, icon, title, close, body, footer, buttons) comes from
+// src/styles/_ws-dialog.scss; only the step cards are styled here.
 
-.iup-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex: 1;
-  min-width: 0;
-}
-
-.iup-header-icon {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #EBF4FD;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  mat-icon {
-    color: #1C5D95;
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-    line-height: 20px;
-  }
-}
-
-.iup-title {
-  font-family: Roboto, sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  color: #0F172A;
-  line-height: 1.4;
-  white-space: normal;
+// A long title wraps instead of being cut off.
+.ws-dialog h2.iup-title {
   word-break: break-word;
 }
 
-.iup-close-btn {
-  flex-shrink: 0;
-  color: #64748B;
-
-  &:hover { color: #334155; }
-
-  ::ng-deep mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-    line-height: 20px;
-  }
-}
-
-// ── Dialog body ────────────────────────────────────────────────────────────
-.iup-content {
-  padding: 20px 20px 8px !important;
-  max-height: 65vh;
-  overflow-y: auto;
-  box-sizing: border-box;
+.iup {
+  max-height: 85vh;
 }
 
 // Step list
@@ -75,43 +15,43 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 // Individual step card
 .iup-step {
-  border: 1px solid #E2E8F0;
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
   overflow: hidden;
-  background: #FFFFFF;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: #ffffff;
 }
 
 .iup-step-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 16px;
-  background: #FAFBFC;
-  border-bottom: 1px solid #F1F5F9;
+  gap: 8px;
+  padding: 8px 16px;
+  background: #fafbfc;
+  border-bottom: 1px solid #f1f5f9;
 }
 
 .iup-step-badge {
   flex-shrink: 0;
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  background: #1C5D95;
-  color: #FFFFFF;
-  font-family: Roboto, sans-serif;
-  font-size: 12px;
-  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #1c5d95;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .iup-step-label {
-  font-family: Roboto, sans-serif;
   font-size: 13px;
   font-weight: 600;
   color: #475569;
@@ -124,7 +64,7 @@
   object-fit: contain;
   padding: 16px;
   box-sizing: border-box;
-  background: #F8FAFC;
+  background: #f8fafc;
 }
 
 // Empty state (images not configured)
@@ -133,55 +73,29 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 12px;
   padding: 48px 24px;
   text-align: center;
-  gap: 12px;
 }
 
 .iup-empty-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: #F1F5F9;
   display: flex;
   align-items: center;
   justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #f1f5f9;
+  color: #64748b;
 
-  mat-icon {
-    font-size: 28px;
+  svg {
     width: 28px;
     height: 28px;
-    color: #94A3B8;
   }
 }
 
 .iup-empty-text {
-  font-family: Roboto, sans-serif;
-  font-size: 14px;
-  color: #94A3B8;
   margin: 0;
-}
-
-// ── Dialog footer ──────────────────────────────────────────────────────────
-.iup-actions {
-  padding: 12px 20px !important;
-  border-top: 1px solid #E2E8F0;
-  margin: 0 !important;
-  justify-content: flex-end !important;
-  min-height: unset !important;
-}
-
-.iup-ok-btn {
-  font-family: Roboto, sans-serif !important;
-  font-size: 13px !important;
-  font-weight: 600 !important;
-  height: 36px !important;
-  border-radius: 8px !important;
-  background: #1C5D95 !important;
-  color: #FFFFFF !important;
-  padding: 0 20px !important;
-  box-shadow: none !important;
-  letter-spacing: 0.3px;
-
-  &:hover:not([disabled]) { background: #154F81 !important; }
+  font-size: 14px;
+  color: #64748b;
 }

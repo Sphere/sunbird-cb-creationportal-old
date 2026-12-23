@@ -154,7 +154,7 @@
 
 <ng-template #result>
   <div class="cq-result-card">
-    <p class="cq-score-label" i18n>The score is:</p>
+    <p class="cq-score-label" i18n>Quality score</p>
     <p
       class="cq-score-value"
       [ngClass]="{
@@ -193,9 +193,9 @@
       </tbody>
     </table>
     <div class="cq-report-footer">
-      <span i18n>Result:</span>
-      <span [class.cq-score--high]="checkUnQualidied(idx)" [class.cq-score--low]="!checkUnQualidied(idx)">
-        {{ checkUnQualidied(idx) ? ' Qualified' : ' Not Qualified' }}
+      <span class="cq-result-label" i18n>Result</span>
+      <span class="cq-result-value" [class.cq-score--high]="checkUnQualidied(idx)" [class.cq-score--low]="!checkUnQualidied(idx)">
+        {{ checkUnQualidied(idx) ? 'Qualified' : 'Not Qualified' }}
       </span>
     </div>
   </div>

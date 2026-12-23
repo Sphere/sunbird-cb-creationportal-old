@@ -550,7 +550,7 @@ h3.shepherd-title {
 .iup-dialog-panel .mat-mdc-dialog-container,
 .iup-dialog-panel .mdc-dialog__container,
 .iup-dialog-panel .mdc-dialog__surface {
-  border-radius: 12px !important;
+  border-radius: 16px !important; // matches the ws-dialog shell
   padding: 0 !important;
   overflow: hidden !important;
 }
@@ -965,4 +965,39 @@ a.width-auto.mat-mdc-button {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+// Primary-coloured text. The old theme mixin that defined this class went away in the
+// Angular migration, and My Content filled the gap with a global "color: white" that
+// hid headings, chips, links and icons on white backgrounds across the app.
+// :where keeps specificity at zero, so a component's own colour still wins.
+:where(.ws-mat-primary-text) {
+  color: #1c5d95;
+}
+
+// Icons inside the dark action buttons carry text-white as well and stay white.
+:where(.ws-mat-primary-text.text-white) {
+  color: #ffffff;
+}
+
+// Primary-coloured background (buttons, selected steps and pages). Like
+// .ws-mat-primary-text it lost its theme definition in the migration and was only
+// applied after the course details screen had leaked it; defined once here instead.
+.theme-igot.day-mode .ws-mat-primary-background {
+  background-color: #1c5d95 !important;
+}
+
+// Compact 32px icon button used across the editors. Three quiz editors each leaked
+// this rule app-wide; it now lives here once.
+.small-button.mat-mdc-icon-button {
+  padding: 0 !important;
+  line-height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  .mat-mdc-button-touch-target {
+    width: 32px;
+    height: 32px;
+  }
 }

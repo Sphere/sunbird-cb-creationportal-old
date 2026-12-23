@@ -57,11 +57,6 @@ label.starlabel {
   font-weight: 400 !important;
   font-size: 14px !important;
   padding: 0px 25px !important;
-  ::ng-deep .mat-button-wrapper {
-    display: flex !important;
-    gap: 8px !important;
-    align-items: center !important;
-  }
 }
 .white-button {
   background-color: #fff !important;
@@ -73,11 +68,6 @@ label.starlabel {
   font-weight: 400 !important;
   font-size: 14px !important;
   padding: 0px 25px !important;
-  ::ng-deep .mat-button-wrapper {
-    display: flex !important;
-    gap: 8px !important;
-    align-items: center !important;
-  }
 }
 .text-white {
   color: #fff !important;
@@ -259,21 +249,6 @@ mat-sidenav-container {
   }
 }
 
-::ng-deep .theme-igot.day-mode .mat-raised-button.mat-accent {
-  color: white;
-  background-color: #1c5d95;
-}
-
-::ng-deep .theme-igot.day-mode .mat-form-field-outline-thick {
-  color: #1c5d95 !important;
-}
-::ng-deep .theme-igot.day-mode .mat-mdc-form-field {
-  --mdc-outlined-text-field-outline-color: #1c5d95;
-  --mdc-outlined-text-field-hover-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-width: 2px;
-}
-
 .no-quiz-align-div {
   margin-top: 34vh;
   margin-left: 68vh;
@@ -309,14 +284,14 @@ mat-sidenav-container {
 }
 
 // ── Sidenav container ──────────────────────────────────────────────────────
-::ng-deep .qb-sidenav-container {
+:host ::ng-deep .qb-sidenav-container {
   flex: 1;
   background: #f8fafc !important;
   overflow: inherit !important;
   min-height: calc(100vh - 140px);
 }
 
-::ng-deep .qb-sidenav {
+:host ::ng-deep .qb-sidenav {
   background: #ffffff !important;
   border-right: 1px solid #e2e8f0 !important;
   box-shadow: none !important;
@@ -328,8 +303,8 @@ mat-sidenav-container {
 
 // Sidenav inner drawer — flex column so header is pinned and list scrolls
 // Target both legacy and MDC class names (Angular Material 15+ uses mat-mdc-drawer-inner-container)
-::ng-deep .qb-sidenav .mat-drawer-inner-container,
-::ng-deep .qb-sidenav .mat-mdc-drawer-inner-container {
+:host ::ng-deep .qb-sidenav .mat-drawer-inner-container,
+:host ::ng-deep .qb-sidenav .mat-mdc-drawer-inner-container {
   display: flex !important;
   flex-direction: column !important;
   overflow: hidden !important;
@@ -341,7 +316,7 @@ mat-sidenav-container {
 }
 
 // The sidebar component root — fill height and constrain width
-::ng-deep .qb-sidenav ws-auth-question-editor-sidebar {
+:host ::ng-deep .qb-sidenav ws-auth-question-editor-sidebar {
   display: flex !important;
   flex-direction: column !important;
   flex: 1 !important;
@@ -354,7 +329,7 @@ mat-sidenav-container {
 }
 
 // quiz-cards root — flex column, full height, constrained width
-::ng-deep .qb-sidenav .quiz-cards {
+:host ::ng-deep .qb-sidenav .quiz-cards {
   display: flex !important;
   flex-direction: column !important;
   height: 100% !important;
@@ -636,17 +611,17 @@ mat-sidenav-container {
 }
 
 // ── Sidebar quiz list item — override red to design-system blue ─────────────
-::ng-deep .qb-sidenav .questionlist .custom.ws-mat-primary-background {
+:host ::ng-deep .qb-sidenav .questionlist .custom.ws-mat-primary-background {
   background-color: #1c5d95 !important;
   color: #ffffff !important;
   border-radius: 8px !important;
   box-shadow: none !important;
 }
-::ng-deep .qb-sidenav .questionlist .custom.ws-mat-primary-background mat-icon,
-::ng-deep .qb-sidenav .questionlist .custom.ws-mat-primary-background span {
+:host ::ng-deep .qb-sidenav .questionlist .custom.ws-mat-primary-background mat-icon,
+:host ::ng-deep .qb-sidenav .questionlist .custom.ws-mat-primary-background span {
   color: #ffffff !important;
 }
-::ng-deep .qb-sidenav .questionlist .custom:not(.ws-mat-primary-background) {
+:host ::ng-deep .qb-sidenav .questionlist .custom:not(.ws-mat-primary-background) {
   background: #ffffff;
   border: 1px solid #e2e8f0 !important;
   border-radius: 8px !important;
@@ -704,7 +679,7 @@ mat-sidenav-container {
 }
 
 // "Please state question" heading inside question-editor
-::ng-deep .qb-question-card ws-auth-question-editor .headerpadding {
+:host ::ng-deep .qb-question-card ws-auth-question-editor .headerpadding {
   font-family: Roboto, sans-serif !important;
   font-size: 13px !important;
   font-weight: 600 !important;
@@ -714,21 +689,21 @@ mat-sidenav-container {
 }
 
 // CKEditor wrapper padding
-::ng-deep .qb-question-card ws-auth-question-editor .editorpadding {
+:host ::ng-deep .qb-question-card ws-auth-question-editor .editorpadding {
   padding: 4px 16px 12px !important;
 }
 
 // ── MCQ / FITB options section ─────────────────────────────────────────────
 
 // "Add Options" row layout and text
-::ng-deep ws-auth-multiple-choice-question .addpadding,
-::ng-deep ws-auth-fill-ups-editor .addpadding {
+:host ::ng-deep ws-auth-multiple-choice-question .addpadding,
+:host ::ng-deep ws-auth-fill-ups-editor .addpadding {
   padding: 4px 16px 8px !important;
   margin-top: 0 !important;
 }
 
-::ng-deep ws-auth-multiple-choice-question .addpadding .mat-h3,
-::ng-deep ws-auth-fill-ups-editor .addpadding .mat-h3 {
+:host ::ng-deep ws-auth-multiple-choice-question .addpadding .mat-h3,
+:host ::ng-deep ws-auth-fill-ups-editor .addpadding .mat-h3 {
   font-family: Roboto, sans-serif !important;
   font-size: 13px !important;
   font-weight: 600 !important;
@@ -737,10 +712,8 @@ mat-sidenav-container {
 }
 
 // "Add Option" (+) button — design-system pill
-::ng-deep ws-auth-multiple-choice-question .ws-mat-primary-background.mat-mdc-icon-button,
-::ng-deep ws-auth-multiple-choice-question .ws-mat-primary-background.mat-icon-button,
-::ng-deep ws-auth-fill-ups-editor .ws-mat-primary-background.mat-mdc-icon-button,
-::ng-deep ws-auth-fill-ups-editor .ws-mat-primary-background.mat-icon-button {
+:host ::ng-deep ws-auth-multiple-choice-question .ws-mat-primary-background.mat-mdc-icon-button,
+:host ::ng-deep ws-auth-fill-ups-editor .ws-mat-primary-background.mat-mdc-icon-button {
   background: #1c5d95 !important;
   border-radius: 8px !important;
   width: 32px !important;
@@ -765,14 +738,14 @@ mat-sidenav-container {
 }
 
 // Option list container padding
-::ng-deep ws-auth-multiple-choice-question .optionlist,
-::ng-deep ws-auth-fill-ups-editor .optionlist {
+:host ::ng-deep ws-auth-multiple-choice-question .optionlist,
+:host ::ng-deep ws-auth-fill-ups-editor .optionlist {
   padding: 4px 8px 8px !important;
 }
 
 // Each draggable option card
-::ng-deep ws-auth-multiple-choice-question .optionlist .custom,
-::ng-deep ws-auth-fill-ups-editor .optionlist .custom {
+:host ::ng-deep ws-auth-multiple-choice-question .optionlist .custom,
+:host ::ng-deep ws-auth-fill-ups-editor .optionlist .custom {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   border-radius: 8px !important;
@@ -787,8 +760,8 @@ mat-sidenav-container {
 // sub-component's SCSS (see CLAUDE.md §7) — no MDC overrides needed here.
 
 // Option delete button — compact, muted
-::ng-deep ws-auth-multiple-choice-question .optionlist .custom .mat-mdc-icon-button,
-::ng-deep ws-auth-fill-ups-editor .optionlist .custom .mat-mdc-icon-button {
+:host ::ng-deep ws-auth-multiple-choice-question .optionlist .custom .mat-mdc-icon-button,
+:host ::ng-deep ws-auth-fill-ups-editor .optionlist .custom .mat-mdc-icon-button {
   width: 32px !important;
   height: 32px !important;
   padding: 0 !important;
@@ -807,7 +780,7 @@ mat-sidenav-container {
 }
 
 // Sidebar question list item card — mat-card reset (design styles live in component SCSS)
-::ng-deep .qb-sidenav .questionlist .qb-item-card {
+:host ::ng-deep .qb-sidenav .questionlist .qb-item-card {
   margin: 0 !important;
   width: 100% !important;
   max-width: 100% !important;

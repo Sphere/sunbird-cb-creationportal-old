@@ -1,170 +1,298 @@
-.image-cropper {
-  max-height: 55vh;
-}
+// Legacy image crop dialog, laid out like new-image-crop. Header, body, footer and buttons come
+// from the shared dialog shell (src/styles/_ws-dialog.scss); this file lays out the cropper,
+// its tools, the cropped size and the preview.
 
+$ic-line: #e2e8f0;
+$ic-muted: #64748b;
+$ic-text: #334155;
+$ic-primary: #1c5d95;
+
+// The cropper paints a dark overlay outside the frame; keep the image readable instead.
 ::ng-deep image-cropper .overlay {
   background-color: transparent !important;
 }
-.updateBtn {
-  border: 1px #1c5d95 solid !important;
-  border-radius: 30px !important;
-  background-color: #1c5d95 !important;
-  color: #ffffff !important;
-  font-family: Roboto, sans-serif !important;
-  cursor: pointer;
-}
-.cancelBtn {
-  border-radius: 30px !important;
-  border: 1px #1c5d95 solid !important;
-  background-color: #ffffff !important;
-  color: #1c5d95 !important;
-  font-family: Roboto, sans-serif !important;
-}
-.Slides {
-  display: block;
-  height: auto;
-  width: 50%;
-  position: relative;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 0em 1.25em;
 
-  @media only screen and (max-width: 1030px) {
-    // media less than 1030px
-    padding: 0em;
-    width: 100%;
-  }
+// ── Body: cropper on the left, preview on the right ─────────────────────────
+.ic-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
 }
 
-.cursor {
-  cursor: pointer;
+.ic-body--with-preview {
+  grid-template-columns: minmax(0, 1fr) 240px;
 }
 
-.edit-feature-window {
-  background: transparent;
-  // text-align: center;
-  justify-content: center;
-}
-
-mat-toolbar {
-  background-color: white !important;
-  z-index: 1 !important;
-}
-
-mat-dialog-content {
-  padding: 1.25em 1.25em !important;
-
-  @media only screen and (max-width: 1030px) {
-    // media less than 1030px
-    padding: 0.25em 0.5em !important;
-  }
-}
-
-.heightwidth {
+.ic-main {
   display: flex;
-
-  @media only screen and (max-width: 1030px) {
-    // media less than 1030px
-    display: block;
-  }
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
 }
 
-.mat-button,
-.mat-mdc-button {
-  @media only screen and (max-width: 1030px) {
-    // media less than 1030px
-    min-width: auto;
-    padding: 0 14px;
-  }
+.ic-stage {
+  display: flex;
+  justify-content: center;
+  padding: 8px;
+  border: 1px solid $ic-line;
+  border-radius: 12px;
+  // A light checkerboard shows where the image ends.
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(45deg, #eef2f6 25%, transparent 25%), linear-gradient(-45deg, #eef2f6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eef2f6 75%), linear-gradient(-45deg, transparent 75%, #eef2f6 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
 }
 
-.largeicon {
-  font-size: 2em;
-  padding: 0.13em 0.5em;
-}
-
-.tooltip {
-  background: #b71c1c;
-}
-
-.dimension-icon {
-  position: relative;
-  top: 0.35em;
-  padding: 0em 0em 0em 0.3em;
-}
-
-/* .title-margin{
-  margin-left: 35%;
-  @media only screen and (max-width: 1030px) {  // media less than 1030px
-    margin-left: 30%;
-  }
-} */
-
-.button-text {
-  @media only screen and (max-width: 1030px) {
-    // media less than 1030px
-    display: none;
-  }
-}
-
-//profile cropping css
-
-.image-cropper-profile {
-  max-height: 55vh;
-}
-
-.profile-slides {
-  box-shadow:
-    0 10px 20px rgba(0, 0, 0, 0.19),
-    0 6px 6px rgba(0, 0, 0, 0.23);
+.ic-cropper {
   display: block;
-  height: auto;
-  width: 50%;
-  position: relative;
-  margin-left: auto;
-  margin-right: auto;
+  width: 100%;
+  max-height: 52vh;
+}
 
-  @media only screen and (max-width: 1030px) {
-    // media less than 1030px
-    padding: 0em;
-    width: 100%;
+// ── Tools: rotate / flip as one group, zoom next to it ──────────────────────
+.ic-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.ic-tool-group {
+  display: inline-flex;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.ic-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  color: $ic-text;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  & + & {
+    border-left: 1px solid $ic-line;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: $ic-muted;
+  }
+
+  &:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+  }
+
+  &[aria-pressed='true'] {
+    background: #ebf4fd;
+    color: $ic-primary;
+
+    svg {
+      color: $ic-primary;
+    }
+  }
+
+  &:focus-visible {
+    position: relative;
+    outline: 2px solid $ic-primary;
+    outline-offset: -2px;
   }
 }
 
-.toolbar {
-  left: 50%;
-  margin: 1em 0 0 -10em;
-  position: absolute;
-  width: auto;
-  border-radius: 4px;
+.ic-zoom {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
 }
 
-.cf:before,
-.cf:after {
-  content: '';
-  display: table;
+.ic-zoom__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: $ic-muted;
 }
 
-.cf:after {
-  clear: both;
+// Native range: a visible track, the filled part in the brand colour.
+.ic-range {
+  --ic-fill: 0%;
+  flex: 1;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, $ic-primary var(--ic-fill), #cbd5e1 var(--ic-fill));
+  }
+
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: #cbd5e1;
+  }
+
+  &::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: $ic-primary;
+  }
+
+  &::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: $ic-primary;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: $ic-primary;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $ic-primary;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
 }
 
-.toolbar li {
-  float: left;
-  list-style: none;
+// ── Cropped size ────────────────────────────────────────────────────────────
+.ic-size {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
 }
 
-.toolbar a {
-  border-left: 0px solid rgba(79, 123, 170, 0.4);
-  border-right: 1px solid rgba(255, 255, 255, 0.3);
+.ic-size__item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+
+  dt {
+    font-size: 13px;
+    color: $ic-muted;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: #0f172a;
+  }
 }
 
-.toolbar li:first-child a {
-  border-left: none;
-  border-radius: 4px 0 0 4px;
+// ── Preview ─────────────────────────────────────────────────────────────────
+.ic-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.toolbar li:last-child a {
-  border-right: none;
-  border-radius: 0 4px 4px 0;
+.ic-preview__label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $ic-muted;
+}
+
+.ic-preview__frame {
+  width: 100%;
+  aspect-ratio: 256 / 150;
+  border: 1px solid $ic-line;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #f1f5f9;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+.ic-preview__hint {
+  margin: 0;
+  font-size: 12px;
+  color: $ic-muted;
+}
+
+// ── Size warning ────────────────────────────────────────────────────────────
+.ic-dims {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.ic-dim {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid $ic-line;
+  border-radius: 8px;
+  background: #f8fafc;
+}
+
+.ic-dim--warn {
+  border-color: #fedf89;
+  background: #fffaeb;
+}
+
+.ic-dim__label {
+  font-size: 12px;
+  color: $ic-muted;
+}
+
+.ic-dim__value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+// ── Small screens: preview under the cropper ────────────────────────────────
+@media (max-width: 768px) {
+  .ic-body--with-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

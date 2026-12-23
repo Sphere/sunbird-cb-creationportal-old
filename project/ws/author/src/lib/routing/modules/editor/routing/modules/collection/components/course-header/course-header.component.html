@@ -17,16 +17,13 @@
     <!-- <mat-icon i18n-matTooltip matTooltip="Course Settings" class="margin-right-l cursor-pointer white-icon"
       (click)="showCourseSettings()">
       settings</mat-icon> -->
-    <div *ngIf="this.backNav" style="display: flex; flex-direction: row">
-      <mat-icon
-        style="color: #fafafa; margin-top: 4px"
-        class="cursor-pointer margin-left-m"
-        (click)="backNavigation()"
-        (keydown)="isActivationKey($event) && backNavigation()"
-        >arrow_back</mat-icon
-      >
-      <span *ngIf="!isEditMetaPage" style="font-size: 16px" class="mt-name margin-left-s white-icon">{{ backNavLabel }}</span>
-      <span *ngIf="isEditMetaPage" style="font-size: 16px" class="mt-name margin-left-s white-icon">Back to dashboard</span>
+    <div *ngIf="this.backNav" class="ch-back-nav">
+      <!-- One native button for the arrow and its label: Enter/Space and focus come with it. -->
+      <button type="button" class="btn-reset ch-back-btn" (click)="backNavigation()">
+        <mat-icon class="ch-back-icon margin-left-m" aria-hidden="true">arrow_back</mat-icon>
+        <span *ngIf="!isEditMetaPage" class="ch-back-label mt-name margin-left-s white-icon">{{ backNavLabel }}</span>
+        <span *ngIf="isEditMetaPage" class="ch-back-label mt-name margin-left-s white-icon">Back to dashboard</span>
+      </button>
     </div>
 
     <div *ngFor="let button of requiredConfig || []" class="button-grid">

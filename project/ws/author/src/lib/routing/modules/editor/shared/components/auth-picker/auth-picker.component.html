@@ -1,72 +1,120 @@
-<h1 mat-dialog-title>Add Content</h1>
-<mat-dialog-content>
-  <mat-chip-set class="mb-4 block">
-    <mat-chip *ngFor="let content of selectedContents" (removed)="selectedContentChanged(content, false)">
-      <ng-container *ngIf="content.name; else noName">{{ content.name || '' }}</ng-container>
-      <mat-icon matChipRemove>cancel</mat-icon>
-    </mat-chip>
-  </mat-chip-set>
-  <div class="flex">
-    <div class="ws-input-group width-expand margin-right-m">
-      <mat-icon aria-hidden="true">search</mat-icon>
-      <label class="sr-only" for="auth-picker-search" i18n>Search content</label>
-      <input
-        id="auth-picker-search"
-        class="ws-input resize-none"
-        [(ngModel)]="query"
-        (ngModelChange)="debounceSubject.next(true)"
-        autocomplete="off"
-        i18n-placeholder
-        placeholder="Search content"
-      />
+<div class="ws-dialog ap-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <path d="M12 8v8M8 12h8" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Add Content</h2>
+      <p class="ws-dialog__subtitle">Search and pick the content to add</p>
     </div>
-    <div class="btn-filter">
-      <mat-slide-toggle [(ngModel)]="showMine" (change)="debounceSubject.next(true)" i18n>Show only my contents </mat-slide-toggle>
-    </div>
-  </div>
-  <h2 *ngIf="searchFetchStatus === 'error'" class="mat-title" i18n>Error fetching data</h2>
-  <h2 *ngIf="searchFetchStatus === 'done' && !searchResults?.length" class="mat-title" i18n>No results</h2>
-  <div class="flex flex-wrap -mr-4" *ngIf="searchFetchStatus === 'done'">
-    <div class="w-full sm:w-1/2 mb-4 flex" *ngFor="let content of searchResults">
-      <mat-checkbox
-        [checked]="selectedContentIds?.has(content?.identifier) || preSelected?.has(content?.identifier)"
-        [disabled]="preSelected?.has(content?.identifier)"
-        (change)="selectedContentChanged(content, $event.checked)"
-        class="leading-none pr-4"
-      >
-      </mat-checkbox>
-      <img
-        class="w-24 h-16 ws-mat-primary-lite-background"
-        [src]="content?.appIcon"
-        [wsUtilsDefaultThumbnail]="defaultThumbnail"
-        alt="Content Icon"
-        i18n-alt
-      />
-      <div class="flex-1 min-w-0">
-        <div class="flex">
-          <h3 class="flex-1 min-w-0 mat-subheading-2 margin-remove-bottom margin-left-xs margin-right-xs truncate leading-none pb-1">
-            <ng-container *ngIf="content.name; else noName">{{ content.name || '' }}</ng-container>
-          </h3>
-        </div>
-        <p class="margin-remove-bottom margin-left-xs margin-right-xs">
-          <ng-container *ngIf="content?.duration">{{ content.duration | pipeDurationTransform: 'hms' }} </ng-container>
-        </p>
+    <button type="button" class="ws-dialog__close" mat-dialog-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="ws-dialog__body ap-body">
+    <div class="ap-toolbar">
+      <div class="ws-input-group ap-search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <label class="sr-only" for="auth-picker-search">Search content</label>
+        <input
+          id="auth-picker-search"
+          type="search"
+          class="ws-input"
+          [(ngModel)]="query"
+          (ngModelChange)="debounceSubject.next(true)"
+          autocomplete="off"
+          placeholder="Search content"
+        />
       </div>
+      <mat-slide-toggle class="ap-toggle" [(ngModel)]="showMine" (change)="debounceSubject.next(true)"
+        >Show only my contents</mat-slide-toggle
+      >
     </div>
+
+    @if (selectedContents?.length) {
+      <div class="ap-selected">
+        <span class="ap-selected__count">{{ selectedContents.length }} selected</span>
+        <mat-chip-set aria-label="Selected content">
+          @for (content of selectedContents; track content.identifier) {
+            <mat-chip (removed)="selectedContentChanged(content, false)">
+              {{ content.name || 'Untitled Content' }}
+              <mat-icon matChipRemove [attr.aria-label]="'Remove ' + (content.name || 'Untitled Content')">cancel</mat-icon>
+            </mat-chip>
+          }
+        </mat-chip-set>
+      </div>
+    }
+
+    @switch (searchFetchStatus) {
+      @case ('none') {
+        <p class="ap-state">Type in the search box to find content to add.</p>
+      }
+      @case ('fetching') {
+        <ws-skeleton-group class="ap-grid" label="Loading content">
+          @for (row of skeletonRows; track row) {
+            <div class="ap-result ap-result--skeleton">
+              <ws-skeleton shape="block" width="96px" height="64px" radius="6px" />
+              <div class="ap-result__text">
+                <ws-skeleton shape="line" width="80%" height="16px" />
+                <ws-skeleton shape="line" width="40%" />
+              </div>
+            </div>
+          }
+        </ws-skeleton-group>
+      }
+      @case ('error') {
+        <p class="ap-state ap-state--error" role="alert">Error fetching data. Change the search or try again.</p>
+      }
+      @case ('done') {
+        @if (!searchResults?.length) {
+          <p class="ap-state">No results</p>
+        } @else {
+          <ul class="ap-grid ap-list">
+            @for (content of searchResults; track content.identifier) {
+              <li>
+                <label
+                  class="ap-result"
+                  [class.is-selected]="selectedContentIds?.has(content?.identifier)"
+                  [class.is-disabled]="preSelected?.has(content?.identifier)"
+                >
+                  <input
+                    type="checkbox"
+                    class="ap-result__check"
+                    [checked]="selectedContentIds?.has(content?.identifier) || preSelected?.has(content?.identifier)"
+                    [disabled]="preSelected?.has(content?.identifier)"
+                    (change)="selectedContentChanged(content, $any($event.target).checked)"
+                  />
+                  <img class="ap-result__thumb" [src]="content?.appIcon" [wsUtilsDefaultThumbnail]="defaultThumbnail" alt="" />
+                  <span class="ap-result__text">
+                    <span class="ap-result__name" [title]="content.name || 'Untitled Content'">{{
+                      content.name || 'Untitled Content'
+                    }}</span>
+                    @if (content?.duration) {
+                      <span class="ap-result__meta">{{ content.duration | pipeDurationTransform: 'hms' }}</span>
+                    }
+                    @if (preSelected?.has(content?.identifier)) {
+                      <span class="ap-result__meta">Already added</span>
+                    }
+                  </span>
+                </label>
+              </li>
+            }
+          </ul>
+        }
+      }
+    }
   </div>
 
-  <div class="flex flex-wrap -mr-4" *ngIf="searchFetchStatus === 'fetching'">
-    <div class="w-full sm:w-1/2 mb-4 flex" *ngFor="let _ of ' '.repeat(10).split('')">
-      <div class="w-24 h-16 ws-mat-primary-lite-background"></div>
-      <div class="flex-1 min-w-0">
-        <div class="h-5 ml-2 mr-8 mb-2 bg-gray-400"></div>
-        <div class="h-4 ml-2 mr-32 bg-gray-400"></div>
-      </div>
-    </div>
-  </div>
-  <ng-template #noName i18n>Untitled Content</ng-template>
-</mat-dialog-content>
-<div mat-dialog-actions class="float-right">
-  <button mat-stroked-button [mat-dialog-close] cdkFocusInitial i18n>Cancel</button>
-  <button mat-raised-button (click)="close()" [disabled]="!selectedContents || !selectedContents.length" color="primary" i18n>Add</button>
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" mat-dialog-close cdkFocusInitial>Cancel</button>
+    <button type="button" class="ws-btn ws-btn--primary" (click)="close()" [disabled]="!selectedContents || !selectedContents.length">
+      Add
+    </button>
+  </footer>
 </div>

@@ -5,7 +5,7 @@ import { NgModule } from '@angular/core'
 
 import { DisplayContentTypeModule } from '@ws-widget/collection'
 
-import { DefaultThumbnailModule, PipeDurationTransformModule } from '@ws-widget/utils'
+import { DefaultThumbnailModule, PipeDurationTransformModule, SkeletonModule } from '@ws-widget/utils'
 
 import { SharedModule } from '@ws/author/src/lib/modules/shared/shared.module'
 
@@ -52,6 +52,7 @@ import { MatSelectModule } from '@angular/material/select'
     TextFieldModule,
     DefaultThumbnailModule,
     PipeDurationTransformModule,
+    SkeletonModule,
     DisplayContentTypeModule,
     CKEditorModule,
     SharedModule,

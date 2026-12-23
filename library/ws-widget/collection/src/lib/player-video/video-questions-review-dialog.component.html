@@ -1,27 +1,57 @@
-<div class="vqr">
-  <header class="vqr-head">
-    <div>
-      <h2 id="vqr-title" class="vqr-title">In-video questions</h2>
-      <p class="vqr-sub">
+<div class="ws-dialog vqr">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M10 9.5l4.5 2.5-4.5 2.5z" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 id="vqr-title" mat-dialog-title class="ws-dialog__title">In-video questions</h2>
+      <p class="ws-dialog__subtitle vqr-sub">
         {{ questionCount }} {{ questionCount === 1 ? 'question' : 'questions' }} at {{ milestones.length }}
         {{ milestones.length === 1 ? 'point' : 'points' }}. Learners see each one when the video reaches it.
       </p>
     </div>
-    <button type="button" class="vqr-icon-btn" aria-label="Close" (click)="close()">
-      <mat-icon aria-hidden="true">close</mat-icon>
+    <button type="button" class="ws-dialog__close" aria-label="Close" (click)="close()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
     </button>
   </header>
 
-  <div class="vqr-body">
+  <div class="ws-dialog__body vqr-body">
     @for (milestone of milestones; track $index) {
       <section class="vqr-point" [attr.aria-label]="'Questions at ' + formatTime(milestone.timestampInSeconds)">
         <div class="vqr-point-head">
           <span class="vqr-time">
-            <mat-icon aria-hidden="true">schedule</mat-icon>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M12 7v5l3 2" />
+            </svg>
             {{ formatTime(milestone.timestampInSeconds) }}
           </span>
           <button type="button" class="vqr-jump" (click)="jumpTo(milestone)">
-            <mat-icon aria-hidden="true">play_circle_outline</mat-icon>
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <path d="M10 8.5l5 3.5-5 3.5z" />
+            </svg>
             Jump to
           </button>
         </div>
@@ -36,14 +66,43 @@
             </p>
             @if (!hasCorrectOption(q.options)) {
               <p class="vqr-warn">
-                <mat-icon aria-hidden="true">error_outline</mat-icon>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 8v4.5M12 16h.01" />
+                </svg>
                 No correct option is marked for this question.
               </p>
             }
             <ul class="vqr-options">
               @for (o of q.options; track $index) {
                 <li class="vqr-option" [class.vqr-option--correct]="o.isCorrect">
-                  <mat-icon class="vqr-mark" aria-hidden="true">{{ o.isCorrect ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
+                  <span class="vqr-mark" aria-hidden="true">
+                    @if (o.isCorrect) {
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path d="m8 12.5 2.5 2.5L16 9.5" />
+                      </svg>
+                    } @else {
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="9" />
+                      </svg>
+                    }
+                  </span>
                   <div class="vqr-option-body">
                     <span class="vqr-option-text">
                       {{ o.text }}
@@ -53,7 +112,17 @@
                     </span>
                     @if (o.answerInfo) {
                       <span class="vqr-hint">
-                        <mat-icon aria-hidden="true">lightbulb_outline</mat-icon>
+                        <svg
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
+                        </svg>
                         <span><strong>Hint shown:</strong> {{ o.answerInfo }}</span>
                       </span>
                     }
