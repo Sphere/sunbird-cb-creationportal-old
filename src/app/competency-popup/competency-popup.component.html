@@ -1,25 +1,34 @@
-<!-- ── Dialog Header ────────────────────────────────────────────────────── -->
-<div class="cp-header">
-  <div class="cp-header-inner">
-    <span class="cp-card-icon">
-      <mat-icon>school</mat-icon>
+<div class="ws-dialog cp">
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10 12 5 2 10l10 5 10-5z" />
+        <path d="M6 12v5c0 1.1 2.7 3 6 3s6-1.9 6-3v-5" />
+      </svg>
     </span>
-    <div>
-      <p class="cp-title">Add Competency</p>
-      <p class="cp-subtitle">Search, select a competency, then assign proficiency levels</p>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Add Competency</h2>
+      <p class="ws-dialog__subtitle">Search, select a competency, then assign proficiency levels</p>
     </div>
-  </div>
-  <button mat-icon-button class="cp-close" [mat-dialog-close]="false" (click)="addCompetency(proficiency, null, false)" aria-label="Close">
-    <mat-icon>close</mat-icon>
-  </button>
-</div>
+    <button
+      type="button"
+      class="ws-dialog__close"
+      [mat-dialog-close]="false"
+      (click)="addCompetency(proficiency, null, false)"
+      aria-label="Close"
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </header>
 
-<!-- ── Scrollable Content ────────────────────────────────────────────────── -->
-<mat-dialog-content class="cp-content">
-  <!-- Competency selector -->
-  <div class="cp-section">
-    <label class="cp-section-label" for="competency-popup-search">Competency</label>
+  <!-- ── Scrollable content ─────────────────────────────────────────────── -->
+  <div class="ws-dialog__body cp-content">
+    <!-- Competency selector -->
     <div class="ws-field cp-field">
+      <label class="ws-label" for="competency-popup-search">Competency</label>
       <div class="ws-input-group">
         <mat-icon aria-hidden="true">search</mat-icon>
         <input
@@ -31,64 +40,90 @@
           autocomplete="off"
         />
       </div>
+      <!-- `class` lands on the overlay panel, so the code badge styling stays on this list only. -->
       <mat-autocomplete
         #compAuto="matAutocomplete"
+        class="cp-autocomplete-panel"
         [displayWith]="displayCompetency"
         (opened)="onKey('')"
         (optionSelected)="eventSelection($event.option.value)"
       >
-        <mat-option *ngFor="let list of proficiencyList" [value]="list">
-          <span class="cp-opt-code">{{ list.code }}</span>
-          {{ list.name }}
-        </mat-option>
+        @for (list of proficiencyList; track $index) {
+          <mat-option [value]="list">
+            <span class="cp-opt-code">{{ list.code }}</span>
+            {{ list.name }}
+          </mat-option>
+        }
       </mat-autocomplete>
       <div class="ws-field-footer">
         <span class="ws-counter">{{ proficiencyList?.length || 0 }} competencies</span>
       </div>
     </div>
-  </div>
 
-  <!-- A course carries one competency at any number of levels, so picking a
-       different one replaces what is saved. Say so before the author commits
-       rather than dropping the old competency silently on save. -->
-  <div *ngIf="willReplaceExisting" class="cp-warning" role="status">
-    <mat-icon class="cp-warning-icon">info</mat-icon>
-    <span class="cp-warning-text">
-      This course already maps <strong>{{ existingCompetencyName }}</strong>. A course can have only one competency, so adding
-      <strong>{{ proficiency?.name }}</strong> will replace it and all of its levels.
-    </span>
-  </div>
-
-  <!-- Proficiency levels -->
-  <div *ngIf="!disableLevel" class="cp-section">
-    <p class="cp-section-label">Proficiency Level</p>
-    <div class="cp-level-grid">
-      <div
-        *ngFor="let list of levelList; let i = index"
-        class="cp-level-item"
-        [class.cp-level-selected]="list.selected"
-        [class.cp-level-existing]="list.alreadyAdded && list.selected"
-      >
-        <mat-checkbox [checked]="list.selected" (change)="listSelection(levelList, i, $event)" class="cp-checkbox">
-          {{ list.name }}
-        </mat-checkbox>
-        <span *ngIf="list.alreadyAdded" class="cp-level-badge">Added</span>
+    <!-- A course carries one competency at any number of levels, so picking a
+         different one replaces what is saved. Say so before the author commits
+         rather than dropping the old competency silently on save. -->
+    @if (willReplaceExisting) {
+      <div class="cp-warning" role="status">
+        <svg
+          class="cp-warning-icon"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+        <span class="cp-warning-text">
+          This course already maps <strong>{{ existingCompetencyName }}</strong>. A course can have only one competency, so adding
+          <strong>{{ proficiency?.name }}</strong> will replace it and all of its levels.
+        </span>
       </div>
-    </div>
-  </div>
-</mat-dialog-content>
+    }
 
-<!-- ── Footer Actions ────────────────────────────────────────────────────── -->
-<mat-dialog-actions class="cp-actions">
-  <button mat-stroked-button class="cp-btn-cancel" [mat-dialog-close]="false" (click)="addCompetency(proficiency, null, false)">
-    Cancel
-  </button>
-  <button
-    mat-flat-button
-    class="cp-btn-confirm"
-    (click)="addCompetency(proficiency, null, true)"
-    [disabled]="!(proficiency?.id && (hasOneChecked || disableLevel))"
-  >
-    {{ willReplaceExisting ? 'Replace Competency' : 'Add Competency' }}
-  </button>
-</mat-dialog-actions>
+    <!-- Proficiency levels -->
+    @if (!disableLevel) {
+      <fieldset class="cp-levels">
+        <legend class="ws-label cp-levels__legend">Proficiency Level</legend>
+        <div class="cp-level-grid">
+          @for (list of levelList; track list.value; let i = $index) {
+            <label
+              class="ws-check cp-level-item"
+              [class.cp-level-selected]="list.selected"
+              [class.cp-level-existing]="list.alreadyAdded && list.selected"
+            >
+              <input
+                type="checkbox"
+                [checked]="list.selected"
+                (change)="listSelection(levelList, i, { checked: $any($event.target).checked })"
+              />
+              <span class="cp-level-name">{{ list.name }}</span>
+              @if (list.alreadyAdded) {
+                <span class="cp-level-badge">Added</span>
+              }
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+  </div>
+
+  <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" [mat-dialog-close]="false" (click)="addCompetency(proficiency, null, false)">
+      Cancel
+    </button>
+    <button
+      type="button"
+      class="ws-btn ws-btn--primary"
+      (click)="addCompetency(proficiency, null, true)"
+      [disabled]="!(proficiency?.id && (hasOneChecked || disableLevel))"
+    >
+      {{ willReplaceExisting ? 'Replace Competency' : 'Add Competency' }}
+    </button>
+  </footer>
+</div>

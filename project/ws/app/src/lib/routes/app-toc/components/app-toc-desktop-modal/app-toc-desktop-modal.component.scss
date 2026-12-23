@@ -1,137 +1,96 @@
-// Angular Material MDC dialog surface has no built-in padding — set it here
-::ng-deep .mat-mdc-dialog-container .mdc-dialog__surface {
-  padding: 0 !important;
-}
+// The shell (header, icon, title, close, body) comes from src/styles/_ws-dialog.scss.
 
-.modal-wrapper {
-  font-family: Roboto, sans-serif;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 24px;
-}
-
-// ── Header: title + close button ─────────────────────────────────────────────
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 12px;
-  border-bottom: 1px solid #e2eaf2;
-  margin-bottom: 16px;
-}
-
-// Modal title: card title level = 18px/600 per design system
-.modal-title {
-  font-family: Roboto, sans-serif;
-  font-size: 18px;
-  font-weight: 600;
-  color: #0f172a;
+// ── Details ──────────────────────────────────────────────────────────────────
+.toc-details__name {
   margin: 0;
-  line-height: 1.4;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: #0f172a;
 }
 
-// Close button: large enough hit area, properly positioned
-.modal-close {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 22px;
-  font-weight: 400;
-  color: #5a6a7a;
-  line-height: 1;
-  padding: 4px 8px;
-  border-radius: 4px;
-  transition: background 0.15s ease;
-  flex-shrink: 0;
-
-  &:hover {
-    background: #eef2f7;
-    color: #0f172a;
-  }
-}
-
-// ── Body ──────────────────────────────────────────────────────────────────────
-.modal-body {
+.toc-details__meta {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+
+  &:empty {
+    display: none;
+  }
 }
 
-// Course name shown prominently at top of content
-.modal-course-name {
-  font-family: Roboto, sans-serif;
-  font-size: 15px;
-  font-weight: 600;
-  color: #0f172a;
-  margin: 0 0 4px;
-  line-height: 1.4;
-}
-
-// Label + value pair row
-.modal-meta-row {
-  display: flex;
+.toc-details__row {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  gap: 16px;
   align-items: baseline;
-  gap: 6px;
-  font-family: Roboto, sans-serif;
-  font-size: 14px;
-  line-height: 1.5;
 }
 
-.modal-meta-label {
-  font-size: 12px;
+.toc-details__label {
+  margin: 0;
+  font-size: 13px;
   font-weight: 500;
-  color: #6b7a8d;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-  white-space: nowrap;
-
-  // add colon separator
-  &::after {
-    content: ':';
-  }
+  line-height: 20px;
+  color: #64748b;
 }
 
-.modal-meta-value {
+.toc-details__value {
+  margin: 0;
   font-size: 14px;
-  font-weight: 400;
-  color: #3a4a5c;
+  line-height: 20px;
+  color: #334155;
+  overflow-wrap: anywhere;
 }
 
-// ── Competency section ────────────────────────────────────────────────────────
+// ── Competency ───────────────────────────────────────────────────────────────
 .competency-item {
-  border-bottom: 1px solid #eef2f7;
-  padding-bottom: 12px;
-  margin-bottom: 4px;
-
-  &:last-child {
-    border-bottom: none;
-    margin-bottom: 0;
-  }
+  padding: 12px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
 }
 
 .competency-name {
+  margin: 0;
   font-family: Roboto, sans-serif;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
+  line-height: 20px;
   color: #0f172a;
-  margin: 0 0 6px;
-  line-height: 1.4;
+}
+
+.competency-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
 .competency-level {
-  font-family: Roboto, sans-serif;
-  font-size: 13px;
-  font-weight: 400;
-  color: #5a6a7a;
-  line-height: 1.5;
-  padding-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #ebf4fd;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #1c5d95;
 }
 
 // Shown when a course maps no competency, so the dialog never opens empty.
 .competency-empty {
   margin: 0;
-  font-family: Roboto, sans-serif;
   font-size: 14px;
+  line-height: 20px;
   color: #64748b;
+}
+
+@media (max-width: 480px) {
+  .toc-details__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
 }

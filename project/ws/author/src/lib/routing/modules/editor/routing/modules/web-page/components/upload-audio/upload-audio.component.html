@@ -1,58 +1,78 @@
-<div [ngClass]="{ 'opacity-50': isUploading }">
-  <div mat-dialog-title class="flex justify-between">
-    <h1 class="ws-mat-primary-text">
-      <mat-icon>cloud_upload</mat-icon>&emsp;
-      <span i18n>Upload audio</span>
-    </h1>
-    <button mat-icon-button mat-dialog-close i18n-aria-label aria-label="close dialog">
-      <mat-icon>close</mat-icon>
-    </button>
-  </div>
-  <div class="flex justify-between items-center" mat-dialog-content>
-    <div class="flex flex-col pr-6 w-2/5">
-      <label id="upload-audio-language-label" for="upload-audio-language">
-        <b i18n>Language</b>
-      </label>
-      <div class="margin-top-xs w-full">
-        <mat-select
-          id="upload-audio-language"
-          class="ws-input ws-dropdown"
-          [(ngModel)]="uploadedAudio.srclang"
-          required
-          aria-labelledby="upload-audio-language-label"
-          placeholder="Select language"
-          i18n-placeholder
-        >
-          @for (lang of allLanguages; track lang.srclang) {
-            <mat-option [value]="lang.srclang">{{ lang.label }}</mat-option>
-          }
-        </mat-select>
-      </div>
+<div class="ws-dialog ua-dialog" [class.is-uploading]="isUploading" [attr.aria-busy]="isUploading">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18V5l12-2v13" />
+        <circle cx="6" cy="18" r="3" />
+        <circle cx="18" cy="16" r="3" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Upload audio</h2>
+      <p class="ws-dialog__subtitle">MP3 file, one per language</p>
     </div>
-    <div
-      class="cursor-pointer h-12 w-2/5 upload-box flex items-center justify-center"
-      (click)="fileInput.click()"
-      (keydown)="isActivationKey($event) && fileInput.click()"
-      [attr.tabindex]="0"
-    >
-      <span class="font-weight-500" [hidden]="file">
-        <label class="sr-only" for="upload-audio-file-input" i18n>Choose an audio file</label>
-        <input
-          id="upload-audio-file-input"
-          class="upload-audio"
-          type="file"
-          accept="audio/mp3,audio/*;capture=microphone"
-          (change)="onDrop($event.target.files[0]); fileInput.value = null"
-          #fileInput
-        />
-      </span>
-      <label for="file" class="mat-h2 margin-bottom-remove ws-mat-primary-text cursor-pointer flex flex-middle justify-center">
-        <mat-icon style="margin-right: 4px">add</mat-icon>
-        <span i18n>Browse</span>
-      </label>
+    <button type="button" class="ws-dialog__close" mat-dialog-close aria-label="Close dialog">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="ws-dialog__body">
+    <div class="ws-field">
+      <label class="ws-label" id="upload-audio-language-label" for="upload-audio-language"
+        ><span>Language</span> <span class="ws-req" aria-hidden="true">*</span></label
+      >
+      <mat-select
+        id="upload-audio-language"
+        class="ws-input ws-dropdown"
+        [(ngModel)]="uploadedAudio.srclang"
+        required
+        aria-labelledby="upload-audio-language-label"
+        placeholder="Select language"
+      >
+        @for (lang of allLanguages; track lang.srclang) {
+          <mat-option [value]="lang.srclang">{{ lang.label }}</mat-option>
+        }
+      </mat-select>
+    </div>
+
+    <div class="ws-field">
+      <span class="ws-label" id="upload-audio-file-label">Audio file</span>
+      <div
+        class="ua-drop"
+        role="button"
+        aria-labelledby="upload-audio-file-label"
+        aria-describedby="upload-audio-file-hint"
+        (click)="fileInput.click()"
+        (keydown)="isActivationKey($event) && fileInput.click()"
+        [attr.tabindex]="0"
+      >
+        <span class="ua-drop__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="M17 8l-5-5-5 5" />
+            <path d="M12 3v12" />
+          </svg>
+        </span>
+        <span class="ua-drop__text">
+          <span class="ua-drop__title">{{ file ? file.name : 'Browse for an audio file' }}</span>
+          <span class="ua-drop__hint" id="upload-audio-file-hint"
+            >Only .mp3 files are accepted. The upload starts as soon as you pick a file.</span
+          >
+        </span>
+        <span [hidden]="file">
+          <label class="sr-only" for="upload-audio-file-input">Choose an audio file</label>
+          <input
+            id="upload-audio-file-input"
+            class="upload-audio"
+            type="file"
+            accept="audio/mp3,audio/*;capture=microphone"
+            (change)="onDrop($event.target.files[0]); fileInput.value = null"
+            #fileInput
+          />
+        </span>
+      </div>
     </div>
   </div>
 </div>
-<!-- <div mat-dialog-actions class="flex-row-reverse">
-    <button i18n mat-raised-button color="primary" [mat-dialog-close]="result">Change</button>
-</div> -->

@@ -1,32 +1,170 @@
-@import 'ws-common';
-@import 'ws-vars';
-
-.btn-filter {
-  padding-bottom: 1.34375em;
+// Shell (header, body, footer, buttons) comes from src/styles/_ws-dialog.scss.
+// Encapsulation is None here, so every rule is scoped under the host tag or .ap-dialog.
+// The callers open this at 90vw x 90vh: fill it, keep the footer pinned and scroll the body.
+ws-auth-picker {
+  display: block;
+  height: 100%;
 }
 
-.margin-bottom-xxs {
-  margin-bottom: $size-xs / 2 !important;
+.ap-dialog {
+  height: 100%;
+  max-height: none;
+
+  .ap-body {
+    flex: 1;
+  }
+
+  .ap-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .ap-search {
+    flex: 1 1 280px;
+    min-width: 0;
+  }
+
+  .ap-toggle {
+    flex: none;
+  }
+
+  .ap-selected {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+  }
+
+  .ap-selected__count {
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 18px;
+    color: #475569;
+  }
+
+  .ap-state {
+    margin: 0;
+    padding: 32px 16px;
+    text-align: center;
+    font-size: 14px;
+    line-height: 20px;
+    color: #64748b;
+  }
+
+  .ap-state--error {
+    color: #b42318;
+  }
+
+  .ap-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .ap-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 8px;
+  }
+
+  .ap-result {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #ffffff;
+    cursor: pointer;
+    transition:
+      border-color 0.15s,
+      background-color 0.15s;
+
+    &:hover {
+      border-color: #94a3b8;
+    }
+
+    &:focus-within {
+      outline: 2px solid #1c5d95;
+      outline-offset: 2px;
+    }
+
+    &.is-selected {
+      border-color: #1c5d95;
+      background: #f3f8fd;
+    }
+
+    &.is-disabled {
+      cursor: default;
+      background: #f8fafc;
+
+      &:hover {
+        border-color: #e2e8f0;
+      }
+    }
+  }
+
+  .ap-result--skeleton {
+    cursor: default;
+  }
+
+  .ap-result__check {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: #1c5d95;
+    cursor: inherit;
+
+    // The row shows focus; the box itself does not need a second ring.
+    &:focus-visible {
+      outline: none;
+    }
+  }
+
+  .ap-result__thumb {
+    flex: none;
+    width: 96px;
+    height: 64px;
+    border-radius: 6px;
+    object-fit: cover;
+    background: #ebf4fd;
+  }
+
+  .ap-result__text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .ap-result__name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    color: #0f172a;
+  }
+
+  .ap-result__meta {
+    font-size: 13px;
+    line-height: 18px;
+    color: #64748b;
+  }
 }
 
-.leading-none {
-  line-height: 1 !important;
-}
-
-.resize-none {
-  resize: none;
-}
-
-mat-dialog-content {
-  max-height: 60vh;
-}
-
-.mat-dialog-container,
-.mat-mdc-dialog-container {
-  overflow: hidden;
-}
-
-.mat-raised-button,
-.mat-mdc-raised-button {
-  margin-left: 10px;
+@media (max-width: 480px) {
+  .ap-dialog .ap-grid {
+    grid-template-columns: 1fr;
+  }
 }

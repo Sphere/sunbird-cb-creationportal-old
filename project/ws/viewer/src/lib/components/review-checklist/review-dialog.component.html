@@ -1,12 +1,27 @@
-<mat-dialog-content>
-  <div class="review-container">
-    <h2 class="review-title" i18n>Review checklist</h2>
-    <p class="review-desc" i18n>Answer a few questions about the content you just reviewed</p>
-    <button class="review-btn review-btn--primary btn-font" (click)="submit('review')" i18n>
-      Go to Review checklist
+<div class="ws-dialog review-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="4" width="14" height="17" rx="2" />
+        <path d="M9 4.5V3h6v1.5M9 11l2 2 4-4M9 17h6" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Review checklist</h2>
+    </div>
+    <button type="button" class="ws-dialog__close" mat-dialog-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
     </button>
-    <button class="review-btn review-btn--outline btn-font" (click)="submit('skip')" i18n>
-      Skip
-    </button>
+  </header>
+
+  <div class="ws-dialog__body">
+    <p class="ws-dialog__text">Answer a few questions about the content you just reviewed</p>
   </div>
-</mat-dialog-content>
+
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" (click)="submit('skip')">Skip</button>
+    <button type="button" class="ws-btn ws-btn--primary" (click)="submit('review')" cdkFocusInitial>Go to Review checklist</button>
+  </footer>
+</div>

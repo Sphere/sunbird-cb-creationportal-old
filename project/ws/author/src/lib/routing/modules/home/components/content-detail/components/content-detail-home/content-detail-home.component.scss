@@ -36,7 +36,7 @@
 }
 
 .font-white {
-  color: #EDEDED !important;
+  color: #ededed !important;
 }
 
 .banner-img {
@@ -98,12 +98,11 @@
   padding-top: 0px !important;
 }
 
-::ng-deep .mat-expansion-panel-body {
+:host ::ng-deep .mat-expansion-panel-body {
   // padding: 0 24px 8px !important;
   padding: 0 0 8px !important;
   min-width: 260px !important;
 }
-
 
 .mat-list-item {
   height: 40px;
@@ -118,7 +117,7 @@
 }
 
 .btn-create {
-  background: #34D6A4 !important;
+  background: #34d6a4 !important;
   flex: 1;
   margin: 0 5px 0 5px;
   border-radius: 8px;
@@ -126,7 +125,7 @@
 }
 
 .new-mat-divider {
-  background-color: #FFFFFF;
+  background-color: #ffffff;
   opacity: 0.3;
 }
 

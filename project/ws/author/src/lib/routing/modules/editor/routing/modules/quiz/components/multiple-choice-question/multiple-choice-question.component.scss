@@ -17,15 +17,6 @@
   }
 }
 
-.customheader.mat-card {
-  margin: 0;
-  padding-left: 60px;
-  padding-right: 0px;
-  @media only screen and (max-width: 599px) {
-    padding-left: 0rem;
-  }
-}
-
 .header1 {
   padding-left: 13px;
 }
@@ -52,18 +43,6 @@
 
 // Center the icon inside the compact (32px) Material icon-button — MDC keeps
 // its default 12px padding, which throws the glyph off-centre when resized.
-::ng-deep .small-button.mat-mdc-icon-button {
-  padding: 0 !important;
-  line-height: 32px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-
-  .mat-mdc-button-touch-target {
-    width: 32px;
-    height: 32px;
-  }
-}
 
 .padding-ttl {
   padding-left: 1.5rem;
@@ -167,7 +146,6 @@
   }
 }
 
-.mat-button,
 .mat-mdc-button {
   padding: 14px !important;
 }

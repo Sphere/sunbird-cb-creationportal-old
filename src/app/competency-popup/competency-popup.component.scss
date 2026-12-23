@@ -1,305 +1,51 @@
 // ═══════════════════════════════════════════════════════════════════════════
-//  Competency Popup — Unified Enterprise LMS Design System
-//  8px grid · Roboto · WCAG AA
+//  Competency popup. The shell (header, icon, title, close, body, footer, buttons) comes
+//  from src/styles/_ws-dialog.scss and the field from src/styles/_ws-forms.scss.
+//
+//  The autocomplete list takes the app-wide .ws-select-panel look (white surface, border,
+//  40px rows, blue highlight), set in AppModule. Only the code badge is added here, and only
+//  on this list: it carries `cp-autocomplete-panel` through mat-autocomplete's `class` input.
+//  The old top-level ::ng-deep rules here restyled every autocomplete panel in the app.
 // ═══════════════════════════════════════════════════════════════════════════
 
-// ── Autocomplete panel (CDK overlay — must be global) ────────────────────
-::ng-deep .mat-mdc-autocomplete-panel {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
-  padding: 4px 0 !important;
+// The dialog is opened with maxHeight 90vh: fill it, and let the body scroll.
+.cp {
+  max-height: 90vh;
 }
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option {
-  font-family: Roboto, sans-serif !important;
-  font-size: 13px !important;
-  color: #0f172a !important;
-  min-height: 40px !important;
-  height: 40px !important;
-  padding: 0 14px !important;
-  line-height: 40px !important;
+
+// ── Competency autocomplete ──────────────────────────────────────────────
+.cp-field {
+  width: 100%;
 }
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option:hover:not(.mdc-list-item--disabled) {
-  background: #ebf4fd !important;
-}
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option.mat-mdc-option-active {
-  background: #ebf4fd !important;
-}
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option.mdc-list-item--selected:not(.mat-mdc-option-multiple) {
-  background: #ebf4fd !important;
-  color: #1c5d95 !important;
-  font-weight: 600 !important;
-}
-// Primary-text must be flex so the code badge sits inline with the name
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option .mdc-list-item__primary-text {
-  display: flex !important;
-  align-items: center !important;
-  font-family: Roboto, sans-serif !important;
-  font-size: 13px !important;
-  color: inherit !important;
+
+// The overlay panel sits outside this component, so reaching the option's own text box
+// needs ::ng-deep; the panel class keeps it to this list.
+::ng-deep .cp-autocomplete-panel .mat-mdc-option .mdc-list-item__primary-text {
+  display: flex;
+  align-items: center;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-// ── Reset Material dialog container padding ───────────────────────────────
-::ng-deep .mat-mdc-dialog-content.cp-content {
-  padding: 0 !important;
-  margin: 0 !important;
-  max-height: unset !important;
-}
-::ng-deep .mat-mdc-dialog-actions.cp-actions {
-  padding: 0 !important;
-  margin: 0 !important;
-  min-height: unset !important;
-}
-
-// ── MDC Form Field Tokens — match edit-meta exactly ───────────────────────
-::ng-deep .cp-field.mat-mdc-form-field {
-  --mdc-outlined-text-field-container-shape: 8px;
-  --mdc-outlined-text-field-outline-color: #cbd5e1;
-  --mdc-outlined-text-field-hover-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-width: 2px;
-  --mdc-outlined-text-field-input-text-font: Roboto, sans-serif;
-  --mdc-outlined-text-field-input-text-size: 14px;
-  --mdc-outlined-text-field-input-text-color: #0f172a;
-  --mdc-outlined-text-field-label-text-color: #64748b;
-}
-
-// ── Checkbox MDC overrides ────────────────────────────────────────────────
-::ng-deep .cp-checkbox .mdc-checkbox {
-  --mdc-checkbox-state-layer-size: 18px !important;
-  padding: 0 !important;
-  width: 18px !important;
-  height: 18px !important;
-}
-::ng-deep .cp-checkbox .mdc-checkbox__background {
-  top: 0 !important;
-  left: 0 !important;
-}
-::ng-deep .cp-checkbox .mdc-checkbox__ripple,
-::ng-deep .cp-checkbox .mat-mdc-checkbox-touch-target {
-  display: none !important;
-}
-::ng-deep .cp-checkbox.mat-mdc-checkbox-checked .mdc-checkbox__background {
-  background-color: #1c5d95 !important;
-  border-color: #1c5d95 !important;
-}
-::ng-deep .cp-checkbox .mdc-label {
-  font-size: 13px !important;
-  font-family: Roboto, sans-serif !important;
-  color: #334155 !important;
-  padding-left: 8px !important;
-}
-
-// ── Dialog Header ─────────────────────────────────────────────────────────
-.cp-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border-bottom: 1px solid #e2e8f0;
-  background: #fafbfc;
-  flex-shrink: 0;
-}
-.cp-header-inner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.cp-card-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #ebf4fd;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  mat-icon {
-    color: #1c5d95;
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-    line-height: 20px;
-  }
-}
-.cp-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #0f172a;
-  margin: 0;
-  font-family: Roboto, sans-serif;
-  line-height: 1.3;
-}
-.cp-subtitle {
-  font-size: 12px;
-  color: #64748b;
-  margin: 2px 0 0;
-  font-family: Roboto, sans-serif;
-}
-.cp-close {
-  width: 32px !important;
-  height: 32px !important;
-  color: #64748b !important;
-  border-radius: 6px !important;
-  flex-shrink: 0;
-
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-  }
-  &:hover {
-    background: #f1f5f9 !important;
-    color: #0f172a !important;
-  }
-}
-
-// ── Sections ──────────────────────────────────────────────────────────────
-.cp-section {
-  padding: 16px 20px;
-  border-bottom: 1px solid #f1f5f9;
-
-  &:last-child {
-    border-bottom: none;
-  }
-}
-.cp-section-label {
-  display: block;
-  font-size: 10px;
-  font-weight: 700;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.9px;
-  margin: 0 0 12px;
-  font-family: Roboto, sans-serif;
-}
-
-// ── Competency autocomplete field ─────────────────────────────────────────
-// The field is the shared native .ws-field / .ws-input-group (src/styles/_ws-forms.scss).
-.cp-field {
-  width: 100%;
-}
-::ng-deep .cp-field .mat-mdc-form-field-hint {
-  font-size: 11px !important;
-  color: #94a3b8 !important;
-  font-family: Roboto, sans-serif !important;
-}
-// Code badge — lives in CDK overlay, must use ::ng-deep
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option .cp-opt-code {
+// The badge is in this template, so the emulated scope already reaches it.
+.cp-opt-code {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  color: #1c5d95;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 4px;
-  padding: 2px 6px;
-  margin-right: 10px;
-  letter-spacing: 0.05em;
   flex-shrink: 0;
   min-width: 28px;
-  line-height: 1;
-}
-
-// ── Level grid ────────────────────────────────────────────────────────────
-.cp-level-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.cp-level-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #f8fafc;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-  cursor: pointer;
-
-  &.cp-level-selected {
-    border-color: #93c5fd;
-    background: #eff8ff;
-  }
-  &.cp-level-existing {
-    border-color: #1c5d95;
-    background: #ebf4fd;
-  }
-  &:hover:not(.cp-level-selected) {
-    border-color: #cbd5e1;
-    background: #f1f5f9;
-  }
-}
-.cp-level-badge {
-  font-size: 10px;
+  margin-right: 8px;
+  padding: 2px 6px;
+  border: 1px solid #bfdbfe;
+  border-radius: 4px;
+  background: #eff6ff;
+  font-size: 11px;
   font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
   color: #1c5d95;
-  background: #dbeafe;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-family: Roboto, sans-serif;
-  letter-spacing: 0.3px;
-  flex-shrink: 0;
-}
-
-// ── Footer ────────────────────────────────────────────────────────────────
-.cp-actions {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-  padding: 12px 20px !important;
-  border-top: 1px solid #e2e8f0;
-  background: #fafbfc;
-}
-.cp-btn-cancel {
-  font-size: 13px !important;
-  font-family: Roboto, sans-serif !important;
-  font-weight: 500 !important;
-  height: 36px !important;
-  border-radius: 8px !important;
-  color: #475569 !important;
-  border-color: #cbd5e1 !important;
-  padding: 0 16px !important;
-
-  &:hover {
-    background: #f1f5f9 !important;
-  }
-}
-.cp-btn-confirm {
-  font-size: 13px !important;
-  font-family: Roboto, sans-serif !important;
-  font-weight: 600 !important;
-  height: 36px !important;
-  border-radius: 8px !important;
-  background: #1c5d95 !important;
-  color: #ffffff !important;
-  padding: 0 18px !important;
-
-  mat-icon {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
-    margin-right: 4px;
-  }
-
-  &:hover:not([disabled]) {
-    background: #154f81 !important;
-  }
-  &[disabled] {
-    background: #e2e8f0 !important;
-    color: #475569 !important;
-  }
 }
 
 // ── Replace warning ──────────────────────────────────────────────────────
@@ -308,7 +54,6 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin: 0 0 24px;
   padding: 12px 16px;
   border: 1px solid #fcd34d;
   border-left: 3px solid #d97706;
@@ -318,19 +63,100 @@
 
 .cp-warning-icon {
   flex-shrink: 0;
-  font-size: 18px;
   width: 18px;
   height: 18px;
+  margin-top: 1px;
   color: #b45309;
 }
 
 .cp-warning-text {
-  font-family: Roboto, sans-serif;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 20px;
   color: #78350f;
 
   strong {
     font-weight: 600;
+  }
+}
+
+// ── Levels ───────────────────────────────────────────────────────────────
+.cp-levels {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.cp-levels__legend {
+  display: block;
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.cp-level-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+// The whole card is the checkbox's label, so a click anywhere on it toggles the level.
+.cp-level-item {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+  box-sizing: border-box;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+
+  input[type='checkbox'] {
+    margin: 0;
+  }
+
+  &:hover:not(.cp-level-selected) {
+    border-color: #cbd5e1;
+    background: #f1f5f9;
+  }
+
+  &:has(input:focus-visible) {
+    border-color: #1c5d95;
+  }
+
+  &.cp-level-selected {
+    border-color: #93c5fd;
+    background: #eff8ff;
+  }
+
+  &.cp-level-existing {
+    border-color: #1c5d95;
+    background: #ebf4fd;
+  }
+}
+
+.cp-level-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: #334155;
+}
+
+.cp-level-badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #dbeafe;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  color: #1c5d95;
+}
+
+@media (max-width: 480px) {
+  .cp-level-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

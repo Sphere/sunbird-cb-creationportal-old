@@ -1,15 +1,20 @@
 <div class="section-panel" *ngIf="changeText === 'history'">
-  <button
-    (click)="showTocBanner()"
-    mat-icon-button
-    class="back-icon text-left"
-    [attr.aria-label]="isSelfAssessment ? 'Back to self assessment details' : 'Back to course details'"
-  >
-    <mat-icon>chevron_left</mat-icon>
-  </button>
-  <h2 class="section-heading">
-    Activity Log : <span class="section-heading__course">{{ content.name }}</span>
-  </h2>
+  <div class="section-header">
+    <button
+      type="button"
+      (click)="showTocBanner()"
+      class="section-back"
+      [attr.aria-label]="isSelfAssessment ? 'Back to self assessment details' : 'Back to course details'"
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <div class="section-header__titles">
+      <h2 class="section-heading">Activity log</h2>
+      <p class="section-heading__course">{{ content.name }}</p>
+    </div>
+  </div>
 
   @if (commentsState() === 'loading') {
     <ws-skeleton-group class="toc-panel-skeleton" label="Loading the activity log">
@@ -26,8 +31,8 @@
       <button type="button" class="toc-panel-state__btn" (click)="loadComments()">Try again</button>
     </div>
   } @else {
-    <ng-container *ngIf="commentsList?.length > 0">
-      <div *ngFor="let comment of commentsList" class="activity-card">
+    <ol class="activity-timeline" *ngIf="commentsList?.length > 0">
+      <li *ngFor="let comment of commentsList" class="activity-card">
         <p
           class="activity-event"
           *ngIf="
@@ -72,14 +77,18 @@
             type="button"
             *ngIf="comment.currentStatus !== 'course-created'"
             class="btn-reset view-comment-link"
+            [attr.aria-expanded]="!!comment.readComments"
             (click)="toggleComments(comment)"
           >
-            {{ comment.readComments ? 'Hide' : 'View' }} comment
+            {{ comment.readComments ? 'Hide comment' : 'View comment' }}
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" [class.is-open]="comment.readComments">
+              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </button>
         </div>
         <p class="comment-body" *ngIf="comment.readComments">{{ comment.comments }}</p>
-      </div>
-    </ng-container>
+      </li>
+    </ol>
     @if (!commentsList?.length) {
       <p class="toc-panel-state__text">
         No activity yet. It is recorded here as the {{ isSelfAssessment ? 'self assessment' : 'course' }} moves through review and
@@ -90,17 +99,22 @@
 </div>
 
 <div class="section-panel" *ngIf="changeText === 'comments'">
-  <button
-    (click)="showTocBanner()"
-    mat-icon-button
-    class="back-icon text-left"
-    [attr.aria-label]="isSelfAssessment ? 'Back to self assessment details' : 'Back to course details'"
-  >
-    <mat-icon>chevron_left</mat-icon>
-  </button>
-  <h2 class="section-heading">
-    Comments: <span class="section-heading__course">{{ content.name }}</span>
-  </h2>
+  <div class="section-header">
+    <button
+      type="button"
+      (click)="showTocBanner()"
+      class="section-back"
+      [attr.aria-label]="isSelfAssessment ? 'Back to self assessment details' : 'Back to course details'"
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <div class="section-header__titles">
+      <h2 class="section-heading">Comments</h2>
+      <p class="section-heading__course">{{ content.name }}</p>
+    </div>
+  </div>
 
   @if (commentsState() === 'loading') {
     <ws-skeleton-group class="toc-panel-skeleton" label="Loading the comments">
@@ -126,8 +140,8 @@
         <div *ngFor="let comment of filteredComments[role]">
           <div *ngIf="comment.currentStatus !== 'course-created'" class="display">
             <div class="in-line">
-              <img alt="" src="/cbp-assets/images/Ellipse130.svg" class="p-r-10" />
-              <span class="p-r-10 highlight">{{ comment.role }}</span>
+              <span class="comment-avatar" aria-hidden="true">{{ (comment.role || '?').charAt(0) | uppercase }}</span>
+              <span class="highlight">{{ comment.role }}</span>
               <span class="time">{{ comment.createdDate | timeDifference: 'short' }}</span>
             </div>
             <p class="commentBox">{{ comment.comments }}</p>
@@ -145,6 +159,7 @@
   <ws-app-toc-banner
     *ngIf="changeText !== 'preview'"
     role="banner"
+    aria-label="Content summary"
     [banners]="banners"
     [forPreview]="forPreview"
     [content]="content"
@@ -156,6 +171,7 @@
   <ws-app-learner-banner
     *ngIf="changeText === 'preview'"
     role="banner"
+    aria-label="Learner preview summary"
     [proficiencyList]="proficiencyList"
     [banners]="banners"
     [forPreview]="forPreview"
@@ -166,30 +182,43 @@
   </ws-app-learner-banner>
 
   <ng-container>
-    <div role="main" class="toc-body" *ngIf="!errorCode; else tocError">
-      <nav mat-tab-nav-bar class="toc-links mat-app-background">
-        <a mat-tab-link [routerLink]="'./overview'" routerLinkActive="ws-mat-primary-text link-active" i18n>Overview</a>
+    <main class="toc-body" *ngIf="!errorCode; else tocError">
+      <nav
+        mat-tab-nav-bar
+        mat-stretch-tabs="false"
+        [disableRipple]="true"
+        class="toc-links"
+        aria-label="Content sections"
+        [tabPanel]="tocPanel"
+      >
+        <a mat-tab-link [routerLink]="'./overview'" routerLinkActive #overviewLink="routerLinkActive" [active]="overviewLink.isActive"
+          >Overview</a
+        >
         <a
           mat-tab-link
           *ngIf="content?.resourceType === 'Certification'"
           [routerLink]="'./certification'"
-          routerLinkActive="ws-mat-primary-text link-active"
+          routerLinkActive
+          #certificationLink="routerLinkActive"
+          [active]="certificationLink.isActive"
         >
-          <ng-container *ngIf="content?.isExternal === true" i18n>Certification</ng-container>
-          <ng-container *ngIf="content?.isExternal === false" i18n>Take Certification</ng-container>
+          <ng-container *ngIf="content?.isExternal === true">Certification</ng-container>
+          <ng-container *ngIf="content?.isExternal === false">Take Certification</ng-container>
         </a>
-
         <a
           *ngIf="content?.children?.length"
           mat-tab-link
           [routerLink]="'./contents'"
-          routerLinkActive="ws-mat-primary-text link-active"
-          i18n
+          routerLinkActive
+          #chaptersLink="routerLinkActive"
+          [active]="chaptersLink.isActive"
           >Chapters</a
         >
       </nav>
-      <router-outlet></router-outlet>
-    </div>
+      <mat-tab-nav-panel #tocPanel class="toc-panel">
+        <router-outlet></router-outlet>
+      </mat-tab-nav-panel>
+    </main>
   </ng-container>
 </div>
 <ng-template #tocError>

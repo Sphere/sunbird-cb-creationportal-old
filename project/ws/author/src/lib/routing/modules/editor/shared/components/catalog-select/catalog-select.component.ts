@@ -57,6 +57,8 @@ export class CatalogSelectComponent implements OnInit {
   dataSource!: MatTreeFlatDataSource<TodoItemNode, ITodoItemFlatNode>
 
   checklistSelection = new SelectionModel<ITodoItemFlatNode>(true)
+  /** Placeholder rows drawn while the catalog loads. */
+  readonly skeletonRows = [0, 1, 2, 3, 4, 5]
 
   getLevel = (node: ITodoItemFlatNode) => node.level
   isExpandable = (node: ITodoItemFlatNode) => node.expandable

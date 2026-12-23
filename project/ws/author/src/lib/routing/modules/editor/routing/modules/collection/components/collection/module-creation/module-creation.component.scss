@@ -1353,14 +1353,10 @@ ul li {
   }
 }
 
-::ng-deep .theme-igot.day-mode .mat-checkbox-checked.mat-accent .mat-checkbox-background,
 ::ng-deep .theme-igot.day-mode .mat-mdc-checkbox-checked .mdc-checkbox__background {
   background-color: #1c5d95 !important;
 }
 
-::ng-deep .theme-igot.day-mode .mat-form-field-outline-thick {
-  color: #1c5d95 !important;
-}
 ::ng-deep .theme-igot.day-mode .mat-mdc-form-field {
   --mdc-outlined-text-field-outline-color: #1c5d95;
   --mdc-outlined-text-field-hover-outline-color: #1c5d95;
@@ -2506,4 +2502,93 @@ input[readonly].option-input,
 textarea[readonly] {
   background: #f8fafc;
   cursor: default;
+}
+
+// Level of the self assessment being edited, beside the "Assessment Details" title.
+.mc-level-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  margin-left: 8px;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #e8f0f8;
+  color: #1c5d95;
+  font-family: Roboto, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+// ── Former inline styles (moved out of the template) ───────────────────────
+// Clickable tree rows (modules and resources in the left panel).
+.mc-clickable {
+  cursor: pointer;
+}
+
+// Module title inside a tree row: no heading margin. A plain rule is enough —
+// nothing global sets an !important margin on this h2.
+.mod-heading .module-text {
+  margin: 0;
+}
+
+// Pushes the rest of a row to the far side.
+.mc-spacer {
+  flex: 1 1 auto;
+}
+
+// Long resource names wrap instead of running off the row.
+.mc-wrap {
+  white-space: normal;
+}
+
+// Muted helper text under a field ("A link can be a URL…", "Course Thumbnail").
+.mc-field-note {
+  color: #808080;
+}
+
+// Native file inputs are opened by their upload card / button, never shown.
+.mc-file-input {
+  display: none;
+}
+
+// The resource name column next to the optional re-upload control fills the row.
+.rd-name-row--grow {
+  flex: 1;
+  min-width: 0;
+}
+
+// "Add Resource" inside a module being created: theme-blue label on an outlined button.
+// Replaces `button-style` (white text) + `secondary-button-outline` (black text) that the
+// old inline `color: #1c5d95 !important` had to beat. Disabled keeps Material's grey.
+.mc-inline-add-btn {
+  margin: 0.4rem;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+
+  &.mat-mdc-raised-button:not(:disabled) {
+    color: #1c5d95;
+  }
+}
+
+// Expand / collapse chevron of a module (was a clickable <svg> and an <a> without href).
+.mc-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  // Bigger hit area, same chevron position as the bare 11x7 icon it replaced.
+  margin: -8px -6px 0 0;
+  border-radius: 4px;
+
+  &:hover {
+    background: rgba(28, 93, 149, 0.08);
+  }
+}
+
+.edit-item .mc-toggle-btn svg path {
+  fill: #fff;
 }

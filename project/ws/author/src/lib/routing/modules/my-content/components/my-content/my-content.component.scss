@@ -25,12 +25,9 @@
   color: #1c5d95 !important;
   font-weight: 600 !important;
 }
-.mat-tab-links .mat-tab-link-container,
 .mat-mdc-tab-links .mat-mdc-tab-link-container {
   padding: 10px 0px;
 }
-.theme-igot.day-mode .mat-tab-nav-bar,
-.theme-igot.day-mode .mat-tab-header,
 .theme-igot.day-mode .mat-mdc-tab-nav-bar,
 .theme-igot.day-mode .mat-mdc-tab-header {
   border: 0px !important;
@@ -98,6 +95,7 @@
     display: none !important;
   }
 
+  // The routerLink entries of the isNewDesign menu.
   ::ng-deep .mat-mdc-list-item a {
     flex: 1;
     display: block;
@@ -105,6 +103,25 @@
     font-size: 13px;
     min-width: 0;
     color: #5a6a7a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    transition: color 0.15s ease;
+  }
+
+  // The side-menu entries. They were <a>s with no href (so not reachable by
+  // keyboard) and an inline grey colour; now real buttons (.btn-reset
+  // .btn-block) that look the same. The grey matches the old inline style,
+  // which overrode the #5a6a7a here and .head-content-title's colour; the
+  // active entry still turns blue through .activeLink.
+  .side-nav-link {
+    flex: 1;
+    display: block;
+    line-height: 40px;
+    font-size: 13px;
+    min-width: 0;
+    color: #808080;
+    cursor: pointer;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -369,22 +386,18 @@
 
 :host ::ng-deep .search {
   // Remove ALL form field decorations — underline, ripple, subscript space
-  .mdc-line-ripple,
-  .mat-form-field-underline {
+  .mdc-line-ripple {
     display: none !important;
   }
-  .mat-mdc-form-field-subscript-wrapper,
-  .mat-form-field-subscript-wrapper {
+  .mat-mdc-form-field-subscript-wrapper {
     display: none !important;
   }
   .mat-mdc-text-field-wrapper,
-  .mat-form-field-wrapper,
   .mat-mdc-form-field-wrapper {
     padding: 0 !important;
     background: transparent !important;
   }
-  .mat-mdc-form-field-infix,
-  .mat-form-field-infix {
+  .mat-mdc-form-field-infix {
     padding: 6px 0 !important;
     min-height: unset !important;
     border-top: 0 !important;
@@ -447,27 +460,21 @@ ws-auth-content-card-v2 {
   line-height: 1.4;
   letter-spacing: -0.3px;
 }
-.mat-list-item.active,
 .mat-mdc-list-item.active {
   background: rgba(28, 93, 149, 0.08) !important;
   border-left: 3px solid #1c5d95;
 }
 
-.mat-list-item,
 .mat-mdc-list-item {
   height: 40px !important;
   min-height: 40px !important;
 }
 
-.mat-list-base,
 .mat-mdc-list,
 .mdc-list {
   padding: 0px !important;
 }
 
-// .mat-list-base, .full-width-field {
-//   width: 100%;
-// }
 // ws-auth-root-content-card {
 //   width: 100%;
 // }
@@ -543,9 +550,6 @@ ws-auth-content-card-v2 {
     color: #898989;
   }
 }
-::ng-deep .theme-igot.day-mode .ws-mat-primary-text {
-  color: white;
-}
 .filter-icons {
   margin-bottom: 8px;
   padding: 4px;
@@ -574,9 +578,10 @@ ws-auth-content-card-v2 {
   margin-left: 8px;
 }
 
-::ng-deep .theme-igot.day-mode .mat-ink-bar,
-::ng-deep .theme-igot.day-mode .mat-mdc-tab-indicator,
-::ng-deep .theme-igot.day-mode .mdc-tab-indicator__content--underline {
+// Tab rules scoped to My Content; unscoped they turned every tab label in the
+// app blue after a visit here. (.ws-mat-primary-text is defined once, globally,
+// in src/styles/styles.scss.)
+:host-context(.theme-igot.day-mode) ::ng-deep .mdc-tab-indicator__content--underline {
   background-color: #1c5d95 !important;
   border-color: #1c5d95 !important;
 }
@@ -598,18 +603,12 @@ ws-auth-content-card-v2 {
 .iconActive path {
   fill: #1c5d95;
 }
-::ng-deep .theme-igot.day-mode .mat-tab-label,
-::ng-deep .theme-igot.day-mode .mat-tab-link,
-::ng-deep .theme-igot.day-mode .mat-mdc-tab,
-::ng-deep .theme-igot.day-mode .mat-mdc-tab-link {
+:host-context(.theme-igot.day-mode) ::ng-deep .mat-mdc-tab,
+:host-context(.theme-igot.day-mode) ::ng-deep .mat-mdc-tab-link {
   color: #1c5d95 !important;
 }
 
-::ng-deep .theme-igot.day-mode .ws-mat-primary-text {
-  color: white;
-}
-
-::ng-deep .theme-igot.day-mode .mat-expansion-panel-header[aria-disabled='true'] {
+:host-context(.theme-igot.day-mode) ::ng-deep .mat-expansion-panel-header[aria-disabled='true'] {
   color: black !important;
 }
 .head-content-title {
@@ -1190,4 +1189,31 @@ ws-auth-content-card-v2 {
 // panel never shows an empty body.
 .ai-review-panel ::ng-deep .mat-expansion-panel-content {
   display: none;
+}
+
+// Former inline styles from the template, one class per repeated value.
+// The sidebar drawer: flat grey, no divider (Material's .mat-drawer-side border).
+.side-drawer {
+  border: 0;
+  padding-top: 0;
+  background: #f7f7f7;
+}
+
+// The sidebar sections: the whole panel shows a pointer, as it did inline.
+.panel-clickable {
+  cursor: pointer;
+}
+
+// Section chevrons: grey while closed, brand blue while open.
+.mat-icon.chevron-icon {
+  color: #808080;
+}
+.mat-icon.chevron-icon.is-open {
+  color: #14446c;
+}
+
+// Pushes what follows to the far end of a flex row (fxFlex is inert since
+// flex-layout was removed, so this was the inline style doing the work).
+.flex-spacer {
+  flex: 1 1 auto;
 }

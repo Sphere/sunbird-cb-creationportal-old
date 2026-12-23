@@ -8,14 +8,16 @@
   font-family: Roboto, sans-serif;
   font-size: 14px;
   font-weight: 600;
-  color: #1C5D95;
+  color: #1c5d95;
   background: #ffffff;
   border: 1px solid #ffffff;
   border-radius: 8px;
   padding: 8px 24px;
   margin-right: 24px;
   cursor: pointer;
-  transition: background 0.2s ease, box-shadow 0.2s ease;
+  transition:
+    background 0.2s ease,
+    box-shadow 0.2s ease;
 
   &:hover {
     background: #eaf1f8;
@@ -26,14 +28,14 @@
   }
 }
 
-.logo-dim{
+.logo-dim {
   cursor: pointer !important;
 }
-.stepper-block{
+.stepper-block {
   display: flex;
-    align-items: center;
-    width: 78%;
-    justify-content: center;
+  align-items: center;
+  width: 78%;
+  justify-content: center;
 }
 .app-logo {
   width: auto;
@@ -61,13 +63,41 @@
 }
 .custom {
   height: 80px;
-  border-bottom: 1px solid rgba(0,0,0,0.12);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.12);
 }
 .border-btn {
   border: 1px solid white;
   border-radius: 16px;
 }
 
-::ng-deep .theme-igot.day-mode .mat-toolbar.mat-primary{
-  background-color: #1C5D95 !important;
+::ng-deep .theme-igot.day-mode .mat-toolbar.mat-primary {
+  background-color: #1c5d95 !important;
+}
+
+// ── Back navigation (arrow + label) on the blue toolbar ────────────────────
+.ch-back-nav {
+  display: flex;
+  flex-direction: row;
+}
+
+// Same row layout the old wrapper div had, so the arrow and label sit where they did.
+.ch-back-btn {
+  display: flex;
+  flex-direction: row;
+  border-radius: 4px;
+
+  // The shared .btn-reset outline is theme blue, invisible on this toolbar.
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
+}
+
+.ch-back-icon {
+  color: #fafafa;
+  margin-top: 4px;
+}
+
+.ch-back-label {
+  font-size: 16px;
 }

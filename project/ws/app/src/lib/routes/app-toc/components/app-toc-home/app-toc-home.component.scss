@@ -15,26 +15,43 @@
     padding-right: 1rem;
     padding-left: 1rem;
   }
+  // Tabs run on Material's own active state ([active] in the template),
+  // coloured through its tokens rather than overriding its internals.
   .toc-links {
     position: sticky;
     top: 0;
-    width: 100%;
     z-index: 1;
+    width: 100%;
     background: #fff;
-    border-bottom: 1px solid #e8ecf0;
+    --mat-tab-divider-color: #e8ecf0;
+    --mat-tab-divider-height: 1px;
+    --mat-tab-container-height: 48px;
+    --mat-tab-label-text-font: Roboto, sans-serif;
+    --mat-tab-label-text-size: 14px;
+    --mat-tab-label-text-weight: 500;
+    --mat-tab-label-text-tracking: 0;
+    --mat-tab-inactive-label-text-color: #5a6a7a;
+    --mat-tab-inactive-hover-label-text-color: #0f172a;
+    --mat-tab-inactive-focus-label-text-color: #0f172a;
+    --mat-tab-active-label-text-color: #1c5d95;
+    --mat-tab-active-hover-label-text-color: #1c5d95;
+    --mat-tab-active-focus-label-text-color: #1c5d95;
+    --mat-tab-active-indicator-color: #1c5d95;
+    --mat-tab-active-hover-indicator-color: #1c5d95;
+    --mat-tab-active-focus-indicator-color: #1c5d95;
+    --mat-tab-active-indicator-height: 2px;
 
-    .mat-tab-link,
+    // Labels line up with the page edge; the indicator spans the label only.
     .mat-mdc-tab-link {
-      font-family: Roboto, sans-serif !important;
-      font-size: 14px !important;
-      font-weight: 500 !important;
-      color: #5a6a7a !important;
+      flex-grow: 0;
+      min-width: 0;
+      padding: 0;
+      margin-right: 32px;
     }
-    .link-active {
-      color: #1c5d95 !important;
-      border-bottom: 2px solid #1c5d95;
-      opacity: 1;
-    }
+  }
+
+  .toc-panel {
+    display: block;
   }
 }
 
@@ -80,36 +97,26 @@
   margin: auto;
   display: flex;
 }
-::ng-deep .mat-tab-header-pagination-before,
-::ng-deep .mat-mdc-tab-header-pagination-before {
-  padding-left: 0 !important;
-  margin-left: -5px;
-}
-::ng-deep .mat-tab-header-pagination-after,
-::ng-deep .mat-mdc-tab-header-pagination-after {
-  padding-right: 0 !important;
-  margin-right: -5px;
-}
-::ng-deep .mat-expansion-panel-header,
-::ng-deep .theme-igot.day-mode .mat-expansion-panel-header {
-  margin-top: -5px;
-  border-bottom: solid 1px #d9d9d9;
-  padding-top: 0px;
-  padding-bottom: 0px;
-  margin-bottom: 16px;
+// Scoped to this page (the overview and chapter tabs render inside it);
+// these used to apply to every tab bar and panel in the app.
+:host ::ng-deep {
+  .mat-mdc-tab-header-pagination-before {
+    padding-left: 0;
+    margin-left: -5px;
+  }
+  .mat-mdc-tab-header-pagination-after {
+    padding-right: 0;
+    margin-right: -5px;
+  }
+  .mat-expansion-panel-header {
+    margin-top: -5px;
+    border-bottom: solid 1px #d9d9d9;
+    padding-top: 0;
+    padding-bottom: 0;
+    margin-bottom: 16px;
+  }
 }
 
-::ng-deep .mat-tab-link,
-::ng-deep .mat-mdc-tab-link {
-  padding: 0px !important; // adjust this to whatever padding you need
-  justify-content: left !important;
-  min-width: 80px !important;
-  margin-right: 40px;
-}
-::ng-deep .mat-tab-list .mat-tab-labels .mat-tab-label-active,
-::ng-deep .mat-mdc-tab-list .mat-mdc-tab-labels .mat-mdc-tab-label-active {
-  opacity: 1;
-}
 .showData {
   display: none;
 }
@@ -123,16 +130,95 @@
   }
 }
 
+.section-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 8px 0 24px;
+}
+
+.section-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #dde8f2;
+  border-radius: 50%;
+  background: #fff;
+  color: #0f172a;
+  cursor: pointer;
+
+  &:hover {
+    background: #f1f6fb;
+    border-color: #b8c9d9;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+  }
+}
+
+.section-header__titles {
+  min-width: 0;
+}
+
 .section-heading {
   font-family: Roboto, sans-serif;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
+  line-height: 28px;
   color: #0f172a;
-  margin: 8px 0 20px;
-  line-height: 1.4;
+  margin: 0;
 
   &__course {
-    color: #1c5d95;
+    margin: 2px 0 0;
+    font-family: Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 20px;
+    color: #5a6a7a;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Activity log reads as a timeline: newest first, a dot per event.
+.activity-timeline {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 24px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 7px;
+    width: 2px;
+    background: #e2eaf2;
+  }
+
+  .activity-card {
+    position: relative;
+
+    &::before {
+      content: '';
+      position: absolute;
+      top: 18px;
+      left: -22px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid #1c5d95;
+    }
+
+    &:first-child::before {
+      background: #1c5d95;
+    }
   }
 }
 
@@ -140,7 +226,7 @@
   padding: 14px 16px;
   border: 1px solid #e2eaf2;
   border-radius: 12px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
   background: #fff;
 }
 
@@ -149,33 +235,51 @@
   font-size: 14px;
   font-weight: 500;
   color: #0f172a;
-  margin: 0 0 8px;
-  line-height: 1.5;
+  margin: 0;
+  line-height: 20px;
 }
 
 .activity-meta-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .activity-time {
   font-family: Roboto, sans-serif;
   font-size: 12px;
-  color: #898989;
+  line-height: 16px;
+  color: #64748b;
 }
 
 .view-comment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-family: Roboto, sans-serif;
   font-size: 13px;
+  font-weight: 500;
   color: #1c5d95;
-  text-transform: capitalize;
-  text-decoration: underline;
   cursor: pointer;
+  border-radius: 4px;
+
+  svg {
+    transition: transform 0.15s ease;
+
+    &.is-open {
+      transform: rotate(180deg);
+    }
+  }
 
   &:hover {
-    opacity: 0.8;
+    color: #154a78;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
   }
 }
 
@@ -183,8 +287,13 @@
   font-family: Roboto, sans-serif;
   font-size: 14px;
   color: #3a4a5c;
-  margin: 8px 0 0;
+  margin: 12px 0 0;
+  padding: 8px 12px;
+  border-left: 3px solid #dde8f2;
+  background: #f8fafc;
+  border-radius: 0 8px 8px 0;
   line-height: 1.6;
+  white-space: pre-line;
 }
 
 .role-highlight {
@@ -226,8 +335,19 @@
   font-size: 14px;
 }
 
-.p-r-10 {
-  padding-right: 10px;
+.comment-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #e8f0f8;
+  color: #1c5d95;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  flex-shrink: 0;
 }
 
 .highlight {
@@ -246,10 +366,11 @@
 
 .commentBox {
   font-family: Roboto, sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   color: #3a4a5c;
-  margin: 8px 0 0;
-  line-height: 1.5;
+  margin: 6px 0 0 36px;
+  line-height: 1.6;
+  white-space: pre-line;
 }
 .overlay {
   position: fixed;
@@ -315,33 +436,6 @@
     opacity: 0;
   }
 }
-// .comments-text and .role-txt replaced by .comments-by-row and .role-highlight above
-.new-text {
-  padding: 2px 7px !important;
-  font-size: 11px;
-  border-radius: 30px !important;
-  background-color: #f88808 !important;
-  color: #fff !important;
-}
-.mark-read-block {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-.check-text {
-  font-size: 14px;
-  color: #1c5d95 !important;
-}
-.check-text .mat-checkbox-layout,
-.check-text .mdc-form-field {
-  border-radius: 30px !important;
-}
-::ng-deep .mat-checkbox-inner-container,
-::ng-deep .mdc-checkbox {
-  width: 13px !important;
-  height: 13px !important;
-}
-
 // Loading, empty and failed states of the comments and activity log panels.
 .toc-panel-skeleton.ws-skeleton-group {
   gap: 12px;
