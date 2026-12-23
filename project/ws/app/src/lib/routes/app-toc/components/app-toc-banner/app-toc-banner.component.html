@@ -16,13 +16,27 @@
     <button class="accept-btn" (click)="gotoReviewerChecklist()">
       <ng-container i18n>Review Checklist</ng-container>
     </button>
-    <button class="accept-btn" [disabled]="!historyList?.length" (click)="gotoHistory()">
+    <button
+      class="accept-btn"
+      [disabled]="!historyList?.length"
+      [attr.title]="historyList?.length ? null : 'No activity yet'"
+      (click)="gotoHistory()"
+    >
       <ng-container i18n>Activity Log</ng-container>
-      <span class="action-badge" *ngIf="historyList?.length">{{ historyList.length }}</span>
+      @if (historyList?.length) {
+        <span class="action-count" [attr.aria-label]="historyList.length + ' entries'">{{ historyList.length }}</span>
+      }
     </button>
-    <button class="accept-btn" [disabled]="!commentsList?.length" (click)="gotoComments()">
+    <button
+      class="accept-btn"
+      [disabled]="!commentsList?.length"
+      [attr.title]="commentsList?.length ? null : 'No comments yet'"
+      (click)="gotoComments()"
+    >
       <ng-container i18n>Comments</ng-container>
-      <span class="action-badge" *ngIf="commentsList?.length">{{ commentsList.length }}</span>
+      @if (commentsList?.length) {
+        <span class="action-count" [attr.aria-label]="commentsList.length + ' comments'">{{ commentsList.length }}</span>
+      }
     </button>
     <button
       class="accept-btn"
@@ -46,7 +60,7 @@
     </button>
   </div>
 </div>
-<div style="width: 100%; overflow: hidden; background-color: #f7f7f7; font-family: Roboto, sans-serif !important">
+<div class="toc-hero">
   <div [ngClass]="{ 'header-synopsis-gradient': bannerUrl }" *ngIf="content">
     <div class="flex flex-between flex-wrap-reverse">
       <div class="header-left">
@@ -57,11 +71,19 @@
             mat-icon-button
             [disableRipple]="true"
             class="back-icon"
+            [attr.aria-label]="isSelfAssessment ? 'Back to the self assessment editor' : 'Back to the course editor'"
           >
-            <mat-icon>chevron_left</mat-icon>
+            <mat-icon aria-hidden="true">chevron_left</mat-icon>
           </button>
-          <button *ngIf="isReviewer" [routerLink]="'/author/cbp'" mat-icon-button [disableRipple]="true" class="back-icon">
-            <mat-icon>chevron_left</mat-icon>
+          <button
+            *ngIf="isReviewer"
+            [routerLink]="'/author/cbp'"
+            mat-icon-button
+            [disableRipple]="true"
+            class="back-icon"
+            aria-label="Back to My Content"
+          >
+            <mat-icon aria-hidden="true">chevron_left</mat-icon>
           </button>
           <div class="header-title flex-col sm:flex-row">
             <div class="sm:ml-5 flex flex-auto" [id]="'m-c-' + content.identifier">
@@ -100,32 +122,24 @@
                 <div class="metadata-row">
                   <div class="separate">
                     <div class="toc-banner-item" *ngIf="tocConfig?.atAGlance?.duration?.enabled && content?.duration">
-                      <span class="text">Duration :</span>
+                      <span class="text">Duration</span>
                       {{ content?.duration | pipeDurationTransform: 'hms' }}
                     </div>
                     <div class="info-item" *ngIf="tocConfig?.atAGlance?.lastUpdatedOn?.enabled && content?.lastUpdatedOn">
-                      <span class="text">{{ tocConfig?.atAGlance?.lastUpdatedOn?.displayName }} :</span> {{ content?.lastUpdatedOn | date }}
+                      <span class="text">{{ tocConfig?.atAGlance?.lastUpdatedOn?.displayName }}</span> {{ content?.lastUpdatedOn | date }}
                     </div>
                   </div>
-                  <div class="vertical-line" *ngIf="content?.lastUpdatedOn || content?.duration"></div>
                   <div class="separate">
                     <div class="toc-banner-item" *ngIf="content?.reviewer && content?.reviewer.length > 0">
-                      <span class="text">Reviewer :</span> {{ content?.reviewer[0].name }}
+                      <span class="text">Reviewer</span> {{ content?.reviewer[0].name }}
                     </div>
                     <div class="toc-banner-item" *ngIf="content?.publisherDetails && content?.publisherDetails.length > 0">
-                      <span class="text">Publisher :</span> {{ content?.publisherDetails[0].name }}
+                      <span class="text">Publisher</span> {{ content?.publisherDetails[0].name }}
                     </div>
                   </div>
-                  <div
-                    class="vertical-line"
-                    *ngIf="
-                      (content?.reviewer && content?.reviewer.length > 0) ||
-                      (content?.publisherDetails && content?.publisherDetails.length > 0)
-                    "
-                  ></div>
                   <div class="separate">
                     <div class="toc-banner-item" *ngIf="content?.creatorDetails && content?.creatorDetails.length > 0">
-                      <span class="text">Author : </span>
+                      <span class="text">Author</span>
                       <span *ngFor="let author of content?.creatorDetails; let i = index" class="mr-1"
                         >{{ author.name }}
                         <ng-container *ngIf="content?.creatorDetails.length > 1 && i !== content?.creatorDetails.length - 1"
@@ -134,50 +148,44 @@
                       </span>
                     </div>
                     <div *ngIf="content?.sourceName">
-                      <span class="text">Source : </span
+                      <span class="text">Source</span
                       ><a class="blue-link cursor-pointer" (click)="showOrgprofile(content?.sourceName)">{{ content?.sourceName }}</a>
                     </div>
                   </div>
-                  <div
-                    class="vertical-line"
-                    *ngIf="content?.sourceName || (content?.creatorDetails && content?.creatorDetails.length > 0)"
-                  ></div>
                   <div class="separate">
                     <div *ngIf="content?.issueCertification">
-                      <span class="text">Certification : </span>
+                      <span class="text">Certification</span>
                       <span>{{ content.issueCertification === true ? 'Yes' : 'No' }}</span>
                     </div>
                     <div *ngIf="content?.cneName">
-                      <span class="text">CNE Points : </span>
+                      <span class="text">CNE Points</span>
                       <span>
                         {{ content.cneName }}
                       </span>
                     </div>
                   </div>
-                  <div class="vertical-line" *ngIf="content?.issueCertification || content?.cneName"></div>
                   <div class="separate">
                     <div *ngIf="content?.gatingEnabled">
-                      <span class="text">Gating Enabled : </span>
+                      <span class="text">Gating Enabled</span>
                       <span>{{ content.gatingEnabled === true ? 'Yes' : 'No' }}</span>
                     </div>
                     <div *ngIf="content?.courseVisibility">
-                      <span class="text">{{ isSelfAssessment ? 'Private Self Assessment' : 'Private Course' }} : </span>
+                      <span class="text">{{ isSelfAssessment ? 'Private Self Assessment' : 'Private Course' }}</span>
                       <span>
                         {{ content.courseVisibility === true ? 'Yes' : 'No' }}
                       </span>
                     </div>
                   </div>
-                  <div class="vertical-line" *ngIf="content?.gatingEnabled || content?.courseVisibility"></div>
                   <div class="separate">
                     <div class="toc-banner-item" *ngIf="content?.rolesMapped">
-                      <span class="text">Audience : </span>
+                      <span class="text">Audience</span>
                       <span *ngFor="let curator of content?.rolesMapped; let i = index" class="mr-1">
                         {{ curator }}
                         <ng-container *ngIf="content?.rolesMapped.length > 1 && i !== content?.rolesMapped.length - 1">, </ng-container>
                       </span>
                     </div>
                     <div class="toc-banner-item" *ngIf="content?.keywords">
-                      <span class="text">Keywords : </span>
+                      <span class="text">Keywords</span>
                       <span *ngFor="let curator of content?.keywords; let i = index" class="mr-1">
                         {{ curator }}
                         <ng-container *ngIf="content?.keywords.length > 1 && i !== content?.keywords.length - 1">, </ng-container>
@@ -186,7 +194,8 @@
                   </div>
                   <div *ngIf="cohortResults[cohortTypesEnum.ACTIVE_USERS]">
                     <a [routerLink]="'./details'" [queryParams]="{ id: content.identifier }">
-                      Cohorts :<span class="blue-link"> {{ cohortResults[cohortTypesEnum.ACTIVE_USERS].count }} Active Learners </span></a
+                      <span class="text">Cohorts</span>
+                      <span class="blue-link">{{ cohortResults[cohortTypesEnum.ACTIVE_USERS].count }} active learners</span></a
                     >
                   </div>
                 </div>
@@ -244,14 +253,21 @@
                     </ng-container>
                   </div>
                 </ng-container>
-                <h3 *ngIf="content?.status === 'Deleted' || content?.status === 'Expired'" class="margin-remove-bottom pt-4 info-msg" i18n>
-                  The content is expired or deleted.
-                </h3>
-                <h3 class="margin-remove-bottom pt-4 info-msg" i18n *ngIf="content?.status === 'Unpublished'">
-                  The content has been unpublished.
-                </h3>
-                <h3 class="margin-remove-bottom pt-4 info-msg" i18n *ngIf="content?.status === 'Draft'">The content is in draft.</h3>
-                <h3 class="margin-remove-bottom pt-4 info-msg" i18n *ngIf="content?.status === 'InReview'">The content is in review.</h3>
+                <!-- The action bar above already says this; repeat it only where that bar is hidden. -->
+                @if (allowExternalContentReviewer) {
+                  <h3
+                    *ngIf="content?.status === 'Deleted' || content?.status === 'Expired'"
+                    class="margin-remove-bottom pt-4 info-msg"
+                    i18n
+                  >
+                    The content is expired or deleted.
+                  </h3>
+                  <h3 class="margin-remove-bottom pt-4 info-msg" i18n *ngIf="content?.status === 'Unpublished'">
+                    The content has been unpublished.
+                  </h3>
+                  <h3 class="margin-remove-bottom pt-4 info-msg" i18n *ngIf="content?.status === 'Draft'">The content is in draft.</h3>
+                  <h3 class="margin-remove-bottom pt-4 info-msg" i18n *ngIf="content?.status === 'InReview'">The content is in review.</h3>
+                }
               </div>
             </div>
           </div>

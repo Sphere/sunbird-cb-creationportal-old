@@ -14,6 +14,7 @@ import { MatIconModule } from '@angular/material/icon'
 
 import { MatButtonModule } from '@angular/material/button'
 import { MatDialogModule } from '@angular/material/dialog'
+import { SkeletonModule } from '@ws-widget/utils'
 @NgModule({
   declarations: [CatalogSelectComponent],
   imports: [
@@ -24,7 +25,8 @@ import { MatDialogModule } from '@angular/material/dialog'
     MatIconModule,
     MatButtonModule,
     MatDialogModule,
+    SkeletonModule,
   ],
   exports: [CatalogSelectComponent],
 })
-export class CatalogSelectModule { }
+export class CatalogSelectModule {}

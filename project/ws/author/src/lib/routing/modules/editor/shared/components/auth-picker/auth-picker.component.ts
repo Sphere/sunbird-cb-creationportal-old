@@ -15,7 +15,6 @@ import { BehaviorSubject, EMPTY, Subscription, timer } from 'rxjs'
 
 import { debounce, mergeMap } from 'rxjs/operators'
 
-
 interface IAuthPickerData {
   filter: any
   selectedIds: string[]
@@ -39,6 +38,8 @@ export class AuthPickerComponent implements OnInit, OnDestroy {
   defaultThumbnail = ''
   preSelected = new Set()
   showMine = true
+  /** Placeholder rows drawn while a search runs. */
+  readonly skeletonRows = [0, 1, 2, 3, 4, 5]
 
   constructor(
     private configSvc: ConfigurationsService,
@@ -84,8 +85,7 @@ export class AuthPickerComponent implements OnInit, OnDestroy {
             pageNo: 0,
           }
           if (this.showMine && this.configSvc.userProfile) {
-            searchQuery.filters[0].andFilters[0].status = searchQuery.filters[0].andFilters[0]
-              .status
+            searchQuery.filters[0].andFilters[0].status = searchQuery.filters[0].andFilters[0].status
               ? searchQuery.filters[0].andFilters[0].status
               : ['Draft', 'InReview', 'QualityReview', 'Reviewed', 'Live']
           }

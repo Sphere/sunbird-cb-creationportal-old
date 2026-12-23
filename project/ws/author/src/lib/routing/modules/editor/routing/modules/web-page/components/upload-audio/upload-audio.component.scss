@@ -1,15 +1,77 @@
-.upload-box {
-  border: 2px dashed rgba(28, 28, 28, 0.6);
-  border-radius: 2%;
-  height: 47px;
-  margin-top: 9px;
-  margin-right: 5%;
+// Shell (header, body, buttons) comes from src/styles/_ws-dialog.scss.
+:host {
+  display: block;
 }
 
-.upload-audio{
+.ua-dialog.is-uploading {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.upload-audio {
   display: none;
 }
 
-.margin-bottom-remove{
-  margin-bottom: 0px;
+.ua-drop {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border: 1.5px dashed #b8c9d9;
+  border-radius: 8px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s;
+
+  &:hover {
+    border-color: #1c5d95;
+    background: #f3f8fd;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+  }
+}
+
+.ua-drop__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #ebf4fd;
+  color: #1c5d95;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
+}
+
+.ua-drop__text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ua-drop__title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #1c5d95;
+}
+
+.ua-drop__hint {
+  font-size: 13px;
+  line-height: 18px;
+  color: #64748b;
 }

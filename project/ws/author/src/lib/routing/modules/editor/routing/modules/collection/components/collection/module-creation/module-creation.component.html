@@ -53,7 +53,6 @@
             </div>
             <div
               *ngIf="!isSelfAssessment"
-              style="width: 324px"
               class="model-left-create-content div-1"
               cdkDropList
               [cdkDropListDisabled]="readOnly"
@@ -64,11 +63,10 @@
                   <div
                     (click)="editContent(module)"
                     (keydown)="$event.target === $event.currentTarget && isActivationKey($event) && editContent(module)"
-                    class="left-block-container main"
+                    class="left-block-container main mc-clickable"
                     *ngIf="module.primaryCategory === 'Course Unit'"
                     [ngClass]="editItem === module.identifier ? 'edit-item' : ''"
                     (cdkDragStarted)="dragDrop(module, module.identifier, 'Module')"
-                    style="cursor: pointer"
                     (cdkDragReleased)="dragEnd($event)"
                     cdkDrag
                     cdkDragLockAxis="y"
@@ -76,27 +74,26 @@
                     <img *ngIf="editItem !== module.identifier" src="cbp-assets/icons/Vector.svg" alt="dragDrop" class="dragIcon" />
                     <img *ngIf="editItem === module.identifier" src="cbp-assets/icons/Vector_white.svg" alt="dragDrop" class="dragIcon" />
                     <div class="mod-heading">
-                      <h2 class="module-text" style="margin: 0px !important">
+                      <h2 class="module-text">
                         <button type="button" class="btn-reset">{{ module.name !== '' ? module.name : 'no title1' }}</button>
                       </h2>
-                      <span fxFlex style="flex: 1 1 auto"></span>
+                      <span class="mc-spacer"></span>
                     </div>
                     <div *ngIf="editItem !== module.identifier" class="hide-resource">
-                      <svg
+                      <button
+                        type="button"
+                        class="btn-reset mc-toggle-btn"
                         (click)="toggleChildren(module)"
-                        (keydown)="isActivationKey($event) && toggleChildren(module)"
-                        [attr.tabindex]="0"
-                        xmlns="http://www.w3.org/2000/svg"
-                        width="11"
-                        height="7"
-                        viewBox="0 0 11 7"
-                        fill="none"
+                        [attr.aria-expanded]="!!showChildrenMap[module.identifier]"
+                        aria-label="Show or hide the resources in this module"
                       >
-                        <path
-                          d="M5.5 7L0 0.0852527L1.00916 -4.80825e-07L5.5 4.82935L10.9908 -4.80825e-07L12 0.0852527L5.5 7Z"
-                          fill="black"
-                        />
-                      </svg>
+                        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="11" height="7" viewBox="0 0 11 7" fill="none">
+                          <path
+                            d="M5.5 7L0 0.0852527L1.00916 -4.80825e-07L5.5 4.82935L10.9908 -4.80825e-07L12 0.0852527L5.5 7Z"
+                            fill="black"
+                          />
+                        </svg>
+                      </button>
 
                       <!-- <svg (click)="toggleChildren(module)" xmlns="http://www.w3.org/2000/svg" width="11" height="7"
                       viewBox="0 0 11 7" fill="none">
@@ -106,8 +103,15 @@
                     </svg> -->
                     </div>
                     <div *ngIf="editItem == module.identifier" class="show-resource">
-                      <a (click)="toggleChildren(module, i)">
+                      <button
+                        type="button"
+                        class="btn-reset mc-toggle-btn"
+                        (click)="toggleChildren(module, i)"
+                        [attr.aria-expanded]="!!showChildrenMap[module.identifier]"
+                        aria-label="Show or hide the resources in this module"
+                      >
                         <svg
+                          aria-hidden="true"
                           *ngIf="!showChildrenMap[module.identifier]"
                           xmlns="http://www.w3.org/2000/svg"
                           width="11"
@@ -121,6 +125,7 @@
                           />
                         </svg>
                         <svg
+                          aria-hidden="true"
                           *ngIf="showChildrenMap[module.identifier]"
                           xmlns="http://www.w3.org/2000/svg"
                           width="11"
@@ -133,7 +138,7 @@
                             fill="black"
                           />
                         </svg>
-                      </a>
+                      </button>
                     </div>
                   </div>
 
@@ -142,13 +147,11 @@
                       (click)="editContent(resource)"
                       (keydown)="$event.target === $event.currentTarget && isActivationKey($event) && editContent(resource)"
                       *ngFor="let resource of module.children; index as l; trackBy: trackByIdentifier"
-                      class="resource-1"
-                      style="cursor: pointer"
+                      class="resource-1 mc-clickable"
                       [ngClass]="editItem === resource.identifier ? 'edit-item' : ''"
                       matTooltip="dragDrop"
                       [matTooltipPosition]="'left'"
                       (cdkDragStarted)="dragDrop(resource, resource.identifier, 'resourceInsideModule')"
-                      style="cursor: pointer"
                       (cdkDragReleased)="dragEnd($event)"
                       cdkDrag
                       cdkDragLockAxis="y"
@@ -164,7 +167,7 @@
                       </div>
                       <div class="resource-block">
                         <div class="resource-block-display">
-                          <span style="white-space: normal" class="resourse-text"
+                          <span class="resourse-text mc-wrap"
                             ><button type="button" class="btn-reset">{{ resource.name }}</button>
                           </span>
                           <span *ngIf="resource.duration > 0" class="resource-duration-txt"
@@ -211,11 +214,10 @@
                     (click)="editContent(module)"
                     (keydown)="$event.target === $event.currentTarget && isActivationKey($event) && editContent(module)"
                     *ngIf="module.primaryCategory !== 'Course Unit'"
-                    class="heading-resource resource-2"
+                    class="heading-resource resource-2 mc-clickable"
                     [ngClass]="editItem === module.identifier ? 'edit-item' : ''"
                     matTooltip="dragDrop"
                     (cdkDragStarted)="dragDrop(module, module.identifier, 'resource')"
-                    style="cursor: pointer"
                     (cdkDragReleased)="dragEnd($event)"
                     cdkDrag
                     cdkDragLockAxis="y"
@@ -238,7 +240,7 @@
                     </div>
                     <div class="resource-block">
                       <div class="resource-block-display">
-                        <span title="{{ module.name }}" class="resourse-text" style="white-space: normal"
+                        <span title="{{ module.name }}" class="resourse-text mc-wrap"
                           ><button type="button" class="btn-reset">{{ module.name }}</button></span
                         >
                         <span *ngIf="module.duration > 0" class="resource-duration-txt">( {{ module.duration | formatDuration }} )</span>
@@ -291,7 +293,7 @@
                   *ngFor="let module of moduleNames; trackBy: trackByIdentifier"
                 >
                   <div class="mod-heading">
-                    <h2 class="module-text" style="margin: 0px !important">
+                    <h2 class="module-text">
                       <button type="button" class="btn-reset">
                         {{
                           module.name !== ''
@@ -301,7 +303,7 @@
                         }}
                       </button>
                     </h2>
-                    <span fxFlex style="flex: 1 1 auto"></span>
+                    <span class="mc-spacer"></span>
                   </div>
                   <div *ngIf="isOnClickOfResourceTypeEnabled">
                     <div
@@ -322,10 +324,10 @@
                         (keydown)="isActivationKey($event) && dragDrop(resource, resource.identifier, 'resource')"
                         >none</mat-icon
                       >
-                      <span class="resourse-text" style="white-space: normal"
+                      <span class="resourse-text mc-wrap"
                         ><button type="button" class="btn-reset">{{ resource.name }}</button></span
                       >
-                      <span fxFlex style="flex: 1 1 auto"></span>
+                      <span class="mc-spacer"></span>
                     </div>
                   </div>
 
@@ -333,8 +335,7 @@
                     *ngIf="isSaveModuleFormEnable && !readOnly"
                     mat-raised-button
                     [disabled]="!isOnClickOfResourceTypeEnabled"
-                    class="button-style secondary-button-outline mat-button-base"
-                    style="margin: 0.4rem; color: #1c5d95 !important"
+                    class="mc-inline-add-btn mat-button-base"
                     (click)="addIndependentResource()"
                   >
                     Add Resource
@@ -348,16 +349,15 @@
                   <button
                     type="button"
                     (click)="editContent(module)"
-                    class="btn-reset btn-block left-block-container"
+                    class="btn-reset btn-block left-block-container mc-clickable"
                     *ngIf="module.primaryCategory === 'Course Unit'"
                     [ngClass]="editItem === module.identifier ? 'edit-item' : ''"
-                    style="cursor: pointer"
                   >
                     <img *ngIf="editItem !== module.identifier" src="cbp-assets/icons/Vector.svg" alt="dragDrop" class="dragIcon" />
                     <img *ngIf="editItem === module.identifier" src="cbp-assets/icons/Vector_white.svg" alt="dragDrop" class="dragIcon" />
                     <div class="mod-heading">
-                      <h2 class="module-text" style="margin: 0px !important">{{ module.name !== '' ? module.name : 'no title1' }}</h2>
-                      <span fxFlex style="flex: 1 1 auto"></span>
+                      <h2 class="module-text">{{ module.name !== '' ? module.name : 'no title1' }}</h2>
+                      <span class="mc-spacer"></span>
                     </div>
                   </button>
                   <div *ngIf="module?.children?.length > 0">
@@ -365,10 +365,8 @@
                       type="button"
                       (click)="editContent(resource)"
                       *ngFor="let resource of module.children; index as l; trackBy: trackByIdentifier"
-                      class="btn-reset resource-1"
-                      style="cursor: pointer"
+                      class="btn-reset resource-1 mc-clickable"
                       [ngClass]="editItem === resource.identifier ? 'edit-item' : ''"
-                      style="cursor: pointer"
                     >
                       <img *ngIf="editItem !== resource.identifier" src="cbp-assets/icons/Vector.svg" alt="dragDrop" class="dragIcon" />
                       <img
@@ -377,9 +375,7 @@
                         alt="dragDrop"
                         class="dragIcon"
                       />
-                      <span *ngIf="resource.mimeType == 'application/json'" style="white-space: normal" class="resourse-text"
-                        >{{ resource.name }}
-                      </span>
+                      <span *ngIf="resource.mimeType == 'application/json'" class="resourse-text mc-wrap">{{ resource.name }} </span>
                       <span *ngIf="resource.duration > 0" class="resource-duration-txt">( {{ resource.duration | formatDuration }} )</span>
                     </button>
                   </div>
@@ -387,9 +383,8 @@
                     type="button"
                     (click)="editContent(module)"
                     *ngIf="module.primaryCategory !== 'Course Unit'"
-                    class="btn-reset btn-block heading-resource resource-2"
+                    class="btn-reset btn-block heading-resource resource-2 mc-clickable"
                     [ngClass]="editItem === module.identifier ? 'edit-item' : ''"
-                    style="cursor: pointer"
                   >
                     <img
                       *ngIf="editItem !== module.identifier"
@@ -405,13 +400,9 @@
                       alt="dragDrop"
                       class="dragIcon"
                     />
-                    <span
-                      *ngIf="module.mimeType == 'application/json'"
-                      title="{{ module.name }}"
-                      class="resourse-text"
-                      style="white-space: normal"
-                      >{{ module.name }}</span
-                    >
+                    <span *ngIf="module.mimeType == 'application/json'" title="{{ module.name }}" class="resourse-text mc-wrap">{{
+                      module.name
+                    }}</span>
                     <span *ngIf="module.duration > 0" class="resource-duration-txt">( {{ module.duration | formatDuration }} )</span>
                   </button>
                 </div>
@@ -448,7 +439,7 @@
                   *ngFor="let module of moduleNames; trackBy: trackByIdentifier"
                 >
                   <div class="mod-heading">
-                    <h2 class="module-text" style="margin: 0px !important">
+                    <h2 class="module-text">
                       <button type="button" class="btn-reset">
                         {{
                           module.name !== ''
@@ -458,7 +449,7 @@
                         }}
                       </button>
                     </h2>
-                    <span fxFlex style="flex: 1 1 auto"></span>
+                    <span class="mc-spacer"></span>
                   </div>
                   <div *ngIf="isOnClickOfResourceTypeEnabled">
                     <div
@@ -479,10 +470,10 @@
                         (keydown)="isActivationKey($event) && dragDrop(resource, resource.identifier, 'resource')"
                         >none</mat-icon
                       >
-                      <span class="resourse-text" style="white-space: normal"
+                      <span class="resourse-text mc-wrap"
                         ><button type="button" class="btn-reset">{{ resource.name }}</button></span
                       >
-                      <span fxFlex style="flex: 1 1 auto"></span>
+                      <span class="mc-spacer"></span>
                     </div>
                   </div>
 
@@ -490,8 +481,7 @@
                     *ngIf="isSaveModuleFormEnable && !readOnly"
                     mat-raised-button
                     [disabled]="!isOnClickOfResourceTypeEnabled"
-                    class="button-style secondary-button-outline mat-button-base"
-                    style="margin: 0.4rem; color: #1c5d95 !important"
+                    class="mc-inline-add-btn mat-button-base"
                     (click)="addIndependentResource()"
                   >
                     Add Resource
@@ -570,10 +560,8 @@
                 <span class="course-sub-title" *ngIf="content?.contentType === 'CourseUnit'">Module Details</span>
                 <span class="course-sub-title" *ngIf="content?.contentType === 'Collection'">Module Details</span>
                 <span class="course-sub-title" *ngIf="content?.contentType === 'Resource' && !isSelfAssessment">Resource Details</span>
-                <span class="course-sub-title" *ngIf="isSelfAssessment">Assessment Details : </span>
-                <span style="color: #1c5d95" *ngIf="isSelfAssessment" class="course-sub-title"
-                  >Level {{ selfAssessmentLevel(content) }}</span
-                >
+                <span class="course-sub-title" *ngIf="isSelfAssessment">Assessment Details</span>
+                <span *ngIf="isSelfAssessment" class="mc-level-pill">Level {{ selfAssessmentLevel(content) }}</span>
               </div>
               <div class="save-btn-block" *ngIf="!isSelfAssessment && !readOnly">
                 <button
@@ -752,7 +740,7 @@
               />
             </div>
             <div *ngIf="isLinkEnabled" class="margin-bottom-s margin-top-s module-txt-block">
-              <span style="color: #808080 !important">Note : A link can be a URL or an Youtube embeded link</span>
+              <span class="mc-field-note">Note: A link can be a URL or a YouTube embed link</span>
             </div>
             <div class="module-txt-block margin-top-s" *ngIf="isLinkEnabled">
               <span *ngIf="editResourceLinks == ''" class="invalid-text">This field is Required</span>
@@ -772,7 +760,7 @@
                     id="mc-resource-file"
                     #pdfFile
                     (change)="uploadPdf($event.target.files[0]); pdfFile.value = null"
-                    style="display: none"
+                    class="mc-file-input"
                     accept="{{ acceptType }}"
                     type="file"
                   />
@@ -883,7 +871,7 @@
             }
 
             <div class="margin-top-s" *ngIf="isSaveModuleFormEnable">
-              <span style="color: #808080" *ngIf="content?.contentType === 'Course'">{{
+              <span class="mc-field-note" *ngIf="content?.contentType === 'Course'">{{
                 isSelfAssessment ? 'Self Assessment Thumbnail' : 'Course Thumbnail'
               }}</span>
             </div>
@@ -894,7 +882,7 @@
                 type="file"
                 #uploadThumbnail
                 (change)="uploadAppIcon($event.target.files[0]); uploadThumbnail.value = null"
-                style="display: none"
+                class="mc-file-input"
                 [accept]="imageTypes.toString()"
               />
               <div
@@ -1117,9 +1105,7 @@
                 </div>
 
                 <!-- Link hint (link type only) -->
-                <span class="quiz-help-txt" *ngIf="!isAssessmentOrQuizEnabled">
-                  Note : A link can be a URL or a Youtube embedded link
-                </span>
+                <span class="quiz-help-txt" *ngIf="!isAssessmentOrQuizEnabled"> Note: A link can be a URL or a YouTube embed link </span>
 
                 <!-- Open in new tab (link type only) -->
                 <label class="rd-checkbox-item" *ngIf="isLinkEnabled" for="rd-link-new-tab">
@@ -1242,7 +1228,7 @@
               <form [formGroup]="resourcePdfForm" class="resource-details-form" *ngIf="isPdfOrAudioOrVedioEnabled">
                 <!-- Name row + optional re-upload (video only) -->
                 <div class="rd-pdf-name-row">
-                  <div class="rd-name-row" style="flex: 1; min-width: 0">
+                  <div class="rd-name-row rd-name-row--grow">
                     <label class="sr-only" for="rd-file-resource-name" i18n>Name of the resource</label>
                     <input
                       [readOnly]="readOnly"
@@ -1275,7 +1261,7 @@
                         id="rd-resource-file"
                         #pdfFile2
                         (change)="uploadPdf($event.target.files[0]); pdfFile2.value = null"
-                        style="display: none"
+                        class="mc-file-input"
                         accept="{{ acceptType }}"
                         type="file"
                       />

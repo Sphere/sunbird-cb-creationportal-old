@@ -1,50 +1,89 @@
-<div class="modal-wrapper">
-  <!-- Header row: title + close -->
-  <div class="modal-header">
-    @if (content.type === 'DETAILS') {
-      <h2 class="modal-title">{{ isSelfAssessment ? 'Self Assessment Details' : 'Course Details' }}</h2>
-    }
-    <h2 class="modal-title" *ngIf="content.type === 'COMPETENCY'" i18n>Competency Details</h2>
-    <button class="modal-close" [mat-dialog-close]="true" aria-label="Close dialog">&times;</button>
-  </div>
+<div class="ws-dialog toc-details">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      @if (content.type === 'COMPETENCY') {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="5" />
+          <circle cx="12" cy="12" r="1" />
+        </svg>
+      } @else {
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+      }
+    </span>
+    <div class="ws-dialog__titles">
+      @if (content.type === 'DETAILS') {
+        <h2 mat-dialog-title class="ws-dialog__title">{{ isSelfAssessment ? 'Self Assessment Details' : 'Course Details' }}</h2>
+      }
+      @if (content.type === 'COMPETENCY') {
+        <h2 mat-dialog-title class="ws-dialog__title">Competency Details</h2>
+      }
+    </div>
+    <button type="button" class="ws-dialog__close" [mat-dialog-close]="true" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
+    </button>
+  </header>
 
   <!-- DETAILS view -->
-  <div class="modal-body" *ngIf="content.type === 'DETAILS'">
-    <p class="modal-course-name" *ngIf="content?.content?.name">{{ content.content.name }}</p>
+  @if (content.type === 'DETAILS') {
+    <div class="ws-dialog__body">
+      @if (content?.content?.name) {
+        <p class="toc-details__name">{{ content.content.name }}</p>
+      }
 
-    <div class="modal-meta-row" *ngIf="content?.content?.subTitle">
-      <span class="modal-meta-label" i18n>Subtitle</span>
-      <span class="modal-meta-value">{{ content.content.subTitle }}</span>
+      <dl class="toc-details__meta">
+        @if (content?.content?.subTitle) {
+          <div class="toc-details__row">
+            <dt class="toc-details__label">Subtitle</dt>
+            <dd class="toc-details__value">{{ content.content.subTitle }}</dd>
+          </div>
+        }
+        @if (content?.content?.creator) {
+          <div class="toc-details__row">
+            <dt class="toc-details__label">Author</dt>
+            <dd class="toc-details__value">{{ content.content.creator }}</dd>
+          </div>
+        }
+        @if (content?.content?.lastUpdatedOn) {
+          <div class="toc-details__row">
+            <dt class="toc-details__label">Last updated on</dt>
+            <dd class="toc-details__value">{{ content.content.lastUpdatedOn | date }}</dd>
+          </div>
+        }
+      </dl>
     </div>
-
-    <div class="modal-meta-row" *ngIf="content?.content?.creator">
-      <span class="modal-meta-label" i18n>Author</span>
-      <span class="modal-meta-value">{{ content.content.creator }}</span>
-    </div>
-
-    <div class="modal-meta-row" *ngIf="content?.content?.lastUpdatedOn">
-      <span class="modal-meta-label" i18n>Last updated on</span>
-      <span class="modal-meta-value">{{ content.content.lastUpdatedOn | date }}</span>
-    </div>
-  </div>
+  }
 
   <!-- COMPETENCY view -->
-  <div class="modal-body" *ngIf="content.type === 'COMPETENCY'">
-    <!-- The name used to be printed only when lang was exactly 'en' or 'hi', so a
-         course in any other language rendered an empty row. Fall back to the name
-         resolved in the component, which prefers the entity list and then the name
-         stored on the content itself. -->
-    <ng-container *ngFor="let list of addedCompetency">
-      <div class="competency-item">
-        <h3 class="competency-name">
-          {{ content.lang === 'hi' && list['lang-hi-name'] ? list['lang-hi-name'] : list.name }}
-        </h3>
-        <div class="competency-level" *ngFor="let level of list.levels">{{ level }}</div>
-      </div>
-    </ng-container>
+  @if (content.type === 'COMPETENCY') {
+    <div class="ws-dialog__body">
+      <!-- The name used to be printed only when lang was exactly 'en' or 'hi', so a
+           course in any other language rendered an empty row. Fall back to the name
+           resolved in the component, which prefers the entity list and then the name
+           stored on the content itself. -->
+      @for (list of addedCompetency; track list.competencyId) {
+        <div class="competency-item">
+          <h3 class="competency-name">
+            {{ content.lang === 'hi' && list['lang-hi-name'] ? list['lang-hi-name'] : list.name }}
+          </h3>
+          @if (list.levels?.length) {
+            <ul class="competency-levels">
+              @for (level of list.levels; track level) {
+                <li class="competency-level">{{ level }}</li>
+              }
+            </ul>
+          }
+        </div>
+      }
 
-    <p class="competency-empty" *ngIf="!addedCompetency?.length">
-      No competencies have been mapped to this {{ isSelfAssessment ? 'self assessment' : 'course' }} yet.
-    </p>
-  </div>
+      @if (!addedCompetency?.length) {
+        <p class="competency-empty">No competencies have been mapped to this {{ isSelfAssessment ? 'self assessment' : 'course' }} yet.</p>
+      }
+    </div>
+  }
 </div>

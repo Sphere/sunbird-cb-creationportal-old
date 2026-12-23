@@ -1,42 +1,89 @@
-<div class="st-wrap">
-  <div class="st-header">
-    <div class="st-header-left">
-      <span class="st-header-icon">
-        <span class="material-icons">timeline</span>
+@if (isDialog) {
+  <div class="ws-dialog st-dialog">
+    <header class="ws-dialog__header">
+      <span class="ws-dialog__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12h4l3-8 4 16 3-8h4" />
+        </svg>
       </span>
-      <p class="st-title" i18n>Action Overview</p>
+      <div class="ws-dialog__titles">
+        <h2 mat-dialog-title class="ws-dialog__title">Action Overview</h2>
+        @if (content.name) {
+          <p class="ws-dialog__subtitle" [title]="content.name">{{ content.name }}</p>
+        }
+      </div>
+      <button type="button" class="ws-dialog__close" mat-dialog-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </header>
+    <div class="ws-dialog__body">
+      <ng-container [ngTemplateOutlet]="flow" />
     </div>
-    <button *ngIf="isDialog" class="st-close-btn" mat-dialog-close aria-label="Close" i18n-aria-label>
-      <span class="material-icons">close</span>
-    </button>
+    <footer class="ws-dialog__footer">
+      <button type="button" class="ws-btn ws-btn--ghost" mat-dialog-close cdkFocusInitial>Close</button>
+    </footer>
   </div>
-
-  <div class="st-body">
-    <div class="progress" *ngIf="workFlow.length">
-      <div
-        class="progress-step"
-        [class.active]="state.isActive"
-        [class.complete]="state.isCompleted"
-        *ngFor="let state of workFlow; let i = index"
-      >
-        <ws-auth-status-display [needStyle]="false" [status]="state.processName"></ws-auth-status-display>
-        <div class="info" *ngIf="state.isCompleted && state.name">
-          - {{ state.name }} <br />
-          on {{ state.date | date }}
-        </div>
-        <div class="info" *ngIf="state.isActive && state.owner">Pending with {{ state.owner }}</div>
-        <div class="info" *ngIf="!state.isActive && !state.isCompleted && state.owner">Assigned to {{ state.owner }}</div>
+} @else {
+  <div class="st-wrap">
+    <div class="st-header">
+      <div class="st-header-left">
+        <span class="st-header-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12h4l3-8 4 16 3-8h4" />
+          </svg>
+        </span>
+        <p class="st-title">Action Overview</p>
       </div>
     </div>
-    <button type="button" *ngIf="isClient1" (click)="showModal = true" class="btn-reset btn-block st-full-flow">
-      <span class="cursor-pointer" i18n>Complete Flow</span>
-    </button>
+    <div class="st-body">
+      <ng-container [ngTemplateOutlet]="flow" />
+    </div>
   </div>
-</div>
+}
+
+<ng-template #flow>
+  @if (workFlow.length) {
+    <ol class="progress" aria-label="Workflow progress">
+      @for (state of workFlow; track state.processName) {
+        <li
+          class="progress-step"
+          [class.active]="state.isActive"
+          [class.complete]="state.isCompleted"
+          [attr.aria-current]="state.isActive ? 'step' : null"
+        >
+          <ws-auth-status-display [needStyle]="false" [status]="state.processName" />
+          @if (state.isCompleted && state.name) {
+            <div class="info">
+              - {{ state.name }} <br />
+              on {{ state.date | date }}
+            </div>
+          }
+          @if (state.isActive && state.owner) {
+            <div class="info">Pending with {{ state.owner }}</div>
+          }
+          @if (!state.isActive && !state.isCompleted && state.owner) {
+            <div class="info">Assigned to {{ state.owner }}</div>
+          }
+        </li>
+      }
+    </ol>
+  } @else {
+    <p class="st-empty">No workflow steps to show for this content yet.</p>
+  }
+  @if (isClient1) {
+    <button type="button" (click)="showModal = true" class="btn-reset btn-block st-full-flow">
+      <span class="cursor-pointer">Complete Flow</span>
+    </button>
+  }
+</ng-template>
 
 <div class="custom-modal" [class.showModal]="showModal">
-  <button type="button" (click)="showModal = false" class="btn-reset modal-close cursor-pointer" aria-label="Close" i18n-aria-label>
-    &times;
+  <button type="button" (click)="showModal = false" class="btn-reset modal-close cursor-pointer" aria-label="Close">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
   </button>
   <img alt="" src="/assets/images/authoring/client1.png" class="modal-image" />
 </div>

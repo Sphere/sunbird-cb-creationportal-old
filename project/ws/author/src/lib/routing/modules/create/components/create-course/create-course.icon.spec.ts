@@ -178,6 +178,16 @@ describe('CreateCourseComponent (app icon and helpers)', () => {
       expect(mocks.authInitService.uploadData).toHaveBeenCalledWith('thumbnail')
     })
 
+    it('uploads nothing when the cropper is cancelled or closed', () => {
+      const { component, mocks } = build()
+      ready(component)
+      component.uploadAppIcon(imageFile())
+      afterClosed.next(undefined)
+      expect(mocks.http.post).not.toHaveBeenCalled()
+      expect(mocks.uploadService.upload).not.toHaveBeenCalled()
+      expect(mocks.loader.changeLoad.next).not.toHaveBeenCalledWith(true)
+    })
+
     it('surfaces the message when the upload returns an error payload', () => {
       const { component, mocks } = build()
       mocks.uploadService.upload.mockReturnValue(of({ name: 'Error', message: 'too big' }))

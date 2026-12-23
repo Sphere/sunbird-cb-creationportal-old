@@ -1,71 +1,119 @@
-<div class="vq" [class.vq--stacked]="layoutDirection === 'columnView'">
-  <header class="vq-head">
-    <span class="vq-eyebrow">
-      <mat-icon class="vq-eyebrow-icon" aria-hidden="true">live_help</mat-icon>
-      Question @if (questions.length > 1) {
-      <span class="vq-count">{{ currentIndex + 1 }} of {{ questions.length }}</span>
-      }
+<div class="ws-dialog vq" [class.vq--stacked]="layoutDirection === 'columnView'">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6M12 17h.01" />
+      </svg>
     </span>
-    <button type="button" class="vq-close" aria-label="Close question" (click)="closePopup()">
-      <mat-icon aria-hidden="true">close</mat-icon>
+    <div class="ws-dialog__titles">
+      <h2 class="ws-dialog__title">Question</h2>
+      @if (questions.length > 1) {
+      <p class="ws-dialog__subtitle vq-count">{{ currentIndex + 1 }} of {{ questions.length }}</p>
+      }
+    </div>
+    <button type="button" class="ws-dialog__close" aria-label="Close" (click)="closePopup()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
     </button>
   </header>
 
-  <h3 id="vq-title" class="vq-question">{{ currentQuestion.text }}</h3>
+  <div class="ws-dialog__body">
+    <h3 id="vq-title" class="vq-question">{{ currentQuestion.text }}</h3>
 
-  <div class="vq-options" role="radiogroup" aria-labelledby="vq-title">
-    @for (option of currentQuestion.options; track $index) {
-    <label
-      class="vq-option"
-      [class.vq-option--selected]="selectedOption === option"
-      [class.vq-option--correct]="showAnswerInfo && selectedOption === option && resultMessage === 'Correct'"
-      [class.vq-option--wrong]="showAnswerInfo && selectedOption === option && resultMessage === 'Wrong'"
-      [class.vq-option--disabled]="showAnswerInfo"
-    >
-      <input
-        type="radio"
-        [class.vq-sr-only]="showAnswerInfo && selectedOption === option"
-        [name]="'vq-' + currentIndex"
-        [checked]="selectedOption === option"
-        [disabled]="showAnswerInfo"
-        (change)="onOptionSelected(option)"
-      />
-      @if (showAnswerInfo && selectedOption === option) {
-      <mat-icon class="vq-option-icon" aria-hidden="true">{{ resultMessage === 'Correct' ? 'check_circle' : 'cancel' }}</mat-icon>
+    <div class="vq-options" role="radiogroup" aria-labelledby="vq-title">
+      @for (option of currentQuestion.options; track $index) {
+      <label
+        class="vq-option"
+        [class.vq-option--selected]="selectedOption === option"
+        [class.vq-option--correct]="showAnswerInfo && selectedOption === option && resultMessage === 'Correct'"
+        [class.vq-option--wrong]="showAnswerInfo && selectedOption === option && resultMessage === 'Wrong'"
+        [class.vq-option--disabled]="showAnswerInfo"
+      >
+        <input
+          type="radio"
+          [class.vq-sr-only]="showAnswerInfo && selectedOption === option"
+          [name]="'vq-' + currentIndex"
+          [checked]="selectedOption === option"
+          [disabled]="showAnswerInfo"
+          (change)="onOptionSelected(option)"
+        />
+        @if (showAnswerInfo && selectedOption === option) {
+        <span class="vq-option-icon" aria-hidden="true">
+          @if (resultMessage === 'Correct') {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m8 12.5 2.5 2.5L16 9.5" />
+          </svg>
+          } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <path d="m9 9 6 6M15 9l-6 6" />
+          </svg>
+          }
+        </span>
+        }
+        <span class="vq-option-text">{{ option.text }}</span>
+      </label>
       }
-      <span class="vq-option-text">{{ option.text }}</span>
-    </label>
-    }
-  </div>
-
-  @if (showAnswerInfo && resultMessage) {
-  <div
-    class="vq-result"
-    aria-live="polite"
-    [class.vq-result--correct]="resultMessage === 'Correct'"
-    [class.vq-result--wrong]="resultMessage === 'Wrong'"
-  >
-    <div class="vq-result-title">
-      <mat-icon aria-hidden="true">{{ resultMessage === 'Correct' ? 'check_circle' : 'cancel' }}</mat-icon>
-      <span>{{ resultMessage }}</span>
     </div>
-    @if (selectedOption?.answerInfo) {
-    <p class="vq-result-info">{{ selectedOption.answerInfo }}</p>
+
+    @if (showAnswerInfo && resultMessage) {
+    <div
+      class="vq-result"
+      aria-live="polite"
+      [class.vq-result--correct]="resultMessage === 'Correct'"
+      [class.vq-result--wrong]="resultMessage === 'Wrong'"
+    >
+      <div class="vq-result-title">
+        @if (resultMessage === 'Correct') {
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="m8 12.5 2.5 2.5L16 9.5" />
+        </svg>
+        } @else {
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="m9 9 6 6M15 9l-6 6" />
+        </svg>
+        }
+        <span>{{ resultMessage }}</span>
+      </div>
+      @if (selectedOption?.answerInfo) {
+      <p class="vq-result-info">{{ selectedOption.answerInfo }}</p>
+      }
+    </div>
     }
   </div>
-  }
 
-  <footer class="vq-actions">
+  <footer class="ws-dialog__footer">
     @if (!showAnswerInfo) {
-    <button type="button" class="vq-btn vq-btn--secondary" (click)="sendAction('skip')">Skip</button>
+    <button type="button" class="ws-btn ws-btn--ghost" (click)="sendAction('skip')">Skip</button>
     } @if (showReset) {
-    <button type="button" class="vq-btn vq-btn--secondary" (click)="reset()">Retry</button>
+    <button type="button" class="ws-btn ws-btn--ghost" (click)="reset()">Retry</button>
     } @if (currentIndex < questions.length - 1) {
-    <button type="button" class="vq-btn vq-btn--secondary" (click)="moveToNext()">Next</button>
+    <button type="button" class="ws-btn ws-btn--ghost" (click)="moveToNext()">Next</button>
     } @if (currentIndex === questions.length - 1 && !showAnswerInfo) {
-    <button type="button" class="vq-btn vq-btn--primary" [disabled]="!selectedOption" (click)="submitQuiz()">Submit</button>
+    <button type="button" class="ws-btn ws-btn--primary" [disabled]="!selectedOption" (click)="submitQuiz()">Submit</button>
     } @if (showAnswerInfo) {
-    <button type="button" class="vq-btn vq-btn--primary" (click)="continue()">Continue</button>
+    <button type="button" class="ws-btn ws-btn--primary" (click)="continue()">Continue</button>
     }
   </footer>
 </div>

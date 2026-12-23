@@ -102,6 +102,7 @@ import _ from 'lodash'
 
 import { EditMetaBaseComponent } from './edit-meta-base.component'
 import { NO_CONFIG_DEFAULT, configDefault, emptiedFieldValue, isBooleanConfigField } from '@ws/author/src/lib/utils/config-default'
+import { defaultLanguage } from '@ws/author/src/lib/utils/default-language'
 import {
   CompetencyInfo,
   competencyLanguage,
@@ -755,7 +756,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
         this.contentForm.controls.thumbnail.setValue(uploadedIcon)
         this.contentForm.controls.posterImage.setValue(res.posterImage)
         this.contentForm.controls.instructions.setValue(res.instructions)
-        this.contentForm.controls.lang.setValue(res.lang)
+        this.contentForm.controls.lang.setValue(defaultLanguage(res.lang, this.parentLanguage(res)))
         this.contentForm.controls.subTitle.setValue(res.subTitle)
         this.contentForm.controls.sourceName.setValue(res.sourceName)
         this.contentForm.controls.gatingEnabled.setValue(res.gatingEnabled)
@@ -852,7 +853,7 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
         }
         //this.contentForm.controls.isIframeSupported.setValue(this.contentMeta.isIframeSupported)
         this.contentForm.controls.sourceName.setValue(this.contentMeta.sourceName)
-        this.contentForm.controls.lang.setValue(this.contentMeta.lang)
+        this.contentForm.controls.lang.setValue(defaultLanguage(this.contentMeta.lang, this.parentLanguage(this.contentMeta)))
         this.contentForm.controls.gatingEnabled.setValue(this.contentMeta.gatingEnabled)
         this.contentForm.controls.issueCertification.setValue(
           this.contentMeta.issueCertification === undefined ? false : this.contentMeta.issueCertification,
@@ -904,6 +905,21 @@ export class EditMetaComponent extends EditMetaBaseComponent implements OnInit, 
 
       this.addedCompetency = combinedArray
     })
+  }
+
+  /**
+   * The course's language when this form is editing one of its lessons, so a lesson with no
+   * language starts in its course's language; undefined for the course itself.
+   */
+  private parentLanguage(meta: { identifier?: string } | null | undefined): unknown {
+    if (!this.parentContent || !meta || meta.identifier === this.parentContent) {
+      return undefined
+    }
+    try {
+      return this.contentService.getUpdatedMeta(this.parentContent)?.lang
+    } catch {
+      return undefined
+    }
   }
 
   storeData() {

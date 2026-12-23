@@ -4,65 +4,18 @@
   color: #1a2d45;
 }
 
+// The shell (header, icon, title, close, body) comes from src/styles/_ws-dialog.scss.
 .vqr {
-  display: flex;
-  flex-direction: column;
   max-height: calc(100vh - 64px);
 }
 
-.vqr-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 24px 24px 16px;
-  border-bottom: 1px solid #e3eaf2;
-}
-
-.vqr-title {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.vqr-sub {
-  margin: 4px 0 0;
-  font-size: 14px;
-  color: #5b6b7f;
-}
-
-.vqr-icon-btn {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
-  color: #5b6b7f;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  cursor: pointer;
-
-  &:hover {
-    background: #eef3f8;
-    color: #1a2d45;
-  }
-
-  mat-icon {
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-  }
+// The summary is a sentence, not an item name: let it wrap rather than cut it off.
+.vqr .vqr-sub {
+  white-space: normal;
 }
 
 .vqr-body {
-  display: flex;
-  flex-direction: column;
   gap: 16px;
-  padding: 16px 24px 24px;
-  overflow-y: auto;
 }
 
 .vqr-point {
@@ -111,7 +64,6 @@
   }
 }
 
-.vqr-icon-btn,
 .vqr-jump {
   &:focus-visible {
     outline: 2px solid #1c5d95;
@@ -173,25 +125,29 @@
 }
 
 .vqr-mark {
+  display: inline-flex;
   flex-shrink: 0;
-  font-size: 20px;
   width: 20px;
   height: 20px;
   color: #b8c9d9;
+
+  svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 .vqr-option--correct .vqr-mark {
   color: #2e7d32;
 }
 
-.vqr-time mat-icon,
-.vqr-jump mat-icon,
-.vqr-warn mat-icon,
-.vqr-hint mat-icon {
+.vqr-time svg,
+.vqr-jump svg,
+.vqr-warn svg,
+.vqr-hint svg {
   flex-shrink: 0;
-  font-size: 18px;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
 }
 
 .vqr-option-body {
@@ -235,11 +191,7 @@
 }
 
 @media screen and (max-width: 600px) {
-  .vqr-head {
-    padding: 16px 16px 12px;
-  }
-
   .vqr-body {
-    padding: 12px 16px 16px;
+    padding: 16px;
   }
 }

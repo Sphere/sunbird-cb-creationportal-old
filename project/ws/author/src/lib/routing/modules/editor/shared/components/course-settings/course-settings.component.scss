@@ -1,81 +1,9 @@
-// ── MDC Form Field Design Tokens ──────────────────────────────────────────
-::ng-deep .mat-mdc-form-field {
-  --mdc-outlined-text-field-container-shape: 8px;
-  --mdc-outlined-text-field-outline-color: #cbd5e1;
-  --mdc-outlined-text-field-hover-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-color: #1c5d95;
-  --mdc-outlined-text-field-focus-outline-width: 2px;
-  --mdc-outlined-text-field-label-text-font: Roboto, sans-serif;
-  --mdc-outlined-text-field-input-text-font: Roboto, sans-serif;
-  --mdc-outlined-text-field-label-text-size: 14px;
-  --mdc-outlined-text-field-input-text-size: 14px;
-  --mdc-outlined-text-field-label-text-color: #64748b;
-  --mdc-outlined-text-field-input-text-color: #0f172a;
-  --mdc-outlined-text-field-hover-label-text-color: #1c5d95;
-}
-::ng-deep .mat-mdc-form-field-hint-wrapper,
-::ng-deep .mat-mdc-form-field-error-wrapper {
-  padding-left: 2px !important;
-}
+// The page has no mat-form-field: every field is a native .ws-input, and every dropdown and
+// autocomplete list uses the shared .ws-select-panel (src/styles/_ws-forms.scss). Rules for
+// Material parts are scoped to this page (:host) or to this page's own panel (.cs-comp-panel),
+// so loading Course settings no longer restyles fields, lists and chips elsewhere in the app.
 
-// Suppress AM's auto required marker (it renders on 2 elements → double **)
-::ng-deep .mdc-floating-label--required::after,
-::ng-deep .mat-mdc-form-field .mat-mdc-floating-label.mdc-floating-label--required::after {
-  content: '' !important;
-  display: none !important;
-}
-
-// ── Select Panel ───────────────────────────────────────────────────────────
-::ng-deep .mat-mdc-select-panel {
-  background: #ffffff !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
-}
-::ng-deep .mat-mdc-option {
-  background: #ffffff !important;
-  font-family: Roboto, sans-serif !important;
-  font-size: 14px !important;
-  color: #0f172a !important;
-  min-height: 40px !important;
-}
-::ng-deep .mat-mdc-option:hover:not(.mdc-list-item--disabled),
-::ng-deep .mat-mdc-option.mat-mdc-option-active {
-  background: #ebf4fd !important;
-}
-::ng-deep .mat-mdc-option.mdc-list-item--selected:not(.mat-mdc-option-multiple) {
-  background: #ebf4fd !important;
-  color: #1c5d95 !important;
-  font-weight: 500 !important;
-}
-
-// ── Autocomplete Panel ──────────────────────────────────────────────────────
-::ng-deep .mat-mdc-autocomplete-panel {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
-  border-radius: 8px !important;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12) !important;
-  padding: 4px 0 !important;
-}
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option {
-  height: 40px !important;
-  min-height: 40px !important;
-  padding: 0 14px !important;
-  line-height: 40px !important;
-}
-// Primary-text must be flex so the code badge aligns inline with the name
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option .mdc-list-item__primary-text {
-  display: flex !important;
-  align-items: center !important;
-  font-family: Roboto, sans-serif !important;
-  font-size: 13px !important;
-  color: inherit !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-// ── Manual required indicator (replaces AM's suppressed auto-marker) ──────
-// The span is placed inside mat-label in the template for required fields
+// ── Manual required indicator ─────────────────────────────────────────────
 .cs-req {
   color: #ef4444;
   font-weight: 600;
@@ -85,8 +13,8 @@
 // ── Chips ──────────────────────────────────────────────────────────────────
 // AM17 MDC chips use CSS custom properties AND internal span classes for colour.
 // Set the property on the chip host AND force colour on all inner text nodes.
-::ng-deep .mat-mdc-chip-row,
-::ng-deep .mat-mdc-chip.mat-mdc-standard-chip {
+:host ::ng-deep .mat-mdc-chip-row,
+:host ::ng-deep .mat-mdc-chip.mat-mdc-standard-chip {
   --mdc-chip-elevated-container-color: #1c5d95 !important;
   --mdc-chip-label-text-color: #ffffff !important;
   --mdc-chip-with-trailing-icon-trailing-icon-color: rgba(255, 255, 255, 0.7) !important;
@@ -98,19 +26,19 @@
 }
 
 // The label text lives inside these spans — must be forced white
-::ng-deep .mat-mdc-chip-row .mdc-evolution-chip__text-label,
-::ng-deep .mat-mdc-chip-row .mat-mdc-chip-action-label,
-::ng-deep .mat-mdc-chip.mat-mdc-standard-chip .mdc-evolution-chip__text-label,
-::ng-deep .mat-mdc-chip.mat-mdc-standard-chip .mat-mdc-chip-action-label {
+:host ::ng-deep .mat-mdc-chip-row .mdc-evolution-chip__text-label,
+:host ::ng-deep .mat-mdc-chip-row .mat-mdc-chip-action-label,
+:host ::ng-deep .mat-mdc-chip.mat-mdc-standard-chip .mdc-evolution-chip__text-label,
+:host ::ng-deep .mat-mdc-chip.mat-mdc-standard-chip .mat-mdc-chip-action-label {
   color: #ffffff !important;
   font-family: Roboto, sans-serif !important;
   font-size: 12px !important;
 }
 
 // Remove icon (cancel / trailing)
-::ng-deep .mat-mdc-chip-row .mat-icon,
-::ng-deep .mat-mdc-chip-row .mdc-evolution-chip__icon--trailing,
-::ng-deep .mat-mdc-chip.mat-mdc-standard-chip .mat-icon {
+:host ::ng-deep .mat-mdc-chip-row .mat-icon,
+:host ::ng-deep .mat-mdc-chip-row .mdc-evolution-chip__icon--trailing,
+:host ::ng-deep .mat-mdc-chip.mat-mdc-standard-chip .mat-icon {
   color: rgba(255, 255, 255, 0.7) !important;
   font-size: 16px !important;
   width: 16px !important;
@@ -208,13 +136,14 @@
 }
 
 // ── Locked chip (read-only publisher) ─────────────────────────────────────
-::ng-deep .cs-chip-locked.mat-mdc-chip-row,
-::ng-deep .cs-chip-locked.mat-mdc-standard-chip {
+// .cs-chip-locked is more specific than the chip rule above, so it wins.
+:host ::ng-deep .cs-chip-locked.mat-mdc-chip-row,
+:host ::ng-deep .cs-chip-locked.mat-mdc-standard-chip {
   --mdc-chip-elevated-container-color: #475569 !important;
   background-color: #475569 !important;
 }
-::ng-deep .cs-chip-locked .mdc-evolution-chip__text-label,
-::ng-deep .cs-chip-locked .mat-mdc-chip-action-label {
+:host ::ng-deep .cs-chip-locked .mdc-evolution-chip__text-label,
+:host ::ng-deep .cs-chip-locked .mat-mdc-chip-action-label {
   color: #ffffff !important;
 }
 
@@ -285,23 +214,43 @@
   height: 40px;
 }
 
-// Overlay panel is appended to body — needs ::ng-deep to reach option content
-::ng-deep .mat-mdc-autocomplete-panel .mat-mdc-option .cs-opt-code {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  font-weight: 700;
-  color: #1c5d95;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  border-radius: 4px;
-  padding: 2px 6px;
-  margin-right: 10px;
-  letter-spacing: 0.05em;
-  flex-shrink: 0;
-  min-width: 28px;
-  line-height: 1;
+// ── Competency list ────────────────────────────────────────────────────────
+// The panel renders in the overlay, outside :host, so it is reached through its own class
+// (class="cs-comp-panel" on the mat-autocomplete). Single-line rows with the code badge inline.
+::ng-deep .cs-comp-panel.mat-mdc-autocomplete-panel {
+  .mat-mdc-option {
+    height: 40px;
+    min-height: 40px;
+    padding: 0 14px;
+    line-height: 40px;
+  }
+
+  .mat-mdc-option .mdc-list-item__primary-text {
+    display: flex;
+    align-items: center;
+    font-size: 13px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cs-opt-code {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #1c5d95;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin-right: 10px;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+    min-width: 28px;
+    line-height: 1;
+  }
 }
 
 // ── Responsive ────────────────────────────────────────────────────────────

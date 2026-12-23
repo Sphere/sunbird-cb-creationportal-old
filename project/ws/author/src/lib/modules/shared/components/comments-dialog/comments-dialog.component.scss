@@ -1,22 +1,26 @@
 // ── Dialog container reset ────────────────────────────────────────────────
-// Remove Angular Material's default dialog padding so we control all spacing
-::ng-deep .mat-mdc-dialog-container {
+// Remove Material's default dialog padding so this dialog controls its own
+// spacing. Scoped with :has(.cd-wrap) (as the ws-dialog shell does), so it
+// no longer changes every other dialog once this one has been opened.
+::ng-deep .mat-mdc-dialog-container:has(.cd-wrap) {
   width: 100% !important;
   max-width: 100% !important;
-}
-::ng-deep .mat-mdc-dialog-container .mdc-dialog__surface {
-  border-radius: 16px !important;
-  overflow: hidden !important;
-  padding: 0 !important;
-  width: 100% !important;
-  box-sizing: border-box !important;
-}
-::ng-deep .mat-mdc-dialog-content {
-  padding: 0 !important;
-  margin: 0 !important;
-  max-height: 82vh !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+
+  .mdc-dialog__surface {
+    border-radius: 16px !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .mat-mdc-dialog-content {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-height: 82vh !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+  }
 }
 
 // ── MDC Form Field Tokens (scoped to this dialog) ─────────────────────────
