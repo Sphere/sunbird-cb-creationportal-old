@@ -591,8 +591,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
         @if (canUseAiReview) {
           <mat-expansion-panel
             #panelAi
-            class="no-shadow ai-review-panel"
-            style="cursor: pointer"
+            class="no-shadow ai-review-panel panel-clickable"
             hideToggle
             [expanded]="false"
             (opened)="openAiReview(); panelAi.close()"

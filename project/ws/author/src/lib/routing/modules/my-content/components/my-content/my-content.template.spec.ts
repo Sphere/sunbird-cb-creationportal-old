@@ -21,7 +21,8 @@ describe('My Content template', () => {
 
   it('uses the classes that replaced the inline styles', () => {
     expect(liveHtml).toContain('class="width-240 side-drawer"')
-    expect(liveHtml.match(/panel-clickable/g)?.length).toBe(6)
+    // Six sidebar sections plus the AI Review panel.
+    expect(liveHtml.match(/panel-clickable/g)?.length).toBe(7)
     expect(liveHtml.match(/class="chevron-icon"/g)?.length).toBe(6)
     expect(liveHtml.match(/class="chevron-icon is-open"/g)?.length).toBe(6)
     expect(liveHtml.match(/class="flex-spacer"/g)?.length).toBe(2)
