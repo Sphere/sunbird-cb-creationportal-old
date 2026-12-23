@@ -56,7 +56,7 @@ describe('TOC home template', () => {
   })
 
   it('keeps tabs at their natural width', () => {
-    expect(html).toContain('mat-tab-nav-bar mat-stretch-tabs="false"')
+    expect(html.replace(/\s+/g, ' ')).toContain('mat-tab-nav-bar mat-stretch-tabs="false"')
     expect(html).toContain('aria-label="Content sections"')
   })
 

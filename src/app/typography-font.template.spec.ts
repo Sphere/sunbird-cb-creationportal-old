@@ -12,8 +12,10 @@ describe('Material typography font family', () => {
   const html = readFileSync(join(__dirname, '../index.html'), 'utf8')
 
   it('passes the families as a Sass list', () => {
-    expect(scss).toContain('brand-family: (Roboto, sans-serif),')
-    expect(scss).toContain('plain-family: (Roboto, sans-serif),')
+    // Prettier lays the lists out one item per line: compare with the whitespace folded away.
+    const flat = scss.replace(/\s+/g, '')
+    expect(flat).toContain('brand-family:(Roboto,sans-serif,)')
+    expect(flat).toContain('plain-family:(Roboto,sans-serif,)')
   })
 
   it('never passes a quoted comma-separated family', () => {
