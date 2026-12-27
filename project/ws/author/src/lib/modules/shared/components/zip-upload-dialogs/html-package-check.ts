@@ -61,14 +61,62 @@ const TELEMETRY = 'html-archive:telemetry'
  * templates, RequireJS's loader); that is not the package author's code, so the eval check
  * leaves them out. Recognised by file name, or by the licence banner at the top of the file.
  */
-const LIBRARY_FILE =
-  /(^|\/)(underscore|lodash|require|requirejs|jquery|jquery-ui|backbone|knockout|handlebars|mustache|angular|vue|react|react-dom|d3|three|createjs|easeljs|tweenjs|soundjs|preloadjs|phaser|pixi|gsap|tweenmax|howler|bootstrap|popper|modernizr|moment|hammer|velocity|anime|swiper|video|plyr)([.-][\w.]*)?\.m?js$/i
+const LIBRARY_NAMES = [
+  'underscore',
+  'lodash',
+  'require',
+  'requirejs',
+  'jquery',
+  'jquery-ui',
+  'backbone',
+  'knockout',
+  'handlebars',
+  'mustache',
+  'angular',
+  'vue',
+  'react',
+  'react-dom',
+  'd3',
+  'three',
+  'createjs',
+  'easeljs',
+  'tweenjs',
+  'soundjs',
+  'preloadjs',
+  'phaser',
+  'pixi',
+  'gsap',
+  'tweenmax',
+  'howler',
+  'bootstrap',
+  'popper',
+  'modernizr',
+  'moment',
+  'hammer',
+  'velocity',
+  'anime',
+  'swiper',
+  'video',
+  'plyr',
+]
+/** After the library's name: nothing, or a version or build such as ".min" or "-3.6.0.min". */
+const LIBRARY_SUFFIX = /^[.-][\w.]*$/
+
+/** "js/jquery-3.6.0.min.js" -> true: the file is named after a known library. */
+function isLibraryFileName(name: string): boolean {
+  const base = (name.split('/').pop() ?? '').toLowerCase()
+  const stem = base.replace(/\.m?js$/, '')
+  if (stem === base) {
+    return false
+  }
+  return LIBRARY_NAMES.some(library => stem === library || (stem.startsWith(library) && LIBRARY_SUFFIX.test(stem.slice(library.length))))
+}
 const LIBRARY_BANNER =
   /Underscore\.js|RequireJS|jQuery (JavaScript Library|v\d)|Lodash|lodash\.com|Backbone\.js|Handlebars|Knockout JavaScript library|CreateJS|Phaser|pixi\.js|GreenSock|howler\.js|Modernizr|Bootstrap v\d/
 
 /** Whether a script file is a known third-party library rather than the package's own code. */
 export function isKnownLibrary(name: string, text: string): boolean {
-  return LIBRARY_FILE.test(name) || LIBRARY_BANNER.test(text.slice(0, 2000))
+  return isLibraryFileName(name) || LIBRARY_BANNER.test(text.slice(0, 2000))
 }
 
 /**
@@ -112,12 +160,29 @@ export async function inspectHtmlPackage(file: Blob): Promise<IHtmlPackageReport
 /** The checks, on what {@link readHtmlPackage} read. Pure, so every rule is testable. */
 export function analyseHtmlPackage(entries: string[], texts: HtmlPackageTexts, partial = false): IHtmlPackageReport {
   const files = entries.filter(name => !name.endsWith('/'))
-  const findings: IHtmlPackageFinding[] = []
   const scripts = Object.keys(texts).filter(name => SCRIPT_FILE.test(name))
   const allScript = scripts.map(name => texts[name]).join('\n')
+  const findings: IHtmlPackageFinding[] = [
+    ...blockingFindings(files, texts),
+    ...telemetryFindings(allScript),
+    ...linkFindings(files, texts),
+    ...codeFindings(files, texts, scripts),
+  ]
 
-  // ---- the package cannot work: block -------------------------------------------------
+  const order: Record<HtmlPackageCheckLevel, number> = { block: 0, warn: 1, pass: 2 }
+  findings.sort((a, b) => order[a.level] - order[b.level])
+  return {
+    findings,
+    blocking: findings.filter(f => f.level === 'block').length,
+    warnings: findings.filter(f => f.level === 'warn').length,
+    fileCount: files.length,
+    partial,
+  }
+}
 
+/** The package cannot work: these block the upload. */
+function blockingFindings(files: string[], texts: HtmlPackageTexts): IHtmlPackageFinding[] {
+  const findings: IHtmlPackageFinding[] = []
   if (!files.length) {
     findings.push({
       id: 'empty',
@@ -179,9 +244,12 @@ export function analyseHtmlPackage(entries: string[], texts: HtmlPackageTexts, p
       ),
     )
   }
+  return findings
+}
 
-  // ---- it plays, but the author should know: warn --------------------------------------
-
+/** Whether it reports progress and saves the learner's place. */
+function telemetryFindings(allScript: string): IHtmlPackageFinding[] {
+  const findings: IHtmlPackageFinding[] = []
   const hasTelemetry = allScript.includes(TELEMETRY)
   const reportsProgress = hasTelemetry && /['"`]PROGRESS['"`]/.test(allScript)
   const savesState = hasTelemetry && /['"`]STATE['"`]/.test(allScript)
@@ -197,11 +265,7 @@ export function analyseHtmlPackage(entries: string[], texts: HtmlPackageTexts, p
       id: 'progress',
       level: 'warn',
       title: 'Does not report learner progress',
-      detail: hasTelemetry
-        ? 'It uses html-archive:telemetry but never sends a PROGRESS event, so learner progress and course completion will not be recorded.'
-        : /postMessage\s*\(/.test(allScript)
-          ? 'It posts messages, but not in the html-archive:telemetry format the player reads, so learner progress and course completion will not be recorded.'
-          : 'No code in it sends progress, so learner progress and course completion will not be recorded.',
+      detail: noProgressDetail(hasTelemetry, allScript),
       fix: "Have the package post window.top.postMessage({ type: 'html-archive:telemetry', event: { type: 'PROGRESS', id: '<package id>', extra: { pct: 40 } } }, '*') as the learner moves on, ending with pct: 100.",
     })
   }
@@ -216,106 +280,105 @@ export function analyseHtmlPackage(entries: string[], texts: HtmlPackageTexts, p
           fix: "Post { type: 'html-archive:telemetry', event: { type: 'STATE', extra: { state: { ... } } } } when the learner's place changes.",
         },
   )
+  return findings
+}
 
-  const refs = references(texts)
+/** Why progress is not reported, in the words that fit what the code does. */
+function noProgressDetail(hasTelemetry: boolean, allScript: string): string {
+  if (hasTelemetry) {
+    return 'It uses html-archive:telemetry but never sends a PROGRESS event, so learner progress and course completion will not be recorded.'
+  }
+  if (/postMessage\s*\(/.test(allScript)) {
+    return 'It posts messages, but not in the html-archive:telemetry format the player reads, so learner progress and course completion will not be recorded.'
+  }
+  return 'No code in it sends progress, so learner progress and course completion will not be recorded.'
+}
+
+/** The kinds of link problem, in the order they are listed. */
+type LinkProblem = 'missing' | 'case' | 'root' | 'http' | 'external'
+
+const LINK_FINDINGS: Array<Omit<IHtmlPackageFinding, 'files'> & { id: LinkProblem }> = [
+  {
+    id: 'missing',
+    level: 'warn',
+    title: 'Some linked files are not in the zip',
+    detail: 'A page or stylesheet loads these, but they are not in the package, so they will not show.',
+    fix: 'Add the files to the zip, or correct the links.',
+  },
+  {
+    id: 'case',
+    level: 'warn',
+    title: 'Some links differ from the file name in upper and lower case',
+    detail: 'This works on Windows but not on the server, where Img.png and img.png are different files.',
+    fix: 'Make each link match the file name exactly.',
+  },
+  {
+    id: 'root',
+    level: 'warn',
+    title: 'Some links start with "/"',
+    detail: 'The package is served from its own folder, so a link starting with "/" points outside it and breaks.',
+    fix: 'Use relative links, e.g. "images/logo.png" instead of "/images/logo.png".',
+  },
+  {
+    id: 'http',
+    level: 'warn',
+    title: 'Some files load over http://',
+    detail: 'The portal runs on https, so the browser blocks these and they will not show.',
+    fix: 'Put the files in the zip, or load them over https.',
+  },
+  {
+    id: 'external',
+    level: 'warn',
+    title: 'Some files load from other websites',
+    detail: 'They need an internet connection and that website, so they may not show offline in the mobile app.',
+    fix: 'Where you can, put the files in the zip instead.',
+  },
+]
+
+/** What is wrong with one link, and how to list it; null when it is fine. */
+function linkProblem(
+  from: string,
+  url: string,
+  fileSet: Set<string>,
+  byLowerCase: Map<string, string>,
+): { problem: LinkProblem; line: string } | null {
+  const line = `${from} → ${url}`
+  if (url.startsWith('http://')) {
+    return { problem: 'http', line }
+  }
+  if (url.startsWith('https://') || url.startsWith('//')) {
+    return { problem: 'external', line }
+  }
+  if (url.startsWith('/')) {
+    return { problem: 'root', line }
+  }
+  const target = resolve(from, url)
+  if (!target || target.endsWith('/') || fileSet.has(target)) {
+    return null
+  }
+  const actual = byLowerCase.get(target.toLowerCase())
+  return actual ? { problem: 'case', line: `${line} (the file is ${actual})` } : { problem: 'missing', line }
+}
+
+/** Linked files: missing, in the wrong case, outside the package, or over http. */
+function linkFindings(files: string[], texts: HtmlPackageTexts): IHtmlPackageFinding[] {
   const fileSet = new Set(files)
   const byLowerCase = new Map(files.map(name => [name.toLowerCase(), name]))
-  const missing: string[] = []
-  const wrongCase: string[] = []
-  const rootRelative: string[] = []
-  const insecure: string[] = []
-  const external: string[] = []
-  for (const { from, url } of refs) {
-    if (url.startsWith('http://')) {
-      insecure.push(`${from} → ${url}`)
-    } else if (url.startsWith('https://') || url.startsWith('//')) {
-      external.push(`${from} → ${url}`)
-    } else if (url.startsWith('/')) {
-      rootRelative.push(`${from} → ${url}`)
-    } else {
-      const target = resolve(from, url)
-      if (!target || target.endsWith('/') || fileSet.has(target)) {
-        continue
-      }
-      const actual = byLowerCase.get(target.toLowerCase())
-      if (actual) {
-        wrongCase.push(`${from} → ${url} (the file is ${actual})`)
-      } else {
-        missing.push(`${from} → ${url}`)
-      }
+  const lines = new Map<LinkProblem, string[]>()
+  for (const { from, url } of references(texts)) {
+    const found = linkProblem(from, url, fileSet, byLowerCase)
+    if (found) {
+      lines.set(found.problem, [...(lines.get(found.problem) ?? []), found.line])
     }
   }
-  if (missing.length) {
-    findings.push(
-      withFiles(
-        {
-          id: 'missing',
-          level: 'warn',
-          title: 'Some linked files are not in the zip',
-          detail: 'A page or stylesheet loads these, but they are not in the package, so they will not show.',
-          fix: 'Add the files to the zip, or correct the links.',
-        },
-        unique(missing),
-      ),
-    )
-  }
-  if (wrongCase.length) {
-    findings.push(
-      withFiles(
-        {
-          id: 'case',
-          level: 'warn',
-          title: 'Some links differ from the file name in upper and lower case',
-          detail: 'This works on Windows but not on the server, where Img.png and img.png are different files.',
-          fix: 'Make each link match the file name exactly.',
-        },
-        unique(wrongCase),
-      ),
-    )
-  }
-  if (rootRelative.length) {
-    findings.push(
-      withFiles(
-        {
-          id: 'root',
-          level: 'warn',
-          title: 'Some links start with "/"',
-          detail: 'The package is served from its own folder, so a link starting with "/" points outside it and breaks.',
-          fix: 'Use relative links, e.g. "images/logo.png" instead of "/images/logo.png".',
-        },
-        unique(rootRelative),
-      ),
-    )
-  }
-  if (insecure.length) {
-    findings.push(
-      withFiles(
-        {
-          id: 'http',
-          level: 'warn',
-          title: 'Some files load over http://',
-          detail: 'The portal runs on https, so the browser blocks these and they will not show.',
-          fix: 'Put the files in the zip, or load them over https.',
-        },
-        unique(insecure),
-      ),
-    )
-  }
-  if (external.length) {
-    findings.push(
-      withFiles(
-        {
-          id: 'external',
-          level: 'warn',
-          title: 'Some files load from other websites',
-          detail: 'They need an internet connection and that website, so they may not show offline in the mobile app.',
-          fix: 'Where you can, put the files in the zip instead.',
-        },
-        unique(external),
-      ),
-    )
-  }
+  return LINK_FINDINGS.filter(finding => lines.has(finding.id)).map(finding =>
+    withFiles({ ...finding }, unique(lines.get(finding.id) ?? [])),
+  )
+}
 
+/** The package's own code and names: eval, iframes, names with special characters. */
+function codeFindings(files: string[], texts: HtmlPackageTexts, scripts: string[]): IHtmlPackageFinding[] {
+  const findings: IHtmlPackageFinding[] = []
   const evalFiles = scripts.filter(name => !isKnownLibrary(name, texts[name]) && /\beval\s*\(|\bnew\s+Function\s*\(/.test(texts[name]))
   if (evalFiles.length) {
     findings.push(
@@ -362,16 +425,7 @@ export function analyseHtmlPackage(entries: string[], texts: HtmlPackageTexts, p
       ),
     )
   }
-
-  const order: Record<HtmlPackageCheckLevel, number> = { block: 0, warn: 1, pass: 2 }
-  findings.sort((a, b) => order[a.level] - order[b.level])
-  return {
-    findings,
-    blocking: findings.filter(f => f.level === 'block').length,
-    warnings: findings.filter(f => f.level === 'warn').length,
-    fileCount: files.length,
-    partial,
-  }
+  return findings
 }
 
 // ---- helpers ----------------------------------------------------------------------------
@@ -380,24 +434,7 @@ export function analyseHtmlPackage(entries: string[], texts: HtmlPackageTexts, p
 export function references(texts: HtmlPackageTexts): { from: string; url: string }[] {
   const out: { from: string; url: string }[] = []
   for (const from of Object.keys(texts)) {
-    const text = texts[from]
-    const found: string[] = []
-    if (HTML_FILE.test(from)) {
-      for (const m of text.matchAll(
-        /<(?:img|script|source|video|audio|track|embed|input|iframe|object)\b[^>]*?\s(?:src|poster|data)\s*=\s*["']([^"']+)["']/gi,
-      )) {
-        found.push(m[1])
-      }
-      for (const m of text.matchAll(/<link\b[^>]*?\shref\s*=\s*["']([^"']+)["']/gi)) {
-        found.push(m[1])
-      }
-    }
-    if (HTML_FILE.test(from) || /\.css$/i.test(from)) {
-      for (const m of text.matchAll(/url\(\s*['"]?([^'")]+?)['"]?\s*\)/gi)) {
-        found.push(m[1])
-      }
-    }
-    for (const raw of found) {
+    for (const raw of linksIn(from, texts[from])) {
       const url = raw.trim()
       if (isLoadable(url)) {
         out.push({ from, url })
@@ -405,6 +442,36 @@ export function references(texts: HtmlPackageTexts): { from: string; url: string
     }
   }
   return out
+}
+
+const RESOURCE_ATTRIBUTE =
+  /<(?:img|script|source|video|audio|track|embed|input|iframe|object)\b[^>]*?\s(?:src|poster|data)\s*=\s*["']([^"']+)["']/gi
+const LINK_HREF = /<link\b[^>]*?\shref\s*=\s*["']([^"']+)["']/gi
+/** CSS url(...): the inside is read as one piece and unquoted after, which never backtracks. */
+const CSS_URL = /url\(([^)]*)\)/gi
+
+/** The raw links one page or stylesheet loads. */
+function linksIn(from: string, text: string): string[] {
+  const found: string[] = []
+  const isHtml = HTML_FILE.test(from)
+  if (isHtml) {
+    found.push(...Array.from(text.matchAll(RESOURCE_ATTRIBUTE), m => m[1]))
+    found.push(...Array.from(text.matchAll(LINK_HREF), m => m[1]))
+  }
+  if (isHtml || /\.css$/i.test(from)) {
+    found.push(...Array.from(text.matchAll(CSS_URL), m => unquoteCssUrl(m[1])))
+  }
+  return found
+}
+
+/** ' "img/a.png" ' -> 'img/a.png'; the same for single quotes and no quotes. */
+function unquoteCssUrl(inside: string): string {
+  const value = inside.trim()
+  const quote = value.charAt(0)
+  if ((quote === '"' || quote === "'") && value.length >= 2 && value.endsWith(quote)) {
+    return value.slice(1, -1).trim()
+  }
+  return value
 }
 
 function isLoadable(url: string): boolean {

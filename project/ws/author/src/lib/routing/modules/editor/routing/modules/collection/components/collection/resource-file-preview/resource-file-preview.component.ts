@@ -126,9 +126,16 @@ export class ResourceFilePreviewComponent {
     this.failedSrc.set(this.src())
   }
 
-  /** The package page as a trusted frame URL, only when it comes from the content proxy. */
+  /**
+   * The package page as a trusted frame URL, only when it comes from the content proxy: an
+   * iframe needs a trusted URL, and this one is limited to our own origin's package folder
+   * (no "..", so it cannot climb out of it).
+   */
   readonly framedPackage = computed<SafeResourceUrl | null>(() => {
     const url = this.packageUrl()
-    return url && url.startsWith(PACKAGE_PROXY_PREFIX) ? this.sanitizer.bypassSecurityTrustResourceUrl(url) : null
+    if (!url || !url.startsWith(PACKAGE_PROXY_PREFIX) || url.split(/[/?#]/).includes('..')) {
+      return null
+    }
+    return this.sanitizer.bypassSecurityTrustResourceUrl(url) // NOSONAR: same-origin package proxy path only, checked above
   })
 }

@@ -20,7 +20,14 @@ export interface CompetencyLevelLink {
  * those read too. The number must come straight after "Level"/"L": "LAM" is not a level.
  * Same pattern as scripts/competency-info/lib.mjs: keep the two in step.
  */
-const LEVEL_NAME = /^\s*(?:level|lvl|l)\s*(\d+)(?!\d)\s*(?:[:\-\u2013\u2014.)]\s*)*([\s\S]*)$/i
+const LEVEL_NAME = /^\s*(?:level|lvl|l)\s*(\d+)(?!\d)([\s\S]*)$/i
+/** What may sit between the number and the name: spaces, ":", "-", dashes, "." and ")". */
+const LEVEL_SEPARATORS = /^[\s:\-\u2013\u2014.)]+/
+
+/** The first of the values that is a non-empty string. */
+function firstText(...values: unknown[]): string | undefined {
+  return values.find((value): value is string => typeof value === 'string' && value !== '')
+}
 
 /** Read the level number and level name out of a level child's name, or null when it has none. */
 export function levelFromName(name: unknown): { level: number; name: string } | null {
@@ -31,7 +38,8 @@ export function levelFromName(name: unknown): { level: number; name: string } | 
   if (!match) {
     return null
   }
-  return { level: Number(match[1]), name: (match[2] ?? '').trim() }
+  // Separators are stripped here, not in LEVEL_NAME: one pattern for both backtracked badly on long names.
+  return { level: Number(match[1]), name: (match[2] ?? '').replace(LEVEL_SEPARATORS, '').trim() }
 }
 
 const byLevel = (a: CompetencyLevelLink, b: CompetencyLevelLink): number => a.level - b.level || a.identifier.localeCompare(b.identifier)
@@ -110,8 +118,7 @@ export function levelsOfCompetency(levels: unknown): CompetencyLevelSpec[] {
     if (number === null || number === undefined || number === '' || !Number.isInteger(level) || specs.has(level)) {
       continue
     }
-    const name =
-      typeof raw.levelName === 'string' && raw.levelName ? raw.levelName : typeof raw.name === 'string' && raw.name ? raw.name : 'Resource'
+    const name = firstText(raw.levelName, raw.name) ?? 'Resource'
     specs.set(level, { level, name, description: typeof raw.description === 'string' ? raw.description : '' })
   }
   return [...specs.values()].sort((a, b) => a.level - b.level)
@@ -187,7 +194,10 @@ export function orderByLevel(identifiers: string[], names: Map<string, unknown>)
     const left = levelOf(a)
     const right = levelOf(b)
     if (left === undefined || right === undefined) {
-      return left === undefined ? (right === undefined ? 0 : 1) : -1
+      if (left === right) {
+        return 0
+      }
+      return left === undefined ? 1 : -1
     }
     return left - right
   })

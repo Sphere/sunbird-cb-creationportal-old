@@ -27,6 +27,8 @@ describe('competency-levels', () => {
       ['LEVEL 5- Performs insertion', 5, 'Performs insertion'],
       ['Level 5 : - Interprets results', 5, 'Interprets results'],
       ['L1 समुदाय आधारित गतिविधियों का आयोजन ', 1, 'समुदाय आधारित गतिविधियों का आयोजन'],
+      ['Level 4 \u2014 \u2013 ) Mixed separators', 4, 'Mixed separators'],
+      ['Level 8.Dotted', 8, 'Dotted'],
     ])('reads %s', (name, level, levelName) => {
       expect(levelFromName(name)).toEqual({ level, name: levelName })
     })
@@ -152,6 +154,18 @@ describe('competency-levels', () => {
       ).toEqual([
         { level: 1, name: 'Basic', description: '' },
         { level: 2, name: 'Advanced', description: 'Two' },
+      ])
+    })
+
+    it('falls back from an empty level name to the name, then to "Resource"', () => {
+      expect(
+        levelsOfCompetency([
+          { levelNumber: 1, levelName: '', name: 'Basic' },
+          { levelNumber: 2, levelName: '' },
+        ]),
+      ).toEqual([
+        { level: 1, name: 'Basic', description: '' },
+        { level: 2, name: 'Resource', description: '' },
       ])
     })
 
@@ -291,6 +305,15 @@ describe('competency-levels', () => {
       )
       expect(plan.renames.map(rename => rename.identifier)).toEqual(['do_A'])
       expect(plan.unmatched.map(child => child.identifier)).toEqual(['do_A2'])
+    })
+  })
+
+  describe('levelFromName on long names', () => {
+    it('reads a name full of separators quickly', () => {
+      const name = `Level 1${' :'.repeat(40000)}x`
+      const started = Date.now()
+      expect(levelFromName(name)).toEqual({ level: 1, name: 'x' })
+      expect(Date.now() - started).toBeLessThan(500)
     })
   })
 

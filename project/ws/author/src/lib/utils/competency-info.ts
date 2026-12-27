@@ -92,25 +92,28 @@ export function parseCompetencyInfo(raw: unknown): CompetencyInfo[] {
   for (const entry of asList(raw)) {
     const { id, name, levels } = (entry ?? {}) as { id?: unknown; name?: unknown; levels?: unknown }
     const competencyId = id === null || id === undefined ? '' : String(id).trim()
-    if (competencyId === '') {
-      continue
+    if (competencyId !== '') {
+      const parsedLevels = (Array.isArray(levels) ? levels : [])
+        .map(parseLevel)
+        .filter((level): level is CompetencyInfoLevel => level !== null)
+      infos.push({ id: competencyId, name: typeof name === 'string' ? name : '', levels: parsedLevels.sort(byLevel) })
     }
-    const parsedLevels: CompetencyInfoLevel[] = []
-    for (const rawLevel of Array.isArray(levels) ? levels : []) {
-      const item = (rawLevel ?? {}) as { level?: unknown; name?: unknown; identifier?: unknown }
-      const level = wholeNumber(item.level)
-      if (level === undefined) {
-        continue
-      }
-      parsedLevels.push({
-        level,
-        name: typeof item.name === 'string' ? item.name : '',
-        ...(typeof item.identifier === 'string' && item.identifier !== '' ? { identifier: item.identifier } : {}),
-      })
-    }
-    infos.push({ id: competencyId, name: typeof name === 'string' ? name : '', levels: parsedLevels.sort(byLevel) })
   }
   return infos
+}
+
+/** One stored level, or null when it has no whole-number level. */
+function parseLevel(rawLevel: unknown): CompetencyInfoLevel | null {
+  const item = (rawLevel ?? {}) as { level?: unknown; name?: unknown; identifier?: unknown }
+  const level = wholeNumber(item.level)
+  if (level === undefined) {
+    return null
+  }
+  return {
+    level,
+    name: typeof item.name === 'string' ? item.name : '',
+    ...(typeof item.identifier === 'string' && item.identifier !== '' ? { identifier: item.identifier } : {}),
+  }
 }
 
 /** The self assessment root's value: the competency with each level's child. */

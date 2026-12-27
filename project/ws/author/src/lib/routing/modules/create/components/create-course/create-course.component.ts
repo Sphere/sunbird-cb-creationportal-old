@@ -3,7 +3,7 @@ import { FormGroup, FormControl, Validators, FormBuilder } from '@angular/forms'
 
 import { Component, OnInit, Input, ChangeDetectorRef, signal } from '@angular/core'
 
-import { Router } from '@angular/router'
+import { NavigationBehaviorOptions, Router } from '@angular/router'
 
 import { ICreateEntity } from '@ws/author/src/lib/interface/create-entity'
 
@@ -354,7 +354,9 @@ export class CreateCourseComponent implements OnInit {
                   )
                   this.currentContent = this.identifier.identifier
                   this.currentCourseId = this.identifier.identifier
-                  contentDataMap.forEach(content => this.editorStore.setOriginalMeta(content))
+                  for (const content of contentDataMap.values()) {
+                    this.editorStore.setOriginalMeta(content)
+                  }
                   const currentNode = (this.storeService.lexIdMap.get(this.currentContent) as number[])[0]
                   this.storeService.currentParentNode = currentNode
                   this.storeService.currentSelectedNode = currentNode
@@ -378,12 +380,7 @@ export class CreateCourseComponent implements OnInit {
                   // One card to the end: "Opening the editor" turns until the builder has opened,
                   // then it is ticked and the card fades (handOff). Clearing the steps here used to
                   // swap the card for a bare "Please wait..." until the builder turned the loader off.
-                  this.loaderService.handOff('open')
-                  void this.router
-                    .navigateByUrl(`/author/editor/${this.editorStore.parentContent}/collection`, { state: this.courseData })
-                    .then(opened => opened === false && this.loaderService.setStep('open', 'failed'))
-                    .catch(() => this.loaderService.setStep('open', 'failed'))
-                    .finally(() => this.loaderService.changeLoad.next(false))
+                  void this.openEditor(`/author/editor/${this.editorStore.parentContent}/collection`, { state: this.courseData })
                 })()
               },
               // A failed read of the new self assessment used to leave the loader up for good.
@@ -414,6 +411,7 @@ export class CreateCourseComponent implements OnInit {
   private startCreationProgress(competency: any): void {
     const levels: any[] = Array.isArray(competency?.levels) ? competency.levels : []
     const name = typeof this.courseData?.courseName === 'string' ? this.courseData.courseName : ''
+    const levelCount = levels.length === 1 ? '1 level' : `${levels.length} levels`
     this.loaderService.startProgress(
       'Creating your self assessment',
       [
@@ -425,12 +423,30 @@ export class CreateCourseComponent implements OnInit {
         })),
         { id: 'open', label: 'Opening the editor' },
       ],
-      levels.length > 0 ? `${name} · ${levels.length} level${levels.length === 1 ? '' : 's'}` : name,
+      levels.length > 0 ? `${name} · ${levelCount}` : name,
     )
     this.loaderService.setStep('create', 'active')
   }
 
   /** Creation stopped part-way: take the loader down and tell the author. */
+  /**
+   * The last step of creating: open the editor with the card still up (handOff), mark the step
+   * failed if it did not open, and end the loader either way. Never rejects.
+   */
+  async openEditor(url: string, extras?: NavigationBehaviorOptions): Promise<void> {
+    this.loaderService.handOff('open')
+    try {
+      const opened = extras ? await this.router.navigateByUrl(url, extras) : await this.router.navigateByUrl(url)
+      if (opened === false) {
+        this.loaderService.setStep('open', 'failed')
+      }
+    } catch {
+      this.loaderService.setStep('open', 'failed')
+    } finally {
+      this.loaderService.changeLoad.next(false)
+    }
+  }
+
   private creationFailed(): void {
     this.loaderService.changeLoad.next(false)
     this.snackBar.openFromComponent(NotificationComponent, {
@@ -530,24 +546,15 @@ export class CreateCourseComponent implements OnInit {
             .catch((_error: any) => false)
           this.loaderService.setStep('history', recorded ? 'done' : 'failed')
 
-          if (true) {
-            // Same ending as the self assessment: the card stays until the editor has opened,
-            // then its last step is ticked and it fades.
-            this.loaderService.handOff('open')
-            void this.router
-              .navigateByUrl(`/author/editor/${this.identifier.identifier}`)
-              .then(opened => opened === false && this.loaderService.setStep('open', 'failed'))
-              .catch(() => this.loaderService.setStep('open', 'failed'))
-              .finally(() => {
-                this.loaderService.changeLoad.next(false)
-                this.snackBar.openFromComponent(NotificationComponent, {
-                  data: {
-                    type: Notify.CONTENT_CREATE_SUCCESS,
-                  },
-                  duration: NOTIFICATION_TIME * 1000,
-                })
-              })
-          }
+          // Same ending as the self assessment: the card stays until the editor has opened,
+          // then its last step is ticked and it fades.
+          await this.openEditor(`/author/editor/${this.identifier.identifier}`)
+          this.snackBar.openFromComponent(NotificationComponent, {
+            data: {
+              type: Notify.CONTENT_CREATE_SUCCESS,
+            },
+            duration: NOTIFICATION_TIME * 1000,
+          })
         },
         error => {
           if (error.status === 409) {

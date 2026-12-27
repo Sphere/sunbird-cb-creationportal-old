@@ -2386,7 +2386,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         // }
         if (data.children && data.children.length > 0) {
           // Named for what it is: after a competency change this carries on from the startup card.
-          this.loader.setLabel(data.competency == true ? 'Loading the self assessment' : 'Loading the course')
+          this.loader.setLabel(data.competency === true ? 'Loading the self assessment' : 'Loading the course')
           this.loader.changeLoad.next(true)
           // Wrap in try/finally so an exception in the duration math (reduce /
           // setCourseDuration) can never leave the global loader stuck on `true`,
@@ -2408,7 +2408,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             // tslint:disable-next-line:no-console
             console.log(this.resourceDurat)
             if (this.resourceDurat.length > 0) {
-              this.sumDuration = this.resourceDurat.reduce((a: any, b: any) => a + b)
+              this.sumDuration = this.resourceDurat.reduce((a: number, b: number) => a + b, 0)
               // tslint:disable-next-line:no-console
               console.log(this.sumDuration.toString(), this.courseData.duration)
               if (this.sumDuration.toString() !== this.courseData.duration) {
@@ -2760,7 +2760,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       // tslint:disable-next-line:no-console
       console.log(resourceDurat)
       if (resourceDurat.length > 0) {
-        sumDuration = resourceDurat.reduce((a: any, b: any) => a + b)
+        sumDuration = resourceDurat.reduce((a: number, b: number) => a + b, 0)
       }
     }
     let requestBody: any
@@ -3377,9 +3377,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                         // tslint:disable-next-line:no-console
                         console.log('info', info)
                         if (info) {
-                          this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-                            this.courseData = data
-                          })
+                          this.readCourseData()
                           //this.update()
                         }
                       })
@@ -3865,7 +3863,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
               // tslint:disable-next-line:no-console
               console.log(resourceDurat)
               if (resourceDurat.length > 0) {
-                sumDuration = resourceDurat.reduce((a: any, b: any) => a + b)
+                sumDuration = resourceDurat.reduce((a: number, b: number) => a + b, 0)
               }
             }
             let requestBody: any
@@ -4029,7 +4027,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 // tslint:disable-next-line:no-console
                 console.log(resourceDurat)
                 if (resourceDurat.length > 0) {
-                  sumDuration = resourceDurat.reduce((a: any, b: any) => a + b)
+                  sumDuration = resourceDurat.reduce((a: number, b: number) => a + b, 0)
                 }
               }
               // tslint:disable-next-line:no-console
@@ -4248,8 +4246,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       this.contentService.currentContent = newCreatedLexid
       // Open the new resource's details once the list shows it, so both appear together.
       this.subAction({ type: 'editContent', identifier: this.editorService.newCreatedLexid, nodeClicked: false })
-    } catch (error) {
+    } catch (error: unknown) {
       // Anything unexpected: the steps reached show where it stopped, and the loader still ends.
+      console.error('Adding the resource failed', error)
       this.loader.failActiveStep()
       this.snackBar.open('The resource could not be added. Try again.', 'OK', { duration: NOTIFICATION_TIME * 1000 })
     } finally {
@@ -4505,6 +4504,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       release()
       this.showResource = true
     }
+  }
+
+  /** Read the course again for the values shown from it (e.g. the new image). */
+  private readCourseData(): void {
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
+      this.courseData = data
+    })
   }
 
   /** Read the saved course again, quietly: the list and the stored values follow the save. */

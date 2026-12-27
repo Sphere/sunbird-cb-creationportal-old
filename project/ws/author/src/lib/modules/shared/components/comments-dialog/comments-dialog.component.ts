@@ -40,26 +40,19 @@ export interface ResourceReadiness {
   allLive: boolean
 }
 
+/** The entries of a list that are there (null and undefined left out); none when it is not a list. */
+function presentItems(list: unknown): { contentType?: string; status?: string; children?: unknown }[] {
+  return Array.isArray(list) ? list.filter(item => !!item) : []
+}
+
 /**
  * The resources of a course and their states. A module (CourseUnit or Collection) is not a
  * resource itself; its children are. The same split the builder uses when it publishes them.
  */
 export function resourceReadiness(children: unknown): ResourceReadiness {
-  const resources: { status?: string }[] = []
-  for (const child of Array.isArray(children) ? children : []) {
-    if (!child) {
-      continue
-    }
-    if (child.contentType === 'CourseUnit' || child.contentType === 'Collection') {
-      for (const inner of Array.isArray(child.children) ? child.children : []) {
-        if (inner) {
-          resources.push(inner)
-        }
-      }
-    } else {
-      resources.push(child)
-    }
-  }
+  const resources = presentItems(children).flatMap(child =>
+    child.contentType === 'CourseUnit' || child.contentType === 'Collection' ? presentItems(child.children) : [child],
+  )
   const count = (status: string) => resources.filter(resource => resource.status === status).length
   const live = count('Live')
   const processing = count('Processing')

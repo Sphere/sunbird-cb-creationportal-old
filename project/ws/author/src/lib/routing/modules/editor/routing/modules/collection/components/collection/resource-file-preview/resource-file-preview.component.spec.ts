@@ -108,6 +108,12 @@ describe('ResourceFilePreviewComponent', () => {
       host.kind.set('html')
     })
 
+    it('does not frame a proxy path that climbs out of the package folder', () => {
+      host.packageUrl.set('/apis/proxies/v8/getContents/../../user/v1/read')
+      fixture.detectChanges()
+      expect(preview().framedPackage()).toBeNull()
+    })
+
     it('frames only a page served by the content proxy', () => {
       host.packageUrl.set('https://evil.example.com/index.html')
       fixture.detectChanges()
