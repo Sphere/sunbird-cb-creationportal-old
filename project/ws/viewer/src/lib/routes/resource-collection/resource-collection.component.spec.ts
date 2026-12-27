@@ -1,5 +1,5 @@
 import { of, Subject } from 'rxjs'
-import { NsContent, NsDiscussionForum } from '@ws-widget/collection'
+import { NsContent } from '@ws-widget/collection'
 import { WsEvents } from '@ws-widget/utils'
 import { ResourceCollectionComponent } from './resource-collection.component'
 
@@ -57,13 +57,12 @@ describe('ResourceCollectionComponent', () => {
   })
 
   describe('ngOnInit', () => {
-    it('resolves the collection, wires the discussion widget and completes', async () => {
+    it('resolves the collection and completes', async () => {
       component.ngOnInit()
       data$.next({ content: { data: content() } })
       await flush()
 
       expect(component.resourceCollectionData!.identifier).toBe('do_1')
-      expect(component.discussionForumWidget).toBeTruthy()
       expect(component.resourceCollectionManifest).toEqual({ items: ['a'] })
       expect(component.alreadyRaised).toBe(true)
       expect(component.isFetchingDataComplete).toBe(true)
@@ -133,33 +132,6 @@ describe('ResourceCollectionComponent', () => {
 
       expect(result).toBe('')
       expect(http.get).not.toHaveBeenCalled()
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('builds the discussion forum widget config', () => {
-      component.formDiscussionForumWidget(content() as any)
-
-      expect(component.discussionForumWidget).toEqual({
-        widgetData: {
-          description: 'desc',
-          id: 'do_1',
-          name: NsDiscussionForum.EDiscussionType.LEARNING,
-          title: 'A collection resource',
-          initialPostCount: 2,
-          isDisabled: false,
-        },
-        widgetSubType: 'discussionForum',
-        widgetType: 'discussionForum',
-      })
-    })
-
-    it('disables the forum in preview mode', () => {
-      component.forPreview = true
-
-      component.formDiscussionForumWidget(content() as any)
-
-      expect(component.discussionForumWidget!.widgetData.isDisabled).toBe(true)
     })
   })
 

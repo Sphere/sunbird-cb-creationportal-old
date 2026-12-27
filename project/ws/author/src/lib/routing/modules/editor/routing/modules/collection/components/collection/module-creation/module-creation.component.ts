@@ -352,6 +352,11 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   savedCorrectAnswerPopUp: boolean | undefined = undefined
   uploadIcon!: string
   isSelfAssessment: boolean = false
+
+  /** What is being built, for messages: a self assessment root is not called a course. */
+  get itemNoun(): string {
+    return this.isSelfAssessment ? 'self assessment' : 'course'
+  }
   hideModule: boolean = false
   hideResource: boolean = false
   questionType:
@@ -387,6 +392,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   updatedVersionKey: any
   isError: boolean = false
   saveTriggerSub?: Subscription
+  /** Resolves when the save saves() started has ended; already resolved when it saved nothing. */
+  private saveFinished: Promise<void> = Promise.resolve()
   isVisibleReviewDialog: boolean = false
   editItem: string = ''
   resourceDurat: any = []
@@ -407,9 +414,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         // A course must contain at least 2 resources before it can move to the
         // Course Settings step. Block the stepper Next and tell the user otherwise.
         if (this.getTotalResourceCount() < 2) {
-          this.snackBar.open('Please add at least 2 resources before proceeding to Course Settings.', 'X', {
-            duration: NOTIFICATION_TIME * 1000,
-          })
+          this.snackBar.open(
+            `Please add at least 2 resources before proceeding to ${this.isSelfAssessment ? 'Self Assessment' : 'Course'} Settings.`,
+            'X',
+            {
+              duration: NOTIFICATION_TIME * 1000,
+            },
+          )
           return
         }
         this.setSettingsPage()
@@ -684,7 +695,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         // reveal the builder and clear the loader (guaranteed, so it can never
         // get stuck).
         this.isLoading = false
-        this.loader.setLabel('Opening the course builder')
+        this.loader.setLabel(`Opening the ${this.itemNoun} builder`)
         this.loader.changeLoad.next(true)
         setTimeout(() => {
           this.isSettingsPage = false
@@ -1091,6 +1102,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async saves(nextAction?: string) {
+    this.saveFinished = Promise.resolve()
     if (this.resourseSelected !== '' && !this.readOnly) {
       this.update()
     }
@@ -1111,7 +1123,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       Object.keys(changedHierarchy).length
     ) {
       this.isChanged = true
-      this.loader.setLabel('Saving the course')
+      this.loader.setLabel(`Saving the ${this.itemNoun}`)
       this.loader.changeLoad.next(true)
       if (this.contentService.getUpdatedMeta(this.currentCourseId).contentType !== 'CourseUnit') {
         try {
@@ -1124,12 +1136,15 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         this.versionKey = this.contentService.getUpdatedMeta(this.currentCourseId)
       }
 
+      let saveEnded: () => void = () => {}
+      this.saveFinished = new Promise<void>(resolve => (saveEnded = resolve))
       this.saveTriggerSub = this.triggerSaves().subscribe(
         () => {
-          if (nextAction && this.isSettingsPage && nextAction === 'save') {
-            // Settings "Next": the save above already re-reads the course and opens the review
-            // (openReviewAfterRead). Running action('save') again only repeated the whole save,
-            // read the course twice more and tried to open the review a second time.
+          if (nextAction === 'save') {
+            // The save has just run. action('save') would only start it again: on the settings
+            // page the save above already re-reads the course and opens the review
+            // (openReviewAfterRead), and elsewhere it saved nothing new and, with nothing left
+            // to save, kept calling itself.
             this.showResource = true
           } else if (nextAction) {
             this.action(nextAction)
@@ -1170,16 +1185,19 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           })
         },
       )
+      // Saved, failed or cut short (the builder closed): whoever waits on saveFinished goes on.
+      this.saveTriggerSub.add(() => saveEnded())
     } else {
-      if (nextAction) {
-        // tslint:disable-next-line:no-console
-        // console.log("nextAction")
-        if (this.isSettingsPage) {
-          this.openReviewAfterRead()
-        } else {
-          this.action(nextAction)
-        }
+      if (nextAction && this.isSettingsPage) {
+        this.openReviewAfterRead()
+      } else if (nextAction && nextAction !== 'save') {
+        this.action(nextAction)
       } else {
+        if (nextAction === 'save') {
+          // Nothing to save: action('save') would call this again, and again, until the browser
+          // ran out of stack -- and "up to date" was never said.
+          this.showResource = true
+        }
         this.snackBar.openFromComponent(NotificationComponent, {
           data: {
             type: Notify.UP_TO_DATE,
@@ -1352,7 +1370,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         return this.editorService.updateNewContentV3(_.omit(requestBody, ['resourceType']), this.currentCourseId).pipe(
           tap(() => {
             this.storeService.changedHierarchy = {}
-            this.openReviewAfterRead()
+            if (this.isSettingsPage) {
+              this.openReviewAfterRead()
+            } else {
+              // Any other save (a resource, or the save after an upload) only refreshes the course:
+              // it used to put up "Opening the review" too, for a review that never opened.
+              this.rereadCourse()
+            }
             Object.keys(this.contentService.upDatedContent).forEach(id => {
               this.contentService.resetOriginalMeta(this.contentService.upDatedContent[id], id)
             })
@@ -1606,7 +1630,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             detail: updatedMeta.name,
             resources: resourceListToReview,
             tree: originalData,
-            courseStep: 'Sending the course for review',
+            courseStep: `Sending the ${this.itemNoun} for review`,
           })
           for await (const element of resourceListToReview) {
             steps.next(element.identifier, flag)
@@ -1740,7 +1764,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           ),
       ),
     )
-    this.loader.setLabel('Sending the course for review')
+    this.loader.setLabel(`Sending the ${this.itemNoun} for review`)
     this.loader.changeLoad.next(true)
     this.loader.setStep(COURSE_STEP, 'active')
     saveCall.subscribe(
@@ -1778,7 +1802,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
               data: {
                 tone: 'success',
                 title: 'Sent for review',
-                detail: 'The reviewer has been notified. You can follow the course under Sent for review.',
+                detail: `The reviewer has been notified. You can follow the ${this.itemNoun} under Sent for review.`,
                 id: this.contentService.parentContent,
               },
             })
@@ -1912,7 +1936,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       }
 
       for await (const element of resourceListToReview) {
-        this.loader.setLabel('Moving the course back to draft')
+        this.loader.setLabel(`Moving the ${this.itemNoun} back to draft`)
         this.loader.changeLoad.next(true)
         updateContentReq.request.content.versionKey = element.versionKey
         const updateContentRes = await this.editorService
@@ -1976,7 +2000,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 data: {
                   tone: 'info',
                   title: 'Sent back to the creator',
-                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
+                  detail: `The ${this.itemNoun} is back in Draft so the creator can make the changes in your comments.`,
                   id: this.contentService.parentContent,
                 },
               })
@@ -2057,7 +2081,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 data: {
                   tone: 'info',
                   title: 'Sent back to the creator',
-                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
+                  detail: `The ${this.itemNoun} is back in Draft so the creator can make the changes in your comments.`,
                   id: this.contentService.parentContent,
                 },
               })
@@ -2105,12 +2129,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async contentPublish(resourceList: any) {
-    this.loader.setLabel('Publishing the course')
+    this.loader.setLabel(`Publishing the ${this.itemNoun}`)
     this.loader.changeLoad.next(true)
     let flag = 0
     if (resourceList && resourceList.length > 0) {
       const steps = startResourceSteps(this.loader, {
-        title: 'Publishing the course',
+        title: `Publishing the ${this.itemNoun}`,
         detail: this.contentService.getOriginalMeta(this.contentService.parentContent)?.name,
         resources: resourceList,
         tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
@@ -2200,7 +2224,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     } else {
       // Nothing to go through: this used to leave the loader up for good.
       this.loader.changeLoad.next(false)
-      this.snackBar.open('This course has no resources to publish.', 'OK', { duration: NOTIFICATION_TIME * 3000 })
+      this.snackBar.open(`This ${this.itemNoun} has no resources to publish.`, 'OK', { duration: NOTIFICATION_TIME * 3000 })
     }
   }
   async reviewerApproved(metaData: NSContent.IContentMeta, resourceList: any) {
@@ -2221,7 +2245,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         detail: metaData?.name,
         resources: resourceList,
         tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
-        courseStep: 'Marking the course as reviewed',
+        courseStep: `Marking the ${this.itemNoun} as reviewed`,
       })
       for await (const element of resourceList) {
         steps.next(element.identifier, flag)
@@ -2274,7 +2298,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             data: {
               tone: 'success',
               title: 'Sent for publishing',
-              detail: 'The course is with the Aastrika publisher. Please contact the Aastrika team to get it published.',
+              detail: `The ${this.itemNoun} is with the Aastrika publisher. Please contact the Aastrika team to get it published.`,
               id: this.contentService.parentContent,
             },
           })
@@ -2310,7 +2334,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     } else {
       // Nothing to go through: this used to leave the loader up for good.
       this.loader.changeLoad.next(false)
-      this.snackBar.open('This course has no resources to send to the publisher.', 'OK', { duration: NOTIFICATION_TIME * 3000 })
+      this.snackBar.open(`This ${this.itemNoun} has no resources to send to the publisher.`, 'OK', { duration: NOTIFICATION_TIME * 3000 })
     }
   }
   getChildrenCount(): any {
@@ -3215,15 +3239,20 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           content: requestBody,
         },
       }
-      this.editorService.updateNewContentV3(body, this.currentContent).subscribe(async (info: any) => {
-        // tslint:disable-next-line:no-console
-        console.log('info', info, this.content)
-        if (info) {
-          this.editItem = ''
-          this.initService.updateAssessment(obj)
+      this.editorService.updateNewContentV3(body, this.currentContent).subscribe(
+        (info: any) => {
+          if (info) {
+            this.editItem = ''
+            this.initService.updateAssessment(obj)
+          }
           this.loader.changeLoadState(false)
-        }
-      })
+        },
+        // A failed save used to leave the loader spinning over the builder forever.
+        () => {
+          this.loader.changeLoadState(false)
+          this.snackBar.open('Could not open the question builder. Please try again.', '', { duration: 3000 })
+        },
+      )
     } else {
       this.initService.updateAssessment(obj)
     }
@@ -4155,8 +4184,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       'Adding the resource',
       [
         { id: 'create', label: 'Creating the resource' },
-        { id: 'place', label: intoModule ? 'Adding it to the module' : 'Adding it to the course' },
-        { id: 'refresh', label: 'Showing it in the course' },
+        { id: 'place', label: intoModule ? 'Adding it to the module' : `Adding it to the ${this.itemNoun}` },
+        { id: 'refresh', label: `Showing it in the ${this.itemNoun}` },
       ],
       this.resourceType || undefined,
     )
@@ -4203,7 +4232,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       this.loader.setStep('refresh', listed ? 'done' : 'failed')
       if (!listed) {
         this.snackBar.open(
-          'The resource was created, but the course did not confirm it was added. Reload the page to check before adding it again.',
+          `The resource was created, but the ${this.itemNoun} did not confirm it was added. Reload the page to check before adding it again.`,
           'OK',
           { duration: NOTIFICATION_TIME * 3000 },
         )
@@ -4459,6 +4488,34 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         release()
         this.endWithFailure(Notify.FAIL)
       },
+    })
+  }
+
+  /**
+   * The save that stores an uploaded file on the resource. The upload's card stays up, now saying
+   * "Saving the ...", until the save has ended: it used to close as the save started, so the
+   * builder looked done while the file was still being stored on the resource.
+   */
+  async saveAfterUpload(): Promise<void> {
+    const release = this.loader.hold()
+    try {
+      await this.saves('save')
+      await this.saveFinished
+    } finally {
+      release()
+      this.showResource = true
+    }
+  }
+
+  /** Read the saved course again, quietly: the list and the stored values follow the save. */
+  private rereadCourse(): void {
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+      next: (data: any) => {
+        this.courseData = data
+        this.contentService.resetOriginalMetaWithHierarchy(data)
+      },
+      // The save itself worked; the list catches up on the next read.
+      error: () => {},
     })
   }
 
@@ -5486,12 +5543,11 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             },
             duration: NOTIFICATION_TIME * 1000,
           })
-          this.action('save')
+          void this.saveAfterUpload()
           this.validateFile(this.file as File)
           this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
             this.courseData = data
           })
-          this.loader.changeLoad.next(false)
           console.log('uploadVideoUrl', this.uploadVideoUrl)
         },
         () => {
@@ -5902,7 +5958,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         duration: NOTIFICATION_TIME * 1000,
       })
     } else {
-      this.loader.setLabel('Saving the course details')
+      this.loader.setLabel(`Saving the ${this.itemNoun} details`)
       this.loader.changeLoad.next(true)
       this.currentCourseId = this.content.identifier
       // Each call is checked: a failed save used to be swallowed and still say "Changes saved".

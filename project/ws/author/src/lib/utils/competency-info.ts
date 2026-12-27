@@ -11,9 +11,11 @@ import { CompetencyLevelLink } from './competency-levels'
  *  - Course: the levels it covers, no identifier.
  *
  * Always a list, even with one competency, and always this shape on the wire: an ARRAY of
- * objects, never a JSON string. knowlg stores it as JSON in the graph and returns an array; the
- * search indexer maps an object array as `nested`. The shape must never change -- `id` always a
- * string, `level` always a whole number, `name` always a string -- or indexing the field fails.
+ * objects, never a JSON string. knowlg stores it as JSON in the graph and returns an array. The
+ * search index maps it as `nested` only on stage so far (reindexed December 2026); UAT and
+ * production still need that mapping before a search can filter on it. The shape must never
+ * change -- `id` always a string, `level` always a whole number, `name` always a string -- or
+ * indexing the field fails.
  */
 export interface CompetencyInfoLevel {
   level: number

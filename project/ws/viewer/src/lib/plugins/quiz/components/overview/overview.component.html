@@ -1,34 +1,54 @@
 <div class="quiz-overview">
   <div class="quiz-overview-card">
-    <p *ngIf="learningObjective" class="quiz-objective">{{ learningObjective | pipeLimitTo: 300 }}</p>
-    <div class="quiz-stats-row">
-      <div class="quiz-stat-chip">
-        <span class="material-icons quiz-stat-icon">bar_chart</span>
-        <div class="quiz-stat-info">
-          <span class="quiz-stat-label" i18n>Difficulty</span>
-          <span class="quiz-stat-value">{{ complexityLevel || '—' }}</span>
+    @if (learningObjective) {
+      <p class="quiz-objective">{{ learningObjective | pipeLimitTo: 300 }}</p>
+    }
+    <!-- With no questions there is nothing to summarise: the message below says it once. -->
+    @if (noOfQuestions) {
+      <div class="quiz-stats-row">
+        <!-- Difficulty is not set anywhere in the builder; show it only for content that has one. -->
+        @if (complexityLevel) {
+          <div class="quiz-stat-chip">
+            <span class="material-icons quiz-stat-icon" aria-hidden="true">bar_chart</span>
+            <div class="quiz-stat-info">
+              <span class="quiz-stat-label">Difficulty</span>
+              <span class="quiz-stat-value">{{ complexityLevel }}</span>
+            </div>
+          </div>
+        }
+        @if (duration || timeLimit) {
+          <div class="quiz-stat-chip">
+            <span class="material-icons quiz-stat-icon" aria-hidden="true">schedule</span>
+            <div class="quiz-stat-info">
+              <span class="quiz-stat-label">Duration</span>
+              <span class="quiz-stat-value">{{ duration || timeLimit | pipeDurationTransform: 'hms' }}</span>
+            </div>
+          </div>
+        }
+        <div class="quiz-stat-chip">
+          <span class="material-icons quiz-stat-icon" aria-hidden="true">help_outline</span>
+          <div class="quiz-stat-info">
+            <span class="quiz-stat-label">Questions</span>
+            <span class="quiz-stat-value">{{ noOfQuestions || 0 }}</span>
+          </div>
         </div>
+        @if (passMark !== null) {
+          <div class="quiz-stat-chip">
+            <span class="material-icons quiz-stat-icon" aria-hidden="true">check_circle</span>
+            <div class="quiz-stat-info">
+              <span class="quiz-stat-label">To pass</span>
+              <span class="quiz-stat-value">{{ passMark }}%</span>
+            </div>
+          </div>
+        }
       </div>
-      <div class="quiz-stat-chip">
-        <span class="material-icons quiz-stat-icon">schedule</span>
-        <div class="quiz-stat-info">
-          <span class="quiz-stat-label" i18n>Duration</span>
-          <span class="quiz-stat-value">
-            <ng-container *ngIf="duration">{{ duration | pipeDurationTransform: 'hms' }}</ng-container>
-            <ng-container *ngIf="!duration">{{ timeLimit | pipeDurationTransform: 'hms' }}</ng-container>
-          </span>
-        </div>
-      </div>
-      <div class="quiz-stat-chip">
-        <span class="material-icons quiz-stat-icon">help_outline</span>
-        <div class="quiz-stat-info">
-          <span class="quiz-stat-label" i18n>Questions</span>
-          <span class="quiz-stat-value">{{ noOfQuestions }}</span>
-        </div>
-      </div>
-    </div>
-    <button class="quiz-start-btn" (click)="userSelection.emit('start')">
-      {{ startLabel }}
-    </button>
+    }
+    @if (noOfQuestions) {
+      <button type="button" class="quiz-start-btn" (click)="userSelection.emit('start')">
+        {{ startLabel }}
+      </button>
+    } @else {
+      <p class="quiz-empty" role="status">No questions have been added yet.</p>
+    }
   </div>
 </div>

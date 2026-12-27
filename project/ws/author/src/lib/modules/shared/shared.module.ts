@@ -58,8 +58,6 @@ import { MatTreeModule } from '@angular/material/tree'
 
 import { ImageCropModule, NewImageCropModule } from '@ws-widget/utils/src/public-api'
 
-import { AuthEditorStepsComponent } from './components/auth-editor-steps/auth-editor-steps.component'
-
 import { CommentsDialogComponent } from './components/comments-dialog/comments-dialog.component'
 
 import { CertificateDialogComponent } from './components/certificate-upload-dialog/certificate-upload-dialog.component'
@@ -134,7 +132,6 @@ import { ProgressStepperComponent } from './components/progress-stepper/progress
     LoaderCardComponent,
     IprDialogComponent,
     ConfirmDialogComponent,
-    AuthEditorStepsComponent,
     ErrorParserComponent,
     AuthExpiryDateConfirmComponent,
     StatusDisplayComponent,
@@ -240,7 +237,6 @@ import { ProgressStepperComponent } from './components/progress-stepper/progress
     IprDialogComponent,
     ImageCropModule,
     NewImageCropModule,
-    AuthEditorStepsComponent,
     ErrorParserComponent,
     PipeContentRouteModule,
     StatusDisplayComponent,

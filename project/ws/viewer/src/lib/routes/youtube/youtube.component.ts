@@ -2,12 +2,7 @@ import { Component, OnInit, OnDestroy } from '@angular/core'
 
 import { Subscription } from 'rxjs'
 
-import {
-  NsContent,
-  IWidgetsPlayerMediaData,
-  NsDiscussionForum,
-  WidgetContentService,
-} from '@ws-widget/collection'
+import { NsContent, IWidgetsPlayerMediaData, WidgetContentService } from '@ws-widget/collection'
 
 import { NsWidgetResolver } from '@ws-widget/resolver'
 
@@ -16,7 +11,6 @@ import { ValueService } from '@ws-widget/utils'
 import { ActivatedRoute } from '@angular/router'
 
 import { Platform } from '@angular/cdk/platform'
-
 
 @Component({
   standalone: false,
@@ -32,19 +26,14 @@ export class YoutubeComponent implements OnInit, OnDestroy {
   isScreenSizeSmall = false
   isFetchingDataComplete = false
   youtubeData: NsContent.IContent | null = null
-  widgetResolverYoutubeData: NsWidgetResolver.IRenderConfigWithTypedData<
-    IWidgetsPlayerMediaData
-  > | null = null
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
+  widgetResolverYoutubeData: NsWidgetResolver.IRenderConfigWithTypedData<IWidgetsPlayerMediaData> | null = null
   isScreenSizeLtMedium = false
   constructor(
     private activatedRoute: ActivatedRoute,
     private valueSvc: ValueService,
     private contentSvc: WidgetContentService,
     private platform: Platform,
-  ) { }
+  ) {}
 
   ngOnInit() {
     this.screenSizeSubscription = this.valueSvc.isXSmall$.subscribe(data => {
@@ -54,20 +43,13 @@ export class YoutubeComponent implements OnInit, OnDestroy {
       async data => {
         this.widgetResolverYoutubeData = null
         this.youtubeData = data.content.data
-        if (this.youtubeData) {
-          this.formDiscussionForumWidget(this.youtubeData)
-        }
 
         this.widgetResolverYoutubeData = this.initWidgetResolverYoutubeData()
         if (this.forPreview) {
           this.widgetResolverYoutubeData.widgetData.disableTelemetry = true
         }
-        this.widgetResolverYoutubeData.widgetData.url = this.youtubeData
-          ? this.youtubeData.artifactUrl
-          : ''
-        this.widgetResolverYoutubeData.widgetData.identifier = this.youtubeData
-          ? this.youtubeData.identifier
-          : ''
+        this.widgetResolverYoutubeData.widgetData.url = this.youtubeData ? this.youtubeData.artifactUrl : ''
+        this.widgetResolverYoutubeData.widgetData.identifier = this.youtubeData ? this.youtubeData.identifier : ''
         if (this.platform.ANDROID) {
           this.widgetResolverYoutubeData.widgetData.isVideojs = false
         } else {
@@ -78,7 +60,7 @@ export class YoutubeComponent implements OnInit, OnDestroy {
         }
         this.isFetchingDataComplete = true
       },
-      () => { },
+      () => {},
     )
   }
 
@@ -107,26 +89,11 @@ export class YoutubeComponent implements OnInit, OnDestroy {
     }
   }
 
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
-  }
-
   private async setS3Cookie(contentId: string) {
     await this.contentSvc
       .setS3Cookie(contentId)
       .toPromise()
-      .catch(() => { })
+      .catch(() => {})
     return
   }
 }

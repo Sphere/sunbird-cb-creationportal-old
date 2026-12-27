@@ -9,17 +9,9 @@ import { DefaultThumbnailModule, PipeDurationTransformModule, SkeletonModule } f
 
 import { SharedModule } from '@ws/author/src/lib/modules/shared/shared.module'
 
-import { AceEditorCompatModule } from '@ws-widget/utils'
-
 import { CKEditorModule } from 'ckeditor4-angular'
 
 import { CatalogSelectModule } from '../shared/components/catalog-select/catalog-select.module'
-
-import { AceEditorComponent } from './components/ace-editor/ace-editor.component'
-
-import { AuthEditorActionButtonsComponent } from './components/auth-editor-action-buttons/auth-editor-action-buttons.component'
-
-import { AuthPickerComponent } from './components/auth-picker/auth-picker.component'
 
 import { EditMetaComponent } from './components/edit-meta/edit-meta.component'
 
@@ -29,23 +21,13 @@ import { DragDropDirective } from './directives/drag-drop.directive'
 
 import { UploadService } from './services/upload.service'
 
-import { BackNavigateService } from './services/backNavigate.service'
-
 import { CourseSettingsComponent } from './components/course-settings/course-settings.component'
 
 import { ContentQualityService } from './services/content-quality.service'
 import { MatSelectModule } from '@angular/material/select'
 
 @NgModule({
-  declarations: [
-    PlainCKEditorComponent,
-    EditMetaComponent,
-    DragDropDirective,
-    AceEditorComponent,
-    AuthPickerComponent,
-    AuthEditorActionButtonsComponent,
-    CourseSettingsComponent,
-  ],
+  declarations: [PlainCKEditorComponent, EditMetaComponent, DragDropDirective, CourseSettingsComponent],
   imports: [
     MatSelectModule,
     CommonModule,
@@ -56,18 +38,9 @@ import { MatSelectModule } from '@angular/material/select'
     DisplayContentTypeModule,
     CKEditorModule,
     SharedModule,
-    AceEditorCompatModule,
     CatalogSelectModule,
   ],
-  exports: [
-    PlainCKEditorComponent,
-    EditMetaComponent,
-    DragDropDirective,
-    AceEditorComponent,
-    AuthEditorActionButtonsComponent,
-    AuthPickerComponent,
-    CourseSettingsComponent,
-  ],
-  providers: [UploadService, BackNavigateService, ContentQualityService],
+  exports: [PlainCKEditorComponent, EditMetaComponent, DragDropDirective, CourseSettingsComponent],
+  providers: [UploadService, ContentQualityService],
 })
 export class EditorSharedModule {}

@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import { of, Subject, throwError } from 'rxjs'
 import { AppTocHomeComponent, ErrorType } from './app-toc-home.component'
 
@@ -513,5 +515,11 @@ describe('AppTocHomeComponent', () => {
     it('ngOnDestroy is safe before ngOnInit', () => {
       expect(() => build().ngOnDestroy()).not.toThrow()
     })
+  })
+
+  // A self assessment is made of levels, so its contents tab is not called Chapters.
+  it('names the contents tab after what it lists', () => {
+    const html = readFileSync(join(__dirname, 'app-toc-home.component.html'), 'utf8').replace(/\s+/g, ' ')
+    expect(html).toContain("{{ isSelfAssessment ? 'Levels' : 'Chapters' }}")
   })
 })

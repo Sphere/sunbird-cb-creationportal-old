@@ -5,7 +5,7 @@ describe('registration.config', () => {
   describe('WIDGET_REGISTERED_MODULES', () => {
     it('should be a populated array of module classes', () => {
       expect(Array.isArray(WIDGET_REGISTERED_MODULES)).toBe(true)
-      expect(WIDGET_REGISTERED_MODULES.length).toBeGreaterThan(20)
+      expect(WIDGET_REGISTERED_MODULES.length).toBeGreaterThan(10)
     })
 
     it('should contain only truthy (defined) module references', () => {
@@ -23,7 +23,7 @@ describe('registration.config', () => {
   describe('WIDGET_REGISTRATION_CONFIG', () => {
     it('should be a populated array of registration entries', () => {
       expect(Array.isArray(WIDGET_REGISTRATION_CONFIG)).toBe(true)
-      expect(WIDGET_REGISTRATION_CONFIG.length).toBeGreaterThan(20)
+      expect(WIDGET_REGISTRATION_CONFIG.length).toBeGreaterThan(15)
     })
 
     it('should have widgetType, widgetSubType and a component class for every entry', () => {
@@ -38,10 +38,10 @@ describe('registration.config', () => {
     })
 
     it('should reference widgetType/widgetSubType values drawn from ROOT_WIDGET_CONFIG', () => {
-      const authorCard = WIDGET_REGISTRATION_CONFIG.find(
-        e => e.widgetSubType === ROOT_WIDGET_CONFIG.authorCard.default && e.widgetType === ROOT_WIDGET_CONFIG.authorCard._type,
+      const cardTable = WIDGET_REGISTRATION_CONFIG.find(
+        e => e.widgetType === ROOT_WIDGET_CONFIG.card._type && e.widgetSubType === ROOT_WIDGET_CONFIG.table.cardTable,
       )
-      expect(authorCard).toBeDefined()
+      expect(cardTable).toBeDefined()
 
       const pdfPlayer = WIDGET_REGISTRATION_CONFIG.find(
         e => e.widgetType === ROOT_WIDGET_CONFIG.player._type && e.widgetSubType === ROOT_WIDGET_CONFIG.player.pdf,
@@ -49,10 +49,22 @@ describe('registration.config', () => {
       expect(pdfPlayer).toBeDefined()
       expect(pdfPlayer!.component).toBeTruthy()
 
-      const singleStrip = WIDGET_REGISTRATION_CONFIG.find(
-        e => e.widgetType === ROOT_WIDGET_CONFIG.contentStrip._type && e.widgetSubType === ROOT_WIDGET_CONFIG.contentStrip.singleStrip,
+      const leftMenu = WIDGET_REGISTRATION_CONFIG.find(
+        e => e.widgetType === ROOT_WIDGET_CONFIG.menus._type && e.widgetSubType === ROOT_WIDGET_CONFIG.menus.leftMenu,
       )
-      expect(singleStrip).toBeDefined()
+      expect(leftMenu).toBeDefined()
+    })
+
+    it('no longer registers the widgets of the retired learner pages', () => {
+      const retired = [
+        [ROOT_WIDGET_CONFIG.authorCard._type, ROOT_WIDGET_CONFIG.authorCard.default],
+        [ROOT_WIDGET_CONFIG.card._type, ROOT_WIDGET_CONFIG.card.breadcrumb],
+        [ROOT_WIDGET_CONFIG.contentStrip._type, ROOT_WIDGET_CONFIG.contentStrip.multiStrip],
+        [ROOT_WIDGET_CONFIG.page._type, ROOT_WIDGET_CONFIG.page.standard],
+      ]
+      retired.forEach(([type, subType]) => {
+        expect(WIDGET_REGISTRATION_CONFIG.find(e => e.widgetType === type && e.widgetSubType === subType)).toBeUndefined()
+      })
     })
 
     it('should register multiple distinct actionButton subtypes under the same widgetType', () => {

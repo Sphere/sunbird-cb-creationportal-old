@@ -12,7 +12,6 @@ describe('viewer-route-util', () => {
       [NsContent.EMimeTypes.HTML, 'html'],
       [NsContent.EMimeTypes.ZIP, 'html'],
       [NsContent.EMimeTypes.TEXT_WEB, 'html'],
-      [NsContent.EMimeTypes.IAP, 'iap'],
       [NsContent.EMimeTypes.ILP_FP, 'ilp-fp'],
       [NsContent.EMimeTypes.PDF, 'pdf'],
       [NsContent.EMimeTypes.MP4, 'video'],
@@ -23,7 +22,6 @@ describe('viewer-route-util', () => {
       [NsContent.EMimeTypes.CLASS_DIAGRAM, 'class-diagram'],
       [NsContent.EMimeTypes.HANDS_ON, 'hands-on'],
       [NsContent.EMimeTypes.RDBMS_HANDS_ON, 'rdbms-hands-on'],
-      [NsContent.EMimeTypes.HTML_PICKER, 'html-picker'],
       [NsContent.EMimeTypes.QUIZ, 'quiz'],
       [NsContent.EMimeTypes.APPLICATION_JSON, 'quiz'],
       [NsContent.EMimeTypes.COLLECTION_RESOURCE, 'resource-collection'],
@@ -35,6 +33,10 @@ describe('viewer-route-util', () => {
 
     it('returns empty string for an unmapped mime type', () => {
       expect(VIEWER_ROUTE_FROM_MIME(NsContent.EMimeTypes.UNKNOWN)).toBe('')
+    })
+
+    it.each([[NsContent.EMimeTypes.IAP], [NsContent.EMimeTypes.HTML_PICKER]])('has no player route for retired %s', mime => {
+      expect(VIEWER_ROUTE_FROM_MIME(mime)).toBe('')
     })
   })
 

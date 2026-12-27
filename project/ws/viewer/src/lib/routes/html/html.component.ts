@@ -4,9 +4,7 @@ import { ActivatedRoute } from '@angular/router'
 
 import { AccessControlService } from '@ws/author'
 
-import { NsContent, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
-
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 
 import { ConfigurationsService, EventService, SubapplicationRespondService, WsEvents } from '@ws-widget/utils'
 
@@ -33,7 +31,6 @@ export class HtmlComponent implements OnInit, OnDestroy {
   oldData: NsContent.IContent | null = null
   alreadyRaised = false
   subApp = false
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<NsDiscussionForum.IDiscussionForumInput> | null = null
   uuid: string | null | undefined = null
   realTimeProgressRequest = {
     content_type: 'Resource',
@@ -84,12 +81,6 @@ export class HtmlComponent implements OnInit, OnDestroy {
               this.htmlData = data
             }
           }
-          if (this.htmlData) {
-            this.formDiscussionForumWidget(this.htmlData)
-            if (this.discussionForumWidget) {
-              this.discussionForumWidget.widgetData.isDisabled = true
-            }
-          }
         })
     } else {
       this.routeDataSubscription = this.activatedRoute.data.subscribe(
@@ -113,9 +104,6 @@ export class HtmlComponent implements OnInit, OnDestroy {
               }
             }
             this.subApp = false
-          }
-          if (tempHtmlData) {
-            this.formDiscussionForumWidget(tempHtmlData)
           }
           if (tempHtmlData && tempHtmlData.artifactUrl.indexOf('content-store') >= 0) {
             await this.setS3Cookie(tempHtmlData.identifier)
@@ -249,21 +237,6 @@ export class HtmlComponent implements OnInit, OnDestroy {
       if (this.realTimeProgressTimer) {
         clearTimeout(this.realTimeProgressTimer)
       }
-    }
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
     }
   }
 

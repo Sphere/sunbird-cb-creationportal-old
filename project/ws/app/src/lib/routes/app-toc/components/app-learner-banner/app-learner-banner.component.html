@@ -17,9 +17,7 @@
   <!-- Hidden when there is no source to show, instead of a bare "By:". -->
   <div class="banner-source" *ngIf="content?.creator && content?.sourceName">
     <span>By</span>
-    <button type="button" class="btn-reset blue-link cursor-pointer" (click)="showOrgprofile(content?.sourceName)">
-      {{ content?.sourceName }}
-    </button>
+    <span>{{ content?.sourceName }}</span>
   </div>
 
   <div class="rating-block" role="img" aria-label="Not rated yet">

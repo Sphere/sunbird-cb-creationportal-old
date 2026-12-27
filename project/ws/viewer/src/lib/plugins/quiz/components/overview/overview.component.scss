@@ -1,16 +1,26 @@
+// Fills the player box and centres the card in it, so it does not sit at the top of an empty box.
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .quiz-overview {
   display: flex;
+  flex: 1 1 auto;
+  align-items: center;
   justify-content: center;
-  padding: 24px 16px;
+  padding: 32px 16px;
 }
 
 .quiz-overview-card {
   background: #fff;
-  border: 1px solid #DDE8F0;
+  border: 1px solid #dde8f0;
   border-radius: 8px;
   padding: 24px;
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
 }
 
@@ -19,34 +29,39 @@
   font-size: 14px;
   font-weight: 400;
   line-height: 1.6;
-  color: #5A7184;
+  color: #5a7184;
   margin: 0 0 20px;
-  border-bottom: 1px solid #DDE8F0;
+  border-bottom: 1px solid #dde8f0;
   padding-bottom: 16px;
 }
 
 .quiz-stats-row {
-  display: flex;
+  // A grid, not a wrapping flex row: every chip gets an equal share of the card and
+  // can never be pushed past its edge, however many of the four are shown.
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 12px;
-  flex-wrap: wrap;
   margin-bottom: 24px;
 }
 
 .quiz-stat-chip {
-  flex: 1;
-  min-width: 120px;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 10px;
-  background: #F7FBFE;
-  border: 1px solid #DDE8F0;
+  background: #f7fbfe;
+  border: 1px solid #dde8f0;
   border-radius: 8px;
   padding: 12px;
 }
 
 .quiz-stat-icon {
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
   font-size: 20px;
-  color: #1C5D95;
+  line-height: 20px;
+  color: #1c5d95;
   flex-shrink: 0;
 }
 
@@ -54,29 +69,31 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  min-width: 0;
 }
 
 .quiz-stat-label {
   font-family: Roboto, sans-serif;
   font-size: 11px;
   font-weight: 400;
-  color: #5A7184;
+  color: #5a7184;
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
 
 .quiz-stat-value {
+  overflow-wrap: anywhere;
   font-family: Roboto, sans-serif;
   font-size: 14px;
   font-weight: 600;
-  color: #1D2B36;
+  color: #1d2b36;
 }
 
 .quiz-start-btn {
   display: block;
   width: 100%;
   padding: 12px 24px;
-  background: #1C5D95;
+  background: #1c5d95;
   color: #fff;
   font-family: Roboto, sans-serif;
   font-size: 15px;
@@ -90,4 +107,20 @@
   &:hover {
     background: #154976;
   }
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+  }
+}
+
+.quiz-empty {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #f7fbfe;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  color: #5a7184;
+  text-align: center;
 }

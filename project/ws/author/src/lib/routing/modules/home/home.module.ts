@@ -8,30 +8,13 @@ import { ReactiveFormsModule, FormsModule } from '@angular/forms'
 
 import { AuthHomeComponent } from './components/home/home.component'
 
-import { DashboardComponent } from './components/dashboard/dashboard.component'
-
 import { RouterModule } from '@angular/router'
-
-import { DashBoardService } from './components/dashboard/dashboard.service'
 
 import { WsAuthorHomeRoutingModule } from './home.routing.module'
 
-
 @NgModule({
-  declarations: [
-    AuthHomeComponent,
-    DashboardComponent,
-  ],
-  imports: [
-    CommonModule,
-    SharedModule,
-    ReactiveFormsModule,
-    WsAuthorHomeRoutingModule,
-    FormsModule,
-    RouterModule,
-  ],
-  providers: [
-    DashBoardService,
-  ],
+  declarations: [AuthHomeComponent],
+  imports: [CommonModule, SharedModule, ReactiveFormsModule, WsAuthorHomeRoutingModule, FormsModule, RouterModule],
+  providers: [],
 })
-export class HomeModule { }
+export class HomeModule {}

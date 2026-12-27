@@ -554,6 +554,23 @@ describe('LoaderService', () => {
       service.changeLoad.next(true)
       expect(service.view.value!.percent).toBeUndefined()
     })
+
+    it('drops the upload line when the same card moves on to the save', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(40, { loaded: 4, total: 10, name: 'notes.pdf' })
+      service.uploadProgress(100, { loaded: 10, total: 10, name: 'notes.pdf' })
+      service.setLabel('Saving the course')
+      expect(service.view.value).toEqual(
+        expect.objectContaining({ label: 'Saving the course', percent: undefined, file: undefined, detail: undefined }),
+      )
+    })
+
+    it('keeps the upload line while the label stays the same', () => {
+      service.changeLoad.next(true)
+      service.uploadProgress(100, { loaded: 10, total: 10, name: 'notes.pdf' })
+      service.setLabel(PROCESSING_LABEL)
+      expect(service.view.value!.detail).toBe(PROCESSING_DETAIL)
+    })
   })
 
   describe('formatBytes', () => {

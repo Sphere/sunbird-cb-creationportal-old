@@ -277,9 +277,10 @@ export class CreateCourseComponent implements OnInit {
           }
           // The forum is ancillary to the course. Chained bare, a failure here errored the
           // whole observable, so `next` never ran and the author was stranded on this page
-          // with the content already created -- no metadata step, no navigation. Seen on
-          // Sunbird Spark, where Kong has no route for discussion/forum/v3/create and
-          // returns 404. Swallow it and carry on, as the content update below already does.
+          // with the content already created -- no metadata step, no navigation. The call
+          // fails on production (only 4 of 648 live courses have a forum, Dec 2026); the
+          // Kong route and services exist, so the likely cause is the NodeBB create-forum
+          // plugin. Swallow it and carry on, as the content update below already does.
           return this.svc.createForum(request).pipe(catchError(() => of(null)))
         }),
       )
@@ -482,9 +483,10 @@ export class CreateCourseComponent implements OnInit {
           }
           // The forum is ancillary to the course. Chained bare, a failure here errored the
           // whole observable, so `next` never ran and the author was stranded on this page
-          // with the content already created -- no metadata step, no navigation. Seen on
-          // Sunbird Spark, where Kong has no route for discussion/forum/v3/create and
-          // returns 404. Swallow it and carry on, as the content update below already does.
+          // with the content already created -- no metadata step, no navigation. The call
+          // fails on production (only 4 of 648 live courses have a forum, Dec 2026); the
+          // Kong route and services exist, so the likely cause is the NodeBB create-forum
+          // plugin. Swallow it and carry on, as the content update below already does.
           return this.svc.createForum(request).pipe(catchError(() => of(null)))
         }),
       )
@@ -886,11 +888,6 @@ export class CreateCourseComponent implements OnInit {
     this.createSelfAssessmentCourse()
   }
 
-  navigateTo(params: string) {
-    if (params === 'features') {
-      this.router.navigate(['/app/features'])
-    }
-  }
   /**
    * A level that fails to create used to be skipped silently, leaving the author with an
    * incomplete self assessment and no idea why. Say which levels are missing.

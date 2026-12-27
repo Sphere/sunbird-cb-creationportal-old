@@ -630,13 +630,6 @@ describe('AppTocBannerComponent', () => {
       component.gotoReviewerChecklist()
       expect(router.navigate).not.toHaveBeenCalled()
     })
-
-    it('showOrgprofile navigates to the org details page', () => {
-      component.showOrgprofile('org_9')
-      expect(router.navigate).toHaveBeenCalledWith(['/app/org-details'], {
-        queryParams: { orgId: 'org_9' },
-      })
-    })
   })
 
   describe('resource download', () => {

@@ -88,6 +88,22 @@ import { SuccessDialogComponent } from '../../../../../../../../modules/shared/c
 
 import { ContentProgressService } from '@ws-widget/collection'
 
+/**
+ * Records, under sessionStorage 'assessment', the id the quiz builder should open.
+ *
+ * Editing sends the assessment itself (it has an artifactUrl or is JSON); adding sends
+ * { type: 'assessment', identifier } for a resource that has no questions yet. Both
+ * name the content to open. Anything else clears the key so a stale id from an earlier
+ * assessment is not reopened.
+ */
+export function storeAssessmentToOpen(data: { identifier?: string; artifactUrl?: string; mimeType?: string; type?: string }): void {
+  sessionStorage.removeItem('assessment')
+  const opensAssessment = !!data.artifactUrl || data.mimeType === 'application/json' || data.type === 'assessment'
+  if (data.identifier && opensAssessment) {
+    sessionStorage.setItem('assessment', JSON.stringify(data.identifier))
+  }
+}
+
 @Component({
   standalone: false,
   // tslint:disable-next-line:component-selector
@@ -162,6 +178,9 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   // shared the `backToCourse` field with isBackButtonClickedMessage and was leaked
   // (overwritten without unsubscribe). Tracked so ngOnDestroy can clean it up.
   navigationMessageSub?: Subscription
+  // updateAssessmentMessage is a plain Subject on a service that outlives this
+  // component; without a handle every visit to the editor added another handler.
+  updateAssessmentSub?: Subscription
   isModulePageEnabled: boolean = false
   isReviewChecklistEnabled: boolean = false
   // isReviewChecklistSkipEnabled: boolean = false;
@@ -174,6 +193,16 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   ]
   allowAuthorContentCreate = false
   header: any = 'Course Details'
+  /**
+   * The stepper title: the active step's name ("Self Assessment Builder"), so it no longer
+   * reads "Details" while the author is on the builder or settings step. Falls back to
+   * `header` when no step is active.
+   */
+  get stepperHeader(): string {
+    const active = (this.steps || []).find(step => step && step.activeStep)
+    const name = active && typeof active.label === 'string' ? active.label.replace(/^\s*\d+\.\s*/, '').trim() : ''
+    return name || this.header
+  }
   constructor(
     private contentService: EditorContentService,
     private activateRoute: ActivatedRoute,
@@ -430,29 +459,21 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         ]
       }
     }
-    this.initService.updateAssessmentMessage.subscribe((data: any) => {
+    if (this.updateAssessmentSub) {
+      this.updateAssessmentSub.unsubscribe()
+    }
+    this.updateAssessmentSub = this.initService.updateAssessmentMessage.subscribe((data: any) => {
       if (data) {
-        // tslint:disable-next-line:no-console
-        console.log(data)
         this.createModule = data
-        //this.setContentType(data['type'])
         this.showAddchapter = true
-        this.viewMode = 'assessment'
         this.clickedNext = false
+        // The quiz builder reads this key in its ngOnInit, which runs inside the
+        // detectChanges below. It used to be written after that call, so the builder
+        // found it empty, fell back to whatever id the editor last emitted (often the
+        // course) and rendered blank until a reload. Write it first.
+        storeAssessmentToOpen(data)
+        this.viewMode = 'assessment'
         this.cdr.detectChanges()
-        sessionStorage.removeItem('assessment')
-        // if (data['type'] === "assessment" || data.artifactUrl) {
-        //   this.clickedNext = false
-        // }
-
-        if (data.artifactUrl || data.mimeType === 'application/json') {
-          sessionStorage.setItem('assessment', JSON.stringify(data.identifier))
-          //this.clickedNext = false
-          //this.redirectUser(data)
-          //this.initService.editAssessmentAction(data)
-          //this.clickedNext = false
-        }
-        //this.editPublishCourse()
       }
     })
 
@@ -757,6 +778,9 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
     }
     if (this.navigationMessageSub) {
       this.navigationMessageSub.unsubscribe()
+    }
+    if (this.updateAssessmentSub) {
+      this.updateAssessmentSub.unsubscribe()
     }
   }
 

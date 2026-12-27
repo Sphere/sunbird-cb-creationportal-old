@@ -1,0 +1,20 @@
+@import 'ws-mixins';
+
+// The app logo in every top bar -- dashboard, course editor, player and public pages -- so the
+// header looks the same on every screen. Component copies of this rule had drifted (48px or 52px,
+// brightness(3) washing the logo out, a 74px-wide squeeze in the player); keep it here only.
+// The file is the coloured logo on a padded canvas: 52px tall it is about 109px wide, drawn solid
+// white for the blue bars.
+.ws-header-logo {
+  display: block;
+  width: auto;
+  height: 52px;
+  max-width: none;
+  flex-shrink: 0;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+
+  @include breakpoint-xs {
+    height: 36px;
+  }
+}

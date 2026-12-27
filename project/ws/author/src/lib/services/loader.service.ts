@@ -165,6 +165,12 @@ export class LoaderService {
   setLabel(label: string): void {
     if (this.label.value !== label) {
       this.label.next(label)
+      // A new step of the work: the upload's bar, file and "Almost done" line belong to the upload
+      // (uploadProgress sets them again after this). They used to stay under "Saving the course".
+      const view = this.view.value
+      if (view && (view.percent !== undefined || view.file !== undefined || view.detail !== undefined)) {
+        this.patchView({ percent: undefined, file: undefined, detail: undefined })
+      }
     }
   }
 

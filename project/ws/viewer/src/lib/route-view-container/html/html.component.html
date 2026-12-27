@@ -12,13 +12,6 @@
       <app-player-navigation-widget></app-player-navigation-widget>
     </div>
   </div>
-
-  <!-- <div class="padding-m" *ngIf="discussionForumWidget && isRestricted">
-    <div class="video-discussion-forum-in">
-
-      <ng-container [wsResolverWidget]="discussionForumWidget"></ng-container>
-    </div>
-  </div> -->
 </div>
 <div class="full-height-width-iframe" *ngIf="!isNotEmbed">
   <viewer-plugin-html [htmlContent]="htmlData" class="tet"></viewer-plugin-html>

@@ -119,6 +119,7 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
       endProgress: jest.fn(),
       progress: { value: null },
       changeLoadState: jest.fn(),
+      hold: jest.fn(() => jest.fn()),
     }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'https://cdn/bucket/f.pdf' })) }
     initService = {
@@ -492,6 +493,7 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
     beforeEach(() => {
       jest.spyOn(component, 'storeData').mockImplementation(() => {})
       jest.spyOn(component, 'action').mockImplementation(() => {})
+      jest.spyOn(component, 'saveAfterUpload').mockResolvedValue(undefined)
       jest.spyOn(component, 'validateFile').mockImplementation(() => {})
       jest.spyOn(component, 'profanityCheckAPICall').mockImplementation(() => {})
       jest.spyOn(component, 'generateStreamUrl').mockReturnValue('https://stream/x')
@@ -516,8 +518,14 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
       expect(component.profanityCheckAPICall).toHaveBeenCalledWith('https://cdn/bucket/f.pdf')
       expect(component.canUpdate).toBe(true)
       expectNotified(Notify.UPLOAD_SUCCESS)
-      expect(component.action).toHaveBeenCalledWith('save')
+      expect(component.saveAfterUpload).toHaveBeenCalledTimes(1)
       expect(component.validateFile).toHaveBeenCalled()
+    })
+
+    it('leaves the card up for the save instead of closing it as the save starts', () => {
+      component.mimeType = 'application/pdf'
+      component.upload()
+      expect(loader.changeLoad.next).not.toHaveBeenCalledWith(false)
     })
 
     it('starts transcoding for an uploaded video and reloads the player', () => {
@@ -583,6 +591,48 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
       expect(component.uploadFileName).toBe('')
       expect(component.file).toBeNull()
       expectNotified(Notify.UPLOAD_FILE_ERROR)
+    })
+  })
+
+  describe('saveAfterUpload', () => {
+    it('holds the card until the save has ended, then lets it go', async () => {
+      const release = jest.fn()
+      loader.hold.mockReturnValue(release)
+      const saveRequest = new Subject<any>()
+      contentService.upDatedContent = { do_course: { name: 'with file' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(saveRequest as any)
+      const done = component.saveAfterUpload()
+      await new Promise(resolve => setTimeout(resolve, 0))
+      expect(loader.hold).toHaveBeenCalledTimes(1)
+      expect(release).not.toHaveBeenCalled()
+      saveRequest.next({})
+      saveRequest.complete()
+      await done
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(component.showResource).toBe(true)
+    })
+
+    it('lets the card go when the save fails', async () => {
+      const release = jest.fn()
+      loader.hold.mockReturnValue(release)
+      contentService.upDatedContent = { do_course: { name: 'with file' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(throwError(() => ({ status: 500 })) as any)
+      await component.saveAfterUpload()
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ data: { type: Notify.SAVE_FAIL } }),
+      )
+    })
+
+    it('lets the card go at once when there was nothing to save', async () => {
+      const release = jest.fn()
+      loader.hold.mockReturnValue(release)
+      contentService.upDatedContent = {}
+      const actionSpy = jest.spyOn(component, 'action')
+      await component.saveAfterUpload()
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(actionSpy).not.toHaveBeenCalled()
     })
   })
 

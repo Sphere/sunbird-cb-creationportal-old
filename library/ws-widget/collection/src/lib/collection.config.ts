@@ -42,7 +42,6 @@ export const ROOT_WIDGET_CONFIG = {
     network: 'cardNetwork',
     home_activity: 'cardActivity',
     home_network: 'cardHomeNetwork',
-    home_discuss: 'cardHomeDiscuss',
     home_hubs: 'cardHomeHubs',
     home_course: 'cardCourse',
     home_carrier: 'cardHomeCarrier',
@@ -66,21 +65,9 @@ export const ROOT_WIDGET_CONFIG = {
     _type: 'activityStrip',
     multipleStrip: 'ActivityStripMultiple',
   },
-  discussStrip: {
-    _type: 'discussStrip',
-    multipleStrip: 'DiscussStripMultiple',
-  },
   channelHub: {
     _type: 'channelHub',
     channelHub: 'channelHub',
-  },
-  discussionForum: {
-    _type: 'discussionForum',
-    discussionForum: 'discussionForum',
-  },
-  userDetailsForum: {
-    _type: 'userDetailsForum',
-    userDetailsForum: 'userDetailsForum',
   },
   graph: {
     _type: 'graph',

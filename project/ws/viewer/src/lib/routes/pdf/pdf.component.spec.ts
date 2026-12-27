@@ -43,14 +43,6 @@ describe('PdfComponent', () => {
     expect(c.widgetResolverPdfData.widgetData.hideControls).toBe(true)
   })
 
-  it('formDiscussionForumWidget builds the forum widget from content', () => {
-    const c = build()
-    c.formDiscussionForumWidget({ description: 'desc', identifier: 'id-1', name: 'Pdf name' } as any)
-    expect(c.discussionForumWidget!.widgetData.id).toBe('id-1')
-    expect(c.discussionForumWidget!.widgetData.title).toBe('Pdf name')
-    expect(c.discussionForumWidget!.widgetType).toBe('discussionForum')
-  })
-
   it('generateUrl returns the same url when it contains the azure bucket', () => {
     const c = build()
     const url = 'https://host/my-bucket/doc.pdf'
@@ -107,7 +99,7 @@ describe('PdfComponent', () => {
     expect(eventSvc.dispatchEvent).toHaveBeenCalledTimes(2)
   })
 
-  it('ngOnInit (preview branch) fetches content and disables the forum + telemetry', () => {
+  it('ngOnInit (preview branch) fetches content and disables telemetry', () => {
     const c = build()
     activatedRoute.snapshot.queryParamMap.get = jest.fn((k: string) => (k === 'preview' ? 'true' : null))
     viewerSvc.getContent = jest.fn(() =>
@@ -119,7 +111,6 @@ describe('PdfComponent', () => {
     expect(c.pdfData!.identifier).toBe('p-1')
     expect(c.widgetResolverPdfData.widgetData.pdfUrl).toBe('https://host/my-bucket/p.pdf')
     expect(c.widgetResolverPdfData.widgetData.disableTelemetry).toBe(true)
-    expect(c.discussionForumWidget!.widgetData.isDisabled).toBe(true)
     expect(c.isFetchingDataComplete).toBe(true)
   })
 

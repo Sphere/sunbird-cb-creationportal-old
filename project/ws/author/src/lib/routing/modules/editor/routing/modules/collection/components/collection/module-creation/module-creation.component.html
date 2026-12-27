@@ -277,7 +277,6 @@
                   >Your Modules and Resources will be visible here once you start adding them.</span
                 >
               </div>
-              <!-- <ws-author-auth-toc></ws-author-auth-toc> -->
               <!--module left canvas creation-->
               <div
                 class="model-left-create-content div-2"
@@ -423,7 +422,6 @@
                   Your Modules and Resources will be visible here once you start adding them.</span
                 >
               </div>
-              <!-- <ws-author-auth-toc></ws-author-auth-toc> -->
               <!--module left canvas creation-->
               <div
                 class="model-left-create-content div-2"
@@ -555,13 +553,19 @@
           >
             <div class="module-resource-title-block">
               <div>
-                <span class="course-sub-title" *ngIf="!isSaveModuleFormEnable && content?.contentType !== 'Collection'">Create Course</span>
-                <span class="course-sub-title" *ngIf="content?.contentType === 'Course'">Course Details</span>
+                <span class="course-sub-title" *ngIf="!isSaveModuleFormEnable && content?.contentType !== 'Collection'">{{
+                  isSelfAssessment ? 'Create Self Assessment' : 'Create Course'
+                }}</span>
+                <span class="course-sub-title" *ngIf="content?.contentType === 'Course'">{{
+                  isSelfAssessment ? 'Self Assessment Details' : 'Course Details'
+                }}</span>
                 <span class="course-sub-title" *ngIf="content?.contentType === 'CourseUnit'">Module Details</span>
                 <span class="course-sub-title" *ngIf="content?.contentType === 'Collection'">Module Details</span>
                 <span class="course-sub-title" *ngIf="content?.contentType === 'Resource' && !isSelfAssessment">Resource Details</span>
-                <span class="course-sub-title" *ngIf="isSelfAssessment">Assessment Details</span>
-                <span *ngIf="isSelfAssessment" class="mc-level-pill">Level {{ selfAssessmentLevel(content) }}</span>
+                <span class="course-sub-title" *ngIf="isSelfAssessment && content?.contentType !== 'Course'">Assessment Details</span>
+                <span *ngIf="isSelfAssessment && content?.contentType !== 'Course'" class="mc-level-pill"
+                  >Level {{ selfAssessmentLevel(content) }}</span
+                >
               </div>
               <div class="save-btn-block" *ngIf="!isSelfAssessment && !readOnly">
                 <button
@@ -637,7 +641,7 @@
               </div>
             </div>
             <div class="module-txt-block mc-form-field-row" *ngIf="content?.contentType === 'Course'">
-              <label class="sr-only" for="mc-course-name" i18n>Name of the course</label>
+              <label class="sr-only" for="mc-course-name">Name of the {{ isSelfAssessment ? 'self assessment' : 'course' }}</label>
               <input
                 [readOnly]="readOnly"
                 id="mc-course-name"
@@ -647,7 +651,7 @@
                 [(ngModel)]="moduleName"
                 #module
                 class="module-input"
-                placeholder="Name of the Course"
+                [placeholder]="isSelfAssessment ? 'Name of the Self Assessment' : 'Name of the Course'"
                 autocomplete="off"
                 maxlength="250"
               />

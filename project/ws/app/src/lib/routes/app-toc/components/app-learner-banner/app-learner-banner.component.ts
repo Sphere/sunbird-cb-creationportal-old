@@ -127,7 +127,7 @@ export class AppLearnerBannerComponent implements OnInit, OnChanges, OnDestroy {
   ) {}
   @HostListener('window:popstate')
   onPopState() {
-    let url = sessionStorage.getItem('cURL') || '/page/home'
+    let url = sessionStorage.getItem('cURL') || '/author/cbp/me'
     if (url) {
       location.href = url
     }
@@ -316,11 +316,6 @@ export class AppLearnerBannerComponent implements OnInit, OnChanges, OnDestroy {
       return isResource
     }
     return false
-  }
-
-  showOrgprofile(orgId: string) {
-    sessionStorage.setItem('currentURL', location.href)
-    this.router.navigate(['/app/org-details'], { queryParams: { orgId } })
   }
 
   ngOnDestroy() {

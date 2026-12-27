@@ -4,16 +4,13 @@ import { HttpClient } from '@angular/common/http'
 
 import { Subscription } from 'rxjs'
 
-import { NsContent, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
-
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 
 import { ActivatedRoute } from '@angular/router'
 
 import { EventService, WsEvents } from '@ws-widget/utils'
 
 import { ViewerUtilService } from '../../viewer-util.service'
-
 
 @Component({
   standalone: false,
@@ -31,61 +28,53 @@ export class WebModuleComponent implements OnInit, OnDestroy {
   oldData: NsContent.IContent | null = null
   alreadyRaised = false
   webmoduleManifest: any
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   constructor(
     private activatedRoute: ActivatedRoute,
     private contentSvc: WidgetContentService,
     private http: HttpClient,
     private eventSvc: EventService,
     private viewSvc: ViewerUtilService,
-  ) { }
+  ) {}
 
   ngOnInit() {
-    this.dataSubscription = this.viewSvc
-      .getContent(this.activatedRoute.snapshot.paramMap.get('resourceId') || '')
-      .subscribe(
-        // this.dataSubscription = this.activatedRoute.data.subscribe(
+    this.dataSubscription = this.viewSvc.getContent(this.activatedRoute.snapshot.paramMap.get('resourceId') || '').subscribe(
+      // this.dataSubscription = this.activatedRoute.data.subscribe(
 
-        async data => {
-          // this.webmoduleData = data.content.data
-          this.webmoduleData = data
-          if (this.alreadyRaised && this.oldData) {
-            this.raiseEvent(WsEvents.EnumTelemetrySubType.Unloaded, this.oldData)
-          }
-          if (this.webmoduleData) {
-            this.formDiscussionForumWidget(this.webmoduleData)
-          }
-          if (!this.forPreview && this.webmoduleData && this.webmoduleData.artifactUrl.indexOf('content-store') >= 0) {
-            await this.setS3Cookie(this.webmoduleData.identifier)
-          }
-          if (
-            this.webmoduleData &&
-            (this.webmoduleData.mimeType === NsContent.EMimeTypes.WEB_MODULE ||
-              this.webmoduleData.mimeType === NsContent.EMimeTypes.WEB_MODULE_EXERCISE)
-          ) {
-            this.webmoduleManifest = await this.transformWebmodule(this.webmoduleData)
-          }
-          if (this.webmoduleData && this.webmoduleData.identifier) {
-            this.webmoduleData.resumePage = 1
-            if (this.activatedRoute.snapshot.queryParams.collectionId) {
-              await this.fetchContinueLearning(this.activatedRoute.snapshot.queryParams.collectionId, this.webmoduleData.identifier)
-            } else {
-              await this.fetchContinueLearning(this.webmoduleData.identifier, this.webmoduleData.identifier)
-            }
-          }
-          if (this.webmoduleData && this.webmoduleManifest) {
-            this.oldData = this.webmoduleData
-            this.alreadyRaised = true
-            this.raiseEvent(WsEvents.EnumTelemetrySubType.Loaded, this.webmoduleData)
-            this.isFetchingDataComplete = true
+      async data => {
+        // this.webmoduleData = data.content.data
+        this.webmoduleData = data
+        if (this.alreadyRaised && this.oldData) {
+          this.raiseEvent(WsEvents.EnumTelemetrySubType.Unloaded, this.oldData)
+        }
+        if (!this.forPreview && this.webmoduleData && this.webmoduleData.artifactUrl.indexOf('content-store') >= 0) {
+          await this.setS3Cookie(this.webmoduleData.identifier)
+        }
+        if (
+          this.webmoduleData &&
+          (this.webmoduleData.mimeType === NsContent.EMimeTypes.WEB_MODULE ||
+            this.webmoduleData.mimeType === NsContent.EMimeTypes.WEB_MODULE_EXERCISE)
+        ) {
+          this.webmoduleManifest = await this.transformWebmodule(this.webmoduleData)
+        }
+        if (this.webmoduleData && this.webmoduleData.identifier) {
+          this.webmoduleData.resumePage = 1
+          if (this.activatedRoute.snapshot.queryParams.collectionId) {
+            await this.fetchContinueLearning(this.activatedRoute.snapshot.queryParams.collectionId, this.webmoduleData.identifier)
           } else {
-            this.isErrorOccured = true
+            await this.fetchContinueLearning(this.webmoduleData.identifier, this.webmoduleData.identifier)
           }
-        },
-        () => { },
-      )
+        }
+        if (this.webmoduleData && this.webmoduleManifest) {
+          this.oldData = this.webmoduleData
+          this.alreadyRaised = true
+          this.raiseEvent(WsEvents.EnumTelemetrySubType.Loaded, this.webmoduleData)
+          this.isFetchingDataComplete = true
+        } else {
+          this.isErrorOccured = true
+        }
+      },
+      () => {},
+    )
     // this.telemetryIntervalSubscription = interval(30000).subscribe(() => {
     //   if (this.webmoduleData && this.webmoduleData.identifier) {
     //     this.raiseEvent(WsEvents.EnumTelemetrySubType.HeartBeat)
@@ -108,32 +97,16 @@ export class WebModuleComponent implements OnInit, OnDestroy {
   private async transformWebmodule(_content: NsContent.IContent) {
     let manifestFile = ''
     if (this.webmoduleData && this.webmoduleData.artifactUrl) {
-      const artifactUrl = this.forPreview
-        ? this.viewSvc.getAuthoringUrl(this.webmoduleData.artifactUrl)
-        : this.webmoduleData.artifactUrl
+      const artifactUrl = this.forPreview ? this.viewSvc.getAuthoringUrl(this.webmoduleData.artifactUrl) : this.webmoduleData.artifactUrl
       this.webmoduleData.artifactUrl = artifactUrl
       manifestFile = await this.http
         .get<any>(artifactUrl || '')
         .toPromise()
-        .catch((_err: any) => { })
+        .catch((_err: any) => {})
     }
     return manifestFile
   }
 
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
-  }
   raiseEvent(state: WsEvents.EnumTelemetrySubType, data: NsContent.IContent) {
     if (this.forPreview) {
       return
@@ -160,18 +133,14 @@ export class WebModuleComponent implements OnInit, OnDestroy {
       this.contentSvc.fetchContentHistory(collectionId).subscribe(
         data => {
           if (data) {
-            if (
-              data.identifier === webModuleId
-              && data.continueData
-              && data.continueData.progress
-              && this.webmoduleData
-            ) {
+            if (data.identifier === webModuleId && data.continueData && data.continueData.progress && this.webmoduleData) {
               this.webmoduleData.resumePage = Number(data.continueData.progress)
             }
           }
           resolve(true)
         },
-        () => resolve(true))
+        () => resolve(true),
+      )
     })
   }
 

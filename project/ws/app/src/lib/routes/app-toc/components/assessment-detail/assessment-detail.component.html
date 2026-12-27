@@ -1,41 +1,53 @@
 <div class="overview-container">
-
-  <div class="header1" *ngIf="content?.name">
-    <div *ngIf="resourceLink; else elseRouterLock">
-      <a [routerLink]="resourceLink?.url ? resourceLink.url : content.viewerUrl"
-        [queryParams]="resourceLink?.queryParams ? resourceLink.queryParams : 'preserve'">
+  @if (content?.name) {
+    <div class="header1">
+      @if (resourceLink) {
+        <a
+          [routerLink]="resourceLink?.url ? resourceLink.url : content.viewerUrl"
+          [queryParams]="resourceLink?.queryParams ? resourceLink.queryParams : 'preserve'"
+        >
+          {{ content.name }}
+        </a>
+      } @else {
         {{ content.name }}
-      </a>
+      }
     </div>
-    <ng-template #elseRouterLock>{{ content.name }}</ng-template>
-  </div>
+  }
 
-  <div class="stats-row">
-
-    <div class="stat-circle">
-      <span class="stat-value">
-        <ng-container *ngIf="assesmentdata?.timeLimit">
-          {{ assesmentdata.timeLimit | pipeAssessmentDurationTransform: 'mnts' }}
-        </ng-container>
-        <ng-container *ngIf="!assesmentdata?.timeLimit && assesmentdata?.duration">
-          {{ assesmentdata.duration | pipeAssessmentDurationTransform: 'mnts' }}
-        </ng-container>
-      </span>
-      <span class="stat-label" i18n>Minutes</span>
-    </div>
-
-    <div class="stat-circle">
-      <span class="stat-value">{{ assesmentdata?.questions.length }}</span>
-      <span class="stat-label" i18n>Questions</span>
-    </div>
-
-    <div class="stat-circle">
-      <span class="stat-value">
-        {{ assesmentdata?.passPercentage ? assesmentdata?.passPercentage : '0' }}<span class="stat-percent">%</span>
-      </span>
-      <span class="stat-label" i18n>Required</span>
-    </div>
-
-  </div>
-
+  @switch (state) {
+    @case ('ready') {
+      <div class="stats-row">
+        <div class="stat-circle">
+          <span class="stat-value">{{ minutes ?? '—' }}</span>
+          <span class="stat-label">Minutes</span>
+        </div>
+        <div class="stat-circle">
+          <span class="stat-value">{{ questionCount }}</span>
+          <span class="stat-label">{{ questionCount === 1 ? 'Question' : 'Questions' }}</span>
+        </div>
+        @if (passPercentage !== null) {
+          <div class="stat-circle">
+            <span class="stat-value">{{ passPercentage }}<span class="stat-percent">%</span></span>
+            <span class="stat-label">To pass</span>
+          </div>
+        }
+      </div>
+    }
+    @case ('empty') {
+      <p class="ad-note">No questions added yet</p>
+    }
+    @case ('error') {
+      <p class="ad-note is-error" role="alert">
+        Could not load the question details.
+        <button type="button" class="ad-retry" (click)="retry($event)">Retry</button>
+      </p>
+    }
+    @default {
+      <div class="stats-row" aria-busy="true" aria-label="Loading the question details">
+        <span class="stat-circle is-loading"></span>
+        <span class="stat-circle is-loading"></span>
+        <span class="stat-circle is-loading"></span>
+      </div>
+    }
+  }
 </div>

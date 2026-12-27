@@ -941,7 +941,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
           <div *ngIf="allowAuthorContentCreate && !isAiStudio" class="matExpansion flex flex-middle padding-remove-left create-button">
             <button
               (click)="createCourse('courseWithLevel')"
-              *ngIf="createCourseBtn"
+              *ngIf="!isSelfAssessmentView"
               mat-button
               class="btn-create"
               id="ws-auth-root-home-btn-create"
@@ -952,7 +952,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
             </button>
             <button
               (click)="createCourse('selfAssessment')"
-              *ngIf="!createCourseBtn"
+              *ngIf="isSelfAssessmentView"
               mat-button
               class="btn-create self-btn-create"
               id="ws-auth-root-home-btn-create-self"
@@ -1013,7 +1013,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                   </button>
                 </div>
                 <div class="width-3-4 pl-2">
-                  <label class="sr-only" for="my-content-search-input" i18n>Search by course name</label>
+                  <label class="sr-only" for="my-content-search-input">Search by {{ itemNoun }} name</label>
                   <input
                     id="my-content-search-input"
                     class="ws-bare-input"
@@ -1021,10 +1021,8 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                     (keyup.enter)="search()"
                     #searchInput
                     name="searchBox"
-                    placeholder="Search by course name"
-                    i18n-placeholder
-                    aria-label="Search by course name"
-                    i18n-aria-label
+                    [placeholder]="'Search by ' + itemNoun + ' name'"
+                    [attr.aria-label]="'Search by ' + itemNoun + ' name'"
                   />
                 </div>
                 @if (queryFilter) {
@@ -1158,10 +1156,10 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                   <button
                     type="button"
                     class="list-state-btn is-primary"
-                    (click)="createCourse(createCourseBtn ? 'courseWithLevel' : 'selfAssessment')"
+                    (click)="createCourse(isSelfAssessmentView ? 'selfAssessment' : 'courseWithLevel')"
                   >
                     <mat-icon>add</mat-icon>
-                    <span>{{ createCourseBtn ? 'Create a new course' : 'Create a new self assessment' }}</span>
+                    <span>{{ isSelfAssessmentView ? 'Create a new self assessment' : 'Create a new course' }}</span>
                   </button>
                 }
               }

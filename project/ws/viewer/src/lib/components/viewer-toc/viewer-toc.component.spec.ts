@@ -284,6 +284,13 @@ describe('ViewerTocComponent', () => {
       await flush()
     }
 
+    it('knows a self assessment root from a course, for the panel heading', async () => {
+      await load({ competency: true })
+      expect(component.isSelfAssessment).toBe(true)
+      await load({ competency: false })
+      expect(component.isSelfAssessment).toBe(false)
+    })
+
     it('maps the content fields onto a toc card', async () => {
       await load({ children: [content({ identifier: 'do_leaf1' })] })
 

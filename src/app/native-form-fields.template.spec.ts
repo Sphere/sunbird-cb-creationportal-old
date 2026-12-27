@@ -133,19 +133,10 @@ describe('converted templates keep their bindings', () => {
     [
       'project/ws/author/src/lib/routing/modules/editor/routing/modules/web-page/components/web-module-editor/web-module-editor.component.html',
     ],
-    ['project/ws/author/src/lib/routing/modules/editor/shared/components/auth-picker/auth-picker.component.html'],
     ['project/ws/author/src/lib/modules/viewer/viewer.component.html'],
-    ['project/ws/author/src/lib/routing/components/viewer/viewer.component.html'],
-    ['project/ws/app/src/lib/routes/search/components/search-input-home/search-input-home.component.html'],
-    ['project/ws/app/src/lib/routes/search/components/search-input/search-input.component.html'],
-    ['project/ws/app/src/lib/routes/search/routes/home/home.component.html'],
     ['project/ws/viewer/src/lib/plugins/web-module/web-module.component.html'],
     ['project/ws/viewer/src/lib/plugins/resource-collection/resource-collection.component.html'],
     ['src/app/competency-popup/competency-popup.component.html'],
-    ['src/app/routes/features/features.component.html'],
-    ['src/app/routes/signup/signup.component.html'],
-    ['library/ws-widget/collection/src/lib/_common/user-autocomplete/user-autocomplete.component.html'],
-    ['library/ws-widget/collection/src/lib/picker-content/picker-content.component.html'],
   ])('%s has no live mat-form-field or native select', path => {
     const html = live(read(path))
     expect(html).not.toContain('<mat-form-field')
@@ -205,65 +196,12 @@ describe('converted templates keep their bindings', () => {
     expect(html).toContain('{{ title.value.length }} / 500')
   })
 
-  it.each([
-    ['project/ws/author/src/lib/routing/modules/editor/shared/components/auth-picker/auth-picker.component.html', 'auth-picker-search'],
-  ])('%s keeps the debounced search', (path, id) => {
-    const input = tagOf(read(path), id)
-    expect(input).toContain('[(ngModel)]="query"')
-    expect(input).toContain('(ngModelChange)="debounceSubject.next(true)"')
-  })
-
-  it('picker widget keeps the debounced, required search', () => {
-    const html = read('library/ws-widget/collection/src/lib/picker-content/picker-content.component.html')
-    expect(html).toContain('[(ngModel)]="query"')
-    expect(html).toContain('(ngModelChange)="debounceSubject.next(true)"')
-    expect(html).toContain('name="content-search-input"')
-    expect(html).toMatch(/name="content-search-input"[\s\S]*required/)
-  })
-
-  it.each([
-    'project/ws/author/src/lib/modules/viewer/viewer.component.html',
-    'project/ws/author/src/lib/routing/components/viewer/viewer.component.html',
-  ])('%s keeps the device picker setting selected', path => {
+  it.each(['project/ws/author/src/lib/modules/viewer/viewer.component.html'])('%s keeps the device picker setting selected', path => {
     const html = read(path)
     expect(html).toContain('[value]="selected"')
     expect(html).toContain('(selectionChange)="selected = $event.value"')
     expect(html).toContain('<mat-option [value]="device">')
     expect(html).toContain('{{ device.viewValue }}')
-  })
-
-  it.each([
-    ['project/ws/app/src/lib/routes/search/components/search-input-home/search-input-home.component.html', 'queryControl', 'updateQuery'],
-    ['project/ws/app/src/lib/routes/search/components/search-input/search-input.component.html', 'queryControl', 'updateQuery'],
-    ['project/ws/app/src/lib/routes/search/routes/home/home.component.html', 'query', 'search'],
-  ])('%s keeps the query control, autocomplete and submit', (path, control, submit) => {
-    const html = read(path)
-    expect(html).toContain(`[formControl]="${control}"`)
-    expect(html).toContain('[matAutocomplete]="auto"')
-    expect(html).toContain(`(optionSelected)="${submit}($event.option.value)"`)
-    expect(html).toContain(`(submit)="${submit}(`)
-    const origin = /#(\w+)="matAutocompleteOrigin"/.exec(html)![1]
-    expect(html).toContain(`[matAutocompleteConnectedTo]="${origin}"`)
-  })
-
-  it('profile settings has no mat-form-field (its other pickers are standalone and unchanged)', () => {
-    expect(live(read('project/ws/app/src/lib/routes/profile/routes/settings/settings.component.html'))).not.toContain('<mat-form-field')
-  })
-
-  it('profile settings keeps every language, its availability rules and the change handler', () => {
-    const page = read('project/ws/app/src/lib/routes/profile/routes/settings/settings.component.html')
-    const html = page.slice(
-      page.indexOf('id="settings-app-language"'),
-      page.indexOf('</mat-select>', page.indexOf('id="settings-app-language"')),
-    )
-    const tag = tagOf(page, 'settings-app-language')
-    expect(tag).toContain('[value]="appLanguage"')
-    expect(tag).toContain('(selectionChange)="langChanged($event)"')
-    for (const code of ['en', 'de', 'ar', 'zh-CN', 'fr', 'fr-ca', 'nl', 'ja', 'es']) {
-      expect(html).toContain(`<mat-option value="${code}"`)
-    }
-    expect(html.match(/@if \(isLocaleAvailable\(/g)).toHaveLength(9)
-    expect(html.match(/\[disabled\]="!isLocaleEnabled\(/g)).toHaveLength(9)
   })
 
   it('web module keeps both font size pickers applying the size', () => {
@@ -289,33 +227,5 @@ describe('converted templates keep their bindings', () => {
     expect(html).toContain('[displayWith]="displayCompetency"')
     expect(html).toContain('(optionSelected)="eventSelection($event.option.value)"')
     expect(html).toContain('{{ proficiencyList?.length || 0 }} competencies')
-  })
-
-  it('features search keeps the query and the clear button', () => {
-    const html = read('src/app/routes/features/features.component.html')
-    expect(tagOf(html, 'features-search-query')).toContain('[formControl]="queryControl"')
-    expect(html).toContain('(click)="clear()"')
-  })
-
-  it('signup keeps all four fields', () => {
-    const html = live(read('src/app/routes/signup/signup.component.html'))
-    for (const [id, control] of [
-      ['signup-first-name', 'fname'],
-      ['signup-last-name', 'lname'],
-      ['signup-email', 'email'],
-      ['signup-unique-code', 'code'],
-    ]) {
-      expect(tagOf(html, id)).toContain(`formControlName="${control}"`)
-      expect(html).toContain(`for="${id}"`)
-    }
-  })
-
-  it('user autocomplete keeps chips, search and selection', () => {
-    const html = read('library/ws-widget/collection/src/lib/_common/user-autocomplete/user-autocomplete.component.html')
-    expect(html).toContain('(removed)="removeUser(selectedUser)"')
-    expect(html).toContain('[formControl]="userFormControl"')
-    expect(html).toContain('[matChipInputFor]="chipList"')
-    expect(html).toContain('(optionSelected)="selectUser($event, duplicate.value, selfShareError.value)"')
-    expect(html).toContain('[matAutocompleteConnectedTo]="usersOrigin"')
   })
 })

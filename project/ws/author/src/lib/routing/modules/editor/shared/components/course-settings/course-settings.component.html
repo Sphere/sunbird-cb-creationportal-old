@@ -451,7 +451,7 @@
                   @if (rolesInvalid) {
                     <p class="ws-error" role="alert" i18n>Roles Mapped is mandatory</p>
                   } @else {
-                    <span class="ws-hint" i18n>Who this course is for</span>
+                    <span class="ws-hint">Who this {{ isSelfAssessment ? 'self assessment' : 'course' }} is for</span>
                   }
                 </div>
               </div>

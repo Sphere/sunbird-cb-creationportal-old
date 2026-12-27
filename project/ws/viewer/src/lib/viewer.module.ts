@@ -21,13 +21,7 @@ import { MatRadioModule } from '@angular/material/radio'
 import { MatTableModule } from '@angular/material/table'
 import { ViewerRoutingModule } from './viewer-routing.module'
 
-import {
-  PipeDurationTransformModule,
-  PipeLimitToModule,
-  DefaultThumbnailModule,
-  PipePartialContentModule,
-  PipeAssessmentDurationTransformModule,
-} from '@ws-widget/utils'
+import { PipeDurationTransformModule, PipeLimitToModule, DefaultThumbnailModule, PipePartialContentModule } from '@ws-widget/utils'
 
 import {
   ErrorResolverModule,
@@ -39,7 +33,6 @@ import {
   // BtnContentShareModule,
   // BtnGoalsModule,
   // BtnContentFeedbackModule,
-  DisplayContentTypeIconModule,
   // PlayerBriefModule,
 } from '@ws-widget/collection'
 
@@ -81,7 +74,6 @@ import { AppTocModule } from '@ws/app'
     ViewerRoutingModule,
     ErrorResolverModule,
     PipeDurationTransformModule,
-    PipeAssessmentDurationTransformModule,
     PipeLimitToModule,
     DefaultThumbnailModule,
     BtnPageBackModule,
@@ -93,7 +85,6 @@ import { AppTocModule } from '@ws/app'
     // BtnContentShareModule,
     // BtnGoalsModule,
     // BtnContentFeedbackModule,
-    DisplayContentTypeIconModule,
     PipePartialContentModule,
     MatTabsModule,
     // PlayerBriefModule,
