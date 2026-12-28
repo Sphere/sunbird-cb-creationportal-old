@@ -413,11 +413,17 @@ describe('ModuleCreationComponent (reviewer workflow)', () => {
       expect(initService.publishData).not.toHaveBeenCalled()
     })
 
-    it('surfaces the transport error when the publish call rejects', async () => {
+    it('keeps the publishing dialog open when a publish call rejects, and says what did not go', async () => {
       editorService.publishContent.mockReturnValue(throwError(() => ({ statusText: 'Gateway Timeout' })))
       await component.contentPublish([resource()])
-      expect(dialog.closeAll).toHaveBeenCalled()
-      expect(snackBar.open).toHaveBeenCalledWith('Gateway Timeout', undefined, { duration: 1000 })
+      expect(dialog.closeAll).not.toHaveBeenCalled()
+      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
+    })
+
+    it('counts a resource still Processing from an earlier publish as on its way, without publishing it again', async () => {
+      await component.contentPublish([resource({ status: 'Processing' })])
+      expect(editorService.publishContent).not.toHaveBeenCalled()
+      expect(snackBar.open).not.toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
     })
   })
 

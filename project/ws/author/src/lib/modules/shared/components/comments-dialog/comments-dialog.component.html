@@ -20,8 +20,15 @@
 
     <div class="cd-note" [ngClass]="'cd-note--' + publishNote.tone" role="status" aria-live="polite">
       <span>{{ publishNote.text }}</span>
-      @if ((publishState === 'sending' || publishState === 'watching') && readiness.total) {
+      @if ((isPublishingResources || publishState === 'slow') && readiness.total) {
         <span class="cd-progress" aria-hidden="true"><span class="cd-progress__bar" [style.width.%]="publishProgress"></span></span>
+      }
+      @if (checkFailed) {
+        <span class="cd-note__meta cd-note__meta--error">The status could not be checked just now. Try Refresh again.</span>
+      } @else if (lastCheckedAt && !readiness.allLive) {
+        <span class="cd-note__meta"
+          >Last checked at {{ lastCheckedAt | date: 'h:mm:ss a' }}{{ isPublishingResources ? ' · checks again every 5 seconds' : '' }}</span
+        >
       }
     </div>
 
@@ -31,26 +38,46 @@
           <tr>
             <th *ngIf="isModule">Modules</th>
             <th>Resources</th>
-            <th>Status</th>
+            <th>
+              Status
+              @if (readiness.total) {
+                <span class="cd-th-count">{{ readiness.live }} of {{ readiness.total }} Live</span>
+              }
+            </th>
           </tr>
         </thead>
-        <tbody *ngFor="let course of contentMeta.children">
-          <tr>
-            <td *ngIf="course.children">{{ course.name }}</td>
-            <td *ngIf="course.children">
-              <div *ngFor="let sub of course.children">{{ sub.name }}</div>
-            </td>
-            <td *ngIf="course.children">
-              <div *ngFor="let sub of course.children">
-                <span [class]="'cd-status cd-status-' + (sub.status | lowercase)">{{ sub.status }}</span>
-              </div>
-            </td>
-            <td *ngIf="!course.children && isModule"></td>
-            <td *ngIf="!course.children">{{ course.name }}</td>
-            <td *ngIf="!course.children">
-              <span [class]="'cd-status cd-status-' + (course.status | lowercase)">{{ course.status }}</span>
-            </td>
-          </tr>
+        <!-- One row per resource, so each name sits beside its own status even when a long name wraps. -->
+        <tbody>
+          @for (course of contentMeta.children; track $index) {
+            @if (course?.children) {
+              @for (sub of course.children; track $index; let first = $first) {
+                <tr>
+                  @if (first) {
+                    <td class="cd-td-module" [attr.rowspan]="course.children.length">{{ course.name }}</td>
+                  }
+                  <td>{{ sub?.name }}</td>
+                  <td>
+                    <span [class]="'cd-status cd-status-' + (sub?.status | lowercase)">{{ sub?.status }}</span>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td class="cd-td-module">{{ course.name }}</td>
+                  <td class="cd-td-empty" colspan="2">No resources in this module</td>
+                </tr>
+              }
+            } @else if (course) {
+              <tr>
+                @if (isModule) {
+                  <td></td>
+                }
+                <td>{{ course.name }}</td>
+                <td>
+                  <span [class]="'cd-status cd-status-' + (course.status | lowercase)">{{ course.status }}</span>
+                </td>
+              </tr>
+            }
+          }
         </tbody>
       </table>
     </div>
@@ -62,15 +89,29 @@
         <mat-icon>undo</mat-icon> Send back to Creator
       </button>
     </div>
+    <!-- One live primary button: the next step. Publish Resources while resources still need it (Publish Course
+         waits, greyed out), then Publish Course.
+         Progress lives in the note above, not in a disabled button. Refresh is there until every resource is Live. -->
     <div class="cd-footer-right">
-      <button mat-stroked-button class="cd-btn-outline" id="refresh" [disabled]="refreshing" (click)="refreshCourse()">
-        <mat-icon>refresh</mat-icon> <span>{{ refreshing ? 'Checking…' : 'Refresh' }}</span>
-      </button>
-      <button mat-stroked-button class="cd-btn-outline" (click)="publishResources()" [disabled]="showPublishResourceBtn">
-        {{ publishState === 'sending' || publishState === 'watching' ? 'Publishing…' : 'Publish Resources' }}
-      </button>
-      <button mat-flat-button class="cd-btn-primary" (click)="publishCourse()" [disabled]="!showPublishCBPBtn">
-        <mat-icon>check_circle</mat-icon> Publish Course
+      @if (!readiness.allLive) {
+        <button mat-stroked-button class="cd-btn-outline" id="refresh" [attr.aria-busy]="refreshing" (click)="refreshCourse()">
+          <mat-icon>refresh</mat-icon> <span>{{ refreshing ? 'Checking…' : 'Refresh' }}</span>
+        </button>
+      }
+      @if (canPublishResources) {
+        <button mat-flat-button class="cd-btn-primary" id="publish-resources" (click)="publishResources()">
+          <mat-icon>publish</mat-icon> Publish Resources
+        </button>
+      }
+      <button
+        mat-flat-button
+        id="publish-course"
+        class="cd-btn-primary"
+        [disabled]="!showPublishCBPBtn || publishingCourse"
+        [title]="showPublishCBPBtn ? '' : 'Available once every resource is Live'"
+        (click)="publishCourse()"
+      >
+        <mat-icon>check_circle</mat-icon> {{ publishingCourse ? 'Publishing the course…' : 'Publish Course' }}
       </button>
     </div>
   </div>
