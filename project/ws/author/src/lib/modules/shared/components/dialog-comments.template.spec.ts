@@ -87,13 +87,30 @@ describe('shared dialog comment fields', () => {
       expect(html.match(/class="cd-subtitle"/g)!.length).toBeGreaterThanOrEqual(3)
     })
 
-    it('has one primary action when publishing: Publish Resources is a secondary button', () => {
+    it('has one live primary action when publishing: Publish Resources only while it is the next step', () => {
       const at = html.indexOf('(click)="publishResources()"')
       expect(at).toBeGreaterThan(-1)
       const publishResources = html.slice(html.lastIndexOf('<button', at), at)
-      expect(publishResources).toContain('cd-btn-outline')
-      expect(publishResources).not.toContain('cd-btn-primary')
+      expect(publishResources).toContain('cd-btn-primary')
+      // Shown only while it is the next step; Publish Course waits, disabled, until every resource is Live.
+      expect(html.slice(html.lastIndexOf('@if', at), at)).toContain('@if (canPublishResources)')
+      expect(html.replace(/\s+/g, ' ')).toContain('[disabled]="!showPublishCBPBtn || publishingCourse"')
       expect(html).not.toContain("Send to Creator's revision")
+    })
+
+    it('shows publishing progress in the note, not in a disabled "Publishing…" button', () => {
+      expect(html).not.toMatch(/'Publishing…' : 'Publish Resources'/)
+      expect(html).toContain('Last checked at {{ lastCheckedAt')
+      expect(html).toContain('checks again every 5 seconds')
+      // Refresh stays clickable while a check is on its way.
+      const refresh = html.slice(html.indexOf('id="refresh"'), html.indexOf('(click)="refreshCourse()"'))
+      expect(refresh).not.toContain('[disabled]')
+      expect(html).toContain('The status could not be checked just now. Try Refresh again.')
+    })
+
+    it('keeps each resource beside its own status: one row per resource', () => {
+      expect(html).toContain('[attr.rowspan]="course.children.length"')
+      expect(html).not.toContain('<tbody *ngFor')
     })
 
     it('never reads contentMeta.status without a contentMeta, and never opens empty', () => {

@@ -23,7 +23,10 @@ import { IAuthSteps } from '@ws/author/src/lib/interface/auth-stepper'
 
 import { NSContent } from '@ws/author/src/lib/interface/content'
 
-import { CommentsDialogComponent } from '@ws/author/src/lib/modules/shared/components/comments-dialog/comments-dialog.component'
+import {
+  CommentsDialogComponent,
+  PUBLISH_CALLS_ENDED,
+} from '@ws/author/src/lib/modules/shared/components/comments-dialog/comments-dialog.component'
 
 import { ConfirmDialogComponent } from '@ws/author/src/lib/modules/shared/components/confirm-dialog/confirm-dialog.component'
 
@@ -1564,19 +1567,23 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
 
   //async contentPublish(metaData: NSContent.IContentMeta, resourceList: any) {
   async contentPublish(resourceList: any) {
-    this.loaderService.setLabel('Publishing the course')
+    // This step publishes the resources; the course itself is published later, by Publish Course.
+    this.loaderService.setLabel('Publishing the resources')
     this.loaderService.changeLoad.next(true)
     let flag = 0
     if (resourceList && resourceList.length > 0) {
       const steps = startResourceSteps(this.loaderService, {
-        title: 'Publishing the course',
+        title: 'Publishing the resources',
         detail: this.contentService.getOriginalMeta(this.contentService.parentContent)?.name,
         resources: resourceList,
         tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
       })
       for await (const element of resourceList) {
         steps.next(element.identifier, flag)
-        if (element.status === 'Live' && element.parentStatus === 'Review') {
+        if ((element.status === 'Live' || element.status === 'Processing') && element.parentStatus === 'Review') {
+          // Live is done; Processing was accepted by an earlier publish and is on its way to Live.
+          // knowlg refuses to publish a Processing resource again, and counting it as a failure
+          // told the publisher it "could not be published" while it was publishing.
           flag += 1
           // A resource left in Failed by an earlier publish attempt is retried rather than
           // counted as a blocker. knowlg only refuses to publish content that is Processing,
@@ -1587,10 +1594,9 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           const publishRes = await this.editorService
             .publishContent(element.identifier)
             .toPromise()
-            .catch(_error => {
-              this.dialog.closeAll()
-              this.snackBar.open(_error.statusText, undefined, { duration: 1000 })
-            })
+            // The publishing dialog stays open: it shows which resource did not go and offers
+            // Publish Resources again. Closing every dialog here lost that, behind a one-second message.
+            .catch((_error: unknown) => undefined)
           if (publishRes && publishRes.params && publishRes.params.status === 'successful') {
             flag += 1
           } else {
@@ -1631,11 +1637,13 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         // let result = await this.editorService.updateHierarchyForReviwer(tempRequset).toPromise().catch(_error => { })
 
         //if (result.params.status === 'successful') {
-        this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-          // tslint:disable-next-line:no-console
-          this.contentService.resetOriginalMetaWithHierarchy(data)
-          this.initService.publishData(data)
-          // tslint:disable-next-line: align
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+          next: (data: any) => {
+            this.contentService.resetOriginalMetaWithHierarchy(data)
+            this.initService.publishData(data)
+          },
+          // The dialog still has to hear that the calls ended, or it waits on them for good.
+          error: (_error: unknown) => this.initService.publishData(PUBLISH_CALLS_ENDED),
         })
         //}
         this.loaderService.changeLoad.next(false)
@@ -1646,7 +1654,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         // so it stops waiting and offers Publish Resources again for the ones that did not go.
         this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
           next: (data: any) => this.initService.publishData(data),
-          error: (_error: unknown) => undefined,
+          error: (_error: unknown) => this.initService.publishData(PUBLISH_CALLS_ENDED),
         })
         // this.snackBar.openFromComponent(NotificationComponent, {
         //   data: {
@@ -1659,6 +1667,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       // Nothing to go through: this used to leave the loader up for good.
       this.loaderService.changeLoad.next(false)
       this.snackBar.open('This course has no resources to publish.', 'OK', { duration: NOTIFICATION_TIME * 3000 })
+      this.initService.publishData(PUBLISH_CALLS_ENDED)
     }
   }
 

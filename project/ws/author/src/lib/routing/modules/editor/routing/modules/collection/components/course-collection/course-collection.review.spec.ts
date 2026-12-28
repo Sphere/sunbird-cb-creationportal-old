@@ -1,3 +1,4 @@
+import { PUBLISH_CALLS_ENDED } from '@ws/author/src/lib/modules/shared/components/comments-dialog/comments-dialog.component'
 import { FormBuilder } from '@angular/forms'
 import { of, Subject, throwError } from 'rxjs'
 import { CourseCollectionComponent } from './course-collection.component'
@@ -448,9 +449,10 @@ describe('CourseCollectionComponent (review and publish workflow)', () => {
       ...over,
     })
 
-    it('does nothing for an empty list', async () => {
+    it('does nothing for an empty list, and tells the dialog so', async () => {
       await component.contentPublish([])
       expect(editorService.publishContent).not.toHaveBeenCalled()
+      expect(initService.publishData).toHaveBeenCalledWith(PUBLISH_CALLS_ENDED)
     })
 
     it('does nothing when no list is supplied', async () => {
@@ -490,18 +492,30 @@ describe('CourseCollectionComponent (review and publish workflow)', () => {
       expect(snackBar.open).not.toHaveBeenCalledWith(expect.stringContaining('retire'), undefined, { duration: 3000 })
     })
 
-    it('leaves the dialog as it is when that read fails', async () => {
+    it('still tells the dialog the calls ended when that read fails', async () => {
       editorService.publishContent.mockReturnValue(failed())
       editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
       await component.contentPublish([resource()])
-      expect(initService.publishData).not.toHaveBeenCalled()
+      expect(initService.publishData).toHaveBeenCalledWith(PUBLISH_CALLS_ENDED)
     })
 
-    it('surfaces the transport error when the publish call rejects', async () => {
+    it('tells the dialog the calls ended when the read after a full publish fails', async () => {
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+      await component.contentPublish([resource()])
+      expect(initService.publishData).toHaveBeenCalledWith(PUBLISH_CALLS_ENDED)
+    })
+
+    it('keeps the publishing dialog open when a publish call rejects, and says what did not go', async () => {
       editorService.publishContent.mockReturnValue(throwError(() => ({ statusText: 'Gateway Timeout' })))
       await component.contentPublish([resource()])
-      expect(dialog.closeAll).toHaveBeenCalled()
-      expect(snackBar.open).toHaveBeenCalledWith('Gateway Timeout', undefined, { duration: 1000 })
+      expect(dialog.closeAll).not.toHaveBeenCalled()
+      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
+    })
+
+    it('counts a resource still Processing from an earlier publish as on its way, without publishing it again', async () => {
+      await component.contentPublish([resource({ status: 'Processing' })])
+      expect(editorService.publishContent).not.toHaveBeenCalled()
+      expect(snackBar.open).not.toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
     })
 
     /**
@@ -1131,7 +1145,7 @@ describe('CourseCollectionComponent (review and publish workflow)', () => {
         contentService.getOriginalMeta.mockReturnValue(meta({ name: 'My course', children: [child({ name: 'Intro video' })] }))
         await component.contentPublish([resource({ reviewerStatus: 'Reviewed' })])
         expect(loaderService.startProgress).toHaveBeenCalledWith(
-          'Publishing the course',
+          'Publishing the resources',
           [{ id: 'resource-do_res', label: 'Intro video' }],
           'My course',
         )

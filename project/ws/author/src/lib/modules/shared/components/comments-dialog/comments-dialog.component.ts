@@ -1,10 +1,10 @@
 import { AuthInitService } from '@ws/author/src/lib/services/init.service'
 
-import { Component, OnInit, OnDestroy, Inject, Output, EventEmitter } from '@angular/core'
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, Inject, Output, EventEmitter } from '@angular/core'
 
-import { Subscription, of, timer } from 'rxjs'
+import { Observable, Subscription, of, timer } from 'rxjs'
 
-import { catchError, exhaustMap } from 'rxjs/operators'
+import { catchError, exhaustMap, finalize, timeout } from 'rxjs/operators'
 
 import { FormGroup, FormBuilder, Validators, AbstractControl } from '@angular/forms'
 
@@ -27,6 +27,8 @@ import { ConfigurationsService } from '@ws-widget/utils'
 import { ContentProgressService } from '@ws-widget/collection'
 
 import moment from 'moment'
+
+import { LoaderService } from '@ws/author/src/lib/services/loader.service'
 
 /** Where a course's resources stand on the way to Live. */
 export interface ResourceReadiness {
@@ -65,10 +67,23 @@ export function resourceReadiness(children: unknown): ResourceReadiness {
 export type PublishState = 'idle' | 'sending' | 'watching' | 'ready' | 'attention' | 'slow'
 
 /** How often the course is read again while its resources publish, and for how long. */
-export const PUBLISH_WATCH_INTERVAL_MS = 5000
-export const PUBLISH_WATCH_LIMIT_MS = 3 * 60 * 1000
+export const PUBLISH_WATCH_INTERVAL_MS = 5 * 1000
+/** Videos can take several minutes to process: keep checking this long before handing over to Refresh. */
+export const PUBLISH_WATCH_LIMIT_MS = 10 * 60 * 1000
 /** The server can take a moment to mark a published resource Processing: no verdict before this. */
 export const PUBLISH_WATCH_GRACE_MS = 30 * 1000
+/** A read that has not answered by now is given up, so Refresh never stays on "Checking" for good. */
+export const PUBLISH_READ_TIMEOUT_MS = 30 * 1000
+/**
+ * Sent by the builder on the publish channel when its publish calls ended but it has no fresh
+ * copy of the course to send (its read failed, or there was nothing to publish).
+ */
+export const PUBLISH_CALLS_ENDED = 'publishCallsEnded'
+
+/** A course object, as opposed to the string messages that share the publish channel. */
+function isCourse(value: unknown): value is NSContent.IContentMeta {
+  return !!value && typeof value === 'object'
+}
 
 @Component({
   standalone: false,
@@ -84,7 +99,6 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
   isSubmitPressed = false
   showNewFlow = false
   showPublishCBPBtn = false
-  showPublishResourceBtn = false
   courseEdited: any
   isModule: boolean = false
   role!: any
@@ -97,11 +111,19 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
   publishState: PublishState = 'idle'
   /** Refresh is reading the course. */
   refreshing = false
+  /** When the resource list was last read from the server: shown, so a Refresh that finds no change still answers. */
+  lastCheckedAt: Date | null = null
+  /** The last Refresh could not read the course. */
+  checkFailed = false
+  /** Publish Course was pressed: the builder is publishing the course. */
+  publishingCourse = false
   /** False from "Publish Resources" until the builder reports its publish calls have ended. */
   private publishCallsDone = true
   private watchStartedAt = 0
   private watchSub?: Subscription
+  private refreshSub?: Subscription
   private readonly publishMessageSub: Subscription
+  private readonly loaderSub: Subscription
 
   /**
    * True when one of the dialog's versions applies: publishing (Review + Reviewed), reviewing
@@ -129,54 +151,86 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
     private accessService: AccessControlService,
     private _configurationsService: ConfigurationsService,
     private progressSvc: ContentProgressService,
+    private loader: LoaderService,
+    private cdr: ChangeDetectorRef,
   ) {
-    this.publishMessageSub = this.authInitService.publishMessage.subscribe(async (result: any) => {
-      // tslint:disable-next-line:no-console
+    this.publishMessageSub = this.authInitService.publishMessage.subscribe((result: unknown) => {
       if (result) {
-        await this.updateUI(result)
+        this.updateUI(result)
+        this.cdr.markForCheck()
+      }
+    })
+    // Publish Course runs in the builder; when its loader goes down without closing this dialog,
+    // the publish did not go through: offer the button again.
+    this.loaderSub = this.loader.changeLoad.subscribe(loading => {
+      if (!loading) {
+        this.publishingCourse = false
+        this.cdr.markForCheck()
       }
     })
   }
-  /** The builder has finished its publish calls and sends the course as it now is. */
-  updateUI(res: any) {
-    if (res) {
+  /**
+   * The builder has finished its publish calls. It sends the course as it now is, or
+   * PUBLISH_CALLS_ENDED when it has no fresh copy. Other messages on the channel are not for us.
+   */
+  updateUI(res: unknown): void {
+    if (res === PUBLISH_CALLS_ENDED) {
       this.publishCallsDone = true
-      this.applyCourse(res)
-      if (!this.readiness.allLive) {
-        // Published resources turn Live in the background: follow them instead of asking for Refresh.
-        this.startWatching()
-      }
+      this.settle()
+      return
+    }
+    if (!isCourse(res)) {
+      return
+    }
+    this.publishCallsDone = true
+    this.lastCheckedAt = new Date()
+    this.applyCourse(res)
+    if (!this.readiness.allLive) {
+      // Published resources turn Live in the background: follow them instead of asking for Refresh.
+      this.startWatching()
     }
   }
 
   /** Shows this course and works out whether the course itself can be published yet. */
-  applyCourse(course: NSContent.IContentMeta) {
+  applyCourse(course: NSContent.IContentMeta): void {
     this.contentMeta = course
     this.readiness = resourceReadiness(course && course.children)
+    this.showPublishCBPBtn = this.readiness.allLive
     if (this.readiness.allLive) {
-      this.showPublishCBPBtn = true
-      this.showPublishResourceBtn = true
       this.publishState = 'ready'
       this.stopWatching()
-    } else {
-      this.showPublishCBPBtn = false
     }
   }
 
+  /** Resources are on their way: the progress note shows and the publish buttons wait. */
+  get isPublishingResources(): boolean {
+    return this.publishState === 'sending' || this.publishState === 'watching'
+  }
+
+  /** Resources that still need a publish call: Draft, Review, Failed... (Processing ones are already on their way). */
+  get resourcesToPublish(): number {
+    return this.readiness.waiting + this.readiness.failed
+  }
+
+  /** "Publish Resources" is the next step: something still needs publishing and nothing is under way. */
+  get canPublishResources(): boolean {
+    return !this.readiness.allLive && !this.isPublishingResources && this.resourcesToPublish > 0
+  }
+
   /** "Publish Resources": the builder publishes them; this dialog follows them to Live. */
-  publishResources() {
-    if (this.showPublishResourceBtn) {
+  publishResources(): void {
+    if (!this.canPublishResources) {
       return
     }
-    this.showPublishResourceBtn = true
     this.publishState = 'sending'
     this.publishCallsDone = false
+    this.checkFailed = false
     this.click('publishResources')
     this.startWatching()
   }
 
   /** Reads the course every few seconds until every resource is Live, one fails, or time runs out. */
-  startWatching() {
+  startWatching(): void {
     if (this.watchSub) {
       return
     }
@@ -185,43 +239,78 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
       this.publishState = 'watching'
     }
     this.watchSub = timer(PUBLISH_WATCH_INTERVAL_MS, PUBLISH_WATCH_INTERVAL_MS)
-      .pipe(exhaustMap(() => this.editorService.readcontentV3(this.courseIdFromRoute()).pipe(catchError((_error: unknown) => of(null)))))
-      .subscribe(course => this.onWatchedCourse(course))
+      .pipe(exhaustMap(() => this.readCourse().pipe(catchError((_error: unknown) => of(null)))))
+      .subscribe(course => {
+        this.onWatchedCourse(course)
+        // The dialog can be opened outside Angular's zone (it was, in the builder): an answer that
+        // arrives later does not redraw it by itself, so the list, the bar and Refresh looked frozen.
+        this.cdr.markForCheck()
+      })
   }
 
-  stopWatching() {
+  stopWatching(): void {
     if (this.watchSub) {
       this.watchSub.unsubscribe()
       this.watchSub = undefined
     }
   }
 
-  onWatchedCourse(course: NSContent.IContentMeta | null) {
+  onWatchedCourse(course: NSContent.IContentMeta | null): void {
     if (course) {
+      this.lastCheckedAt = new Date()
       this.applyCourse(course)
     }
-    if (this.readiness.allLive) {
+    this.settle()
+  }
+
+  /**
+   * Decides what the dialog shows from the course it last read: Live, still on its way, stuck,
+   * or slow. Every read ends here (the watcher, Refresh and the builder's report), so they can
+   * never disagree.
+   */
+  settle(): void {
+    const { allLive, processing } = this.readiness
+    if (allLive) {
+      this.publishState = 'ready'
+      this.stopWatching()
+      return
+    }
+    if (this.publishState === 'idle' || this.publishState === 'attention' || this.publishState === 'ready') {
+      // Nothing of ours under way. Resources Processing from an earlier publish: follow them.
+      if (processing > 0) {
+        this.publishState = 'watching'
+        this.restartWatching()
+      } else if (this.publishState === 'ready') {
+        this.publishState = 'idle'
+      }
       return
     }
     if (this.publishCallsDone && this.publishState === 'sending') {
       this.publishState = 'watching'
     }
     const elapsed = Date.now() - this.watchStartedAt
-    if (this.publishCallsDone && this.readiness.processing === 0 && elapsed >= PUBLISH_WATCH_GRACE_MS) {
+    if (this.publishCallsDone && processing === 0 && (elapsed >= PUBLISH_WATCH_GRACE_MS || this.publishState === 'slow')) {
       // Nothing is publishing any more and not everything is Live: say so and let them try again.
       this.stopWatching()
       this.publishState = 'attention'
-      this.showPublishResourceBtn = false
-    } else if (elapsed >= PUBLISH_WATCH_LIMIT_MS) {
+    } else if (this.publishState === 'slow' && processing > 0) {
+      // Refresh after the time limit, and resources are still Processing: follow them again.
+      this.publishState = 'watching'
+      this.restartWatching()
+    } else if (this.publishState !== 'slow' && elapsed >= PUBLISH_WATCH_LIMIT_MS) {
       this.stopWatching()
       this.publishState = 'slow'
-      this.showPublishResourceBtn = this.readiness.processing > 0
     }
+  }
+
+  private restartWatching(): void {
+    this.stopWatching()
+    this.startWatching()
   }
 
   /** The line above the resource list: what is happening and what to do next. */
   get publishNote(): { tone: 'info' | 'progress' | 'success' | 'error'; text: string } {
-    const { live, total, failed, waiting } = this.readiness
+    const { live, total } = this.readiness
     switch (this.publishState) {
       case 'ready':
         return { tone: 'success', text: 'Every resource is Live. Publish the course to finish.' }
@@ -233,7 +322,7 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
           text: `Publishing the resources: ${live} of ${total} Live. This usually takes a minute, and the list updates by itself.`,
         }
       case 'attention': {
-        const stuck = failed + waiting
+        const stuck = this.resourcesToPublish
         return {
           tone: 'error',
           text: `${stuck} ${stuck === 1 ? 'resource was' : 'resources were'} not published. Publish Resources tries ${
@@ -247,7 +336,13 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
           text: `Still publishing: ${live} of ${total} Live. It can take a few more minutes. Use Refresh to check again.`,
         }
       default:
-        return { tone: 'info', text: 'Publish the resources first. The course can be published once every resource is Live.' }
+        if (!total) {
+          return { tone: 'info', text: 'This course has no resources yet, so it cannot be published.' }
+        }
+        return {
+          tone: 'info',
+          text: `${live} of ${total} resources are Live. Publish the resources first; the course can be published once every one is Live.`,
+        }
     }
   }
 
@@ -258,12 +353,19 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
 
   ngOnDestroy() {
     this.stopWatching()
+    this.refreshSub?.unsubscribe()
     // Without this every dialog ever opened kept answering the builder's publish messages.
     this.publishMessageSub.unsubscribe()
+    this.loaderSub.unsubscribe()
   }
 
   private courseIdFromRoute(): string {
     return this.router.url.split('/')[3]
+  }
+
+  /** One read of the course, given up after PUBLISH_READ_TIMEOUT_MS. */
+  private readCourse(): Observable<NSContent.IContentMeta> {
+    return this.editorService.readcontentV3(this.courseIdFromRoute()).pipe(timeout(PUBLISH_READ_TIMEOUT_MS))
   }
   ngOnInit() {
     console.log(this._configurationsService.userProfile)
@@ -367,25 +469,35 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
     this.router.navigate(['/author/reviewerChecklist/' + this.contentMeta.identifier])
   }
   /** Reads the course again and shows where its resources stand. */
-  refreshCourse() {
+  refreshCourse(): void {
+    if (this.refreshing) {
+      return
+    }
     this.refreshing = true
-    this.editorService.readcontentV3(this.courseIdFromRoute()).subscribe({
-      next: (res: any) => {
-        this.refreshing = false
-        if (!res) {
-          return
-        }
-        // Decided on the course just read: this used to count the previous copy, so the
-        // first Refresh after the last resource went Live left Publish Course disabled.
-        this.applyCourse(res)
-        if (!this.readiness.allLive && this.readiness.processing > 0) {
-          this.startWatching()
-        }
-      },
-      error: (_error: unknown) => {
-        this.refreshing = false
-      },
-    })
+    this.checkFailed = false
+    this.refreshSub = this.readCourse()
+      .pipe(
+        finalize(() => {
+          this.refreshing = false
+          // See startWatching: without this the answer never reached the screen and Refresh stayed on "Checking…".
+          this.cdr.markForCheck()
+        }),
+      )
+      .subscribe({
+        next: (res: NSContent.IContentMeta) => {
+          if (!res) {
+            return
+          }
+          this.lastCheckedAt = new Date()
+          // Decided on the course just read: this used to count the previous copy, so the
+          // first Refresh after the last resource went Live left Publish Course disabled.
+          this.applyCourse(res)
+          this.settle()
+        },
+        error: (_error: unknown) => {
+          this.checkFailed = true
+        },
+      })
   }
 
   /** The publishing version of this dialog: the course is reviewed and waits for its publisher. */
@@ -393,7 +505,11 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
     return !!this.contentMeta && this.contentMeta.status === 'Review' && this.contentMeta.reviewStatus === 'Reviewed'
   }
 
-  publishCourse() {
+  publishCourse(): void {
+    if (!this.showPublishCBPBtn || this.publishingCourse) {
+      return
+    }
+    this.publishingCourse = true
     this.authInitService.changeMessage('PublishCBP')
   }
   moveCourseToDraft() {
@@ -437,12 +553,14 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
       this.progressSvc.addComment(dat).subscribe(
         res => {
           this.sendingBack = false
+          this.cdr.markForCheck()
           if (res) {
             this.authInitService.changeMessage('MoveCourseToDraft')
           }
         },
         (_err: unknown) => {
           this.sendingBack = false
+          this.cdr.markForCheck()
           this.authInitService.changeMessage('MoveCourseToDraft')
         },
       )
