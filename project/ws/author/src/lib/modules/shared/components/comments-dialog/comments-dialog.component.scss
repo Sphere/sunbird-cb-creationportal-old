@@ -214,6 +214,9 @@
 
 // ── Note text ─────────────────────────────────────────────────────────────
 .cd-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-family: Roboto, sans-serif;
   font-size: 13px;
   color: #64748b;
@@ -244,11 +247,29 @@
   }
 }
 
+// When the list was last read: a Refresh that finds no change still answers.
+.cd-note__meta {
+  font-size: 12px;
+  color: #64748b;
+
+  &.cd-note__meta--error {
+    color: #b91c1c;
+  }
+}
+
+.cd-th-count {
+  margin-left: 8px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: #64748b;
+}
+
 // One moving element while resources publish: the bar fills as each one turns Live.
 .cd-progress {
   display: block;
   height: 4px;
-  margin-top: 8px;
+  margin-top: 4px;
   overflow: hidden;
   border-radius: 999px;
   background: #dbeafe;
@@ -308,8 +329,20 @@
   }
 }
 
+.cd-table td.cd-td-module {
+  font-weight: 500;
+  vertical-align: top;
+  border-right: 1px solid #f1f5f9;
+}
+
+.cd-table td.cd-td-empty {
+  color: #94a3b8;
+  font-style: italic;
+}
+
 .cd-status {
   display: inline-flex;
+  white-space: nowrap;
   align-items: center;
   padding: 2px 10px;
   border-radius: 999px;

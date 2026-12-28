@@ -2141,7 +2141,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       })
       for await (const element of resourceList) {
         steps.next(element.identifier, flag)
-        if (element.status === 'Live' && element.parentStatus === 'Review') {
+        if ((element.status === 'Live' || element.status === 'Processing') && element.parentStatus === 'Review') {
+          // Live is done; Processing is on its way to Live (knowlg refuses to publish it again).
           flag += 1
           // A resource left in Failed by an earlier publish attempt is retried rather than
           // counted as a blocker. knowlg only refuses to publish content that is Processing,
@@ -2152,10 +2153,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           const publishRes = await this.editorService
             .publishContent(element.identifier)
             .toPromise()
-            .catch(_error => {
-              this.dialog.closeAll()
-              this.snackBar.open(_error.statusText, undefined, { duration: 1000 })
-            })
+            // The publishing dialog stays open and offers Publish Resources again for this one.
+            .catch((_error: unknown) => undefined)
           if (publishRes && publishRes.params && publishRes.params.status === 'successful') {
             flag += 1
           } else {
