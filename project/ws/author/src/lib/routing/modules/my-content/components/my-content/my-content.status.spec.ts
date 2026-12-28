@@ -349,6 +349,13 @@ describe('MyContentComponent (status filters and content actions)', () => {
       expect(filtersFor('courseWithCertificate').issueCertification).toBe(true)
     })
 
+    it.each(['allCourses', 'coursesWithoutCertificate', 'courseWithCertificate'])(
+      'leaves self assessments out of Manage Courses (%s)',
+      status => {
+        expect(filtersFor(status).competency).toBe(false)
+      },
+    )
+
     it('marks self assessment drafts', () => {
       expect(filtersFor('selfAssessmentDraft').competency).toBe(true)
     })

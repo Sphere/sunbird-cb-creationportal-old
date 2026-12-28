@@ -95,6 +95,9 @@ interface IDragState {
  * author changes is written into the SVG only when the result is emitted, as
  * marked elements appended to the artwork -- which is never otherwise altered.
  */
+/** Height kept free under the certificate for the "may not fit" warnings box. */
+export const CERT_WARNINGS_ROOM_PX = 72
+
 @Component({
   standalone: false,
   selector: 'ws-auth-cert-field-placer',
@@ -166,7 +169,9 @@ export class CertFieldPlacerComponent implements OnDestroy {
   readonly stageMaxWidth = computed(() => {
     const canvas = this.canvas()
     const ratio = canvas.height > 0 ? canvas.width / canvas.height : 1.67
-    return `max(360px, calc((100vh - 330px) * ${ratio.toFixed(4)}))`
+    // The warnings box sits under the certificate: leave room for it, or it is pushed out of view.
+    const reserved = this.warnings().length ? 330 + CERT_WARNINGS_ROOM_PX : 330
+    return `max(360px, calc((100vh - ${reserved}px) * ${ratio.toFixed(4)}))`
   })
 
   /** Rules in the fixed artwork, plus any lines the author has added. */
@@ -440,8 +445,9 @@ export class CertFieldPlacerComponent implements OnDestroy {
           }
         : {
             key: field.key,
-            x: Math.round(canvas.width / 2),
-            y: Math.round(canvas.height / 2),
+            // A free spot, not the middle every time: two fields added in a row used to land on
+            // top of each other ("Recipient name" and "Course name" printed as one smudge).
+            ...this.freeTextSpot(CERT_DEFAULT_SIZE),
             fontSize: CERT_DEFAULT_SIZE,
             // Centred, because the rules values sit on are meant to be filled
             // from the middle; the author can change it.
@@ -1096,6 +1102,47 @@ export class CertFieldPlacerComponent implements OnDestroy {
       }
     })
     return best
+  }
+
+  /**
+   * Where a new text value goes: centred on the first empty rule in the artwork's body (the
+   * blank lines a design leaves for the learner's details), else in the middle, stepping
+   * down and then up past the values already placed. The author can still move it.
+   */
+  freeTextSpot(fontSize: number): { x: number; y: number } {
+    const canvas = this.canvas()
+    const texts = this.placed().filter(field => CERT_FIELD_BY_KEY[field.key]?.kind !== 'image')
+    // A spot is taken when a value sits on the same height and, for a rule, over the same rule:
+    // designs often leave two blanks side by side ("… of ____ from ____").
+    const taken = (y: number, x?: number, halfWidth = 0): boolean =>
+      texts.some(
+        field =>
+          Math.abs(field.y - y) < Math.max(field.fontSize || fontSize, fontSize) * 1.5 &&
+          (x === undefined || Math.abs(field.x - x) < halfWidth),
+      )
+    // A rule for a value: not a frame line (too wide) or a dash (too short), and in the body.
+    const valueLines = this.snapLines().filter(line => {
+      const width = line.x2 - line.x1
+      return width >= canvas.width * 0.1 && width <= canvas.width * 0.75 && line.y > canvas.height * 0.2 && line.y < canvas.height * 0.92
+    })
+    for (const line of valueLines) {
+      const y = Math.round(this.baselineFor(line, fontSize))
+      const x = Math.round(line.centre)
+      if (!taken(y, x, (line.x2 - line.x1) / 2)) {
+        return { x, y }
+      }
+    }
+    const middle = Math.round(canvas.height / 2)
+    const step = Math.round(fontSize * 2)
+    for (let k = 0; k < 40; k++) {
+      // 0, +1, -1, +2, -2 ... steps from the middle.
+      const offset = (k % 2 === 1 ? 1 : -1) * Math.ceil(k / 2) * step
+      const y = middle + offset
+      if (y > fontSize * 2 && y < canvas.height - fontSize && !taken(y)) {
+        return { x: Math.round(canvas.width / 2), y }
+      }
+    }
+    return { x: Math.round(canvas.width / 2), y: middle }
   }
 
   /**

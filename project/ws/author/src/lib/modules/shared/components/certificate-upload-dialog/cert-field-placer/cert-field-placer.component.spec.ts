@@ -151,12 +151,32 @@ describe('CertFieldPlacerComponent', () => {
   })
 
   describe('adding and removing fields', () => {
-    it('places a field centred on the canvas and selects it', () => {
+    it('places a field on the first free rule of the artwork and selects it', () => {
       build(artwork)
       component.addField(CERT_FIELD_BY_KEY['recipientFacility'])
-      expect(placedOf('recipientFacility')).toEqual(expect.objectContaining({ x: 699, y: 428, anchor: 'middle' }))
+      expect(placedOf('recipientFacility')).toEqual(expect.objectContaining({ x: 504, y: 385, anchor: 'middle' }))
       expect(component.selectedKey()).toBe('recipientFacility')
       expect(lastTemplate()).toContain('{{credentialSubject.recipientFacility}}')
+    })
+
+    it('never drops two new fields on the same spot', () => {
+      build(artwork)
+      component.addField(CERT_FIELD_BY_KEY['recipientFacility'])
+      component.addField(CERT_FIELD_BY_KEY['recipientName'])
+      component.addField(CERT_FIELD_BY_KEY['courseName'])
+      expect(placedOf('recipientName')).toEqual(expect.objectContaining({ x: 1001, y: 385 }))
+      // No free rule is left, so the next one goes to the middle of the canvas.
+      expect(placedOf('courseName')).toEqual(expect.objectContaining({ x: 699, y: 428 }))
+      const spots = component.placed().map(f => `${f.x},${f.y}`)
+      expect(new Set(spots).size).toBe(spots.length)
+    })
+
+    it('stacks fields below the middle once the middle is taken', () => {
+      build(artwork)
+      ;['recipientFacility', 'recipientName', 'courseName', 'issuedDate'].forEach(key => component.addField(CERT_FIELD_BY_KEY[key]))
+      const ys = component.placed().map(f => f.y)
+      expect(ys).toContain(428)
+      expect(ys.filter(y => y === 428)).toHaveLength(1)
     })
 
     it('selects a field that is already placed rather than adding it twice', () => {
@@ -216,7 +236,7 @@ describe('CertFieldPlacerComponent', () => {
       component.updateNumber('x', 'abc')
       component.updateNumber('y', '-4')
       component.updateNumber('fontSize', '0')
-      expect(placedOf('recipientFacility')).toEqual(expect.objectContaining({ x: 699, y: 428, fontSize: 20 }))
+      expect(placedOf('recipientFacility')).toEqual(expect.objectContaining({ x: 504, y: 385, fontSize: 20 }))
     })
 
     it('centres a value on the rule nearest to it', () => {

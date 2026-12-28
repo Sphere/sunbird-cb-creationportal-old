@@ -1664,12 +1664,17 @@ export class MyContentComponent implements OnInit, OnDestroy {
     if (this.selectedSourceName) {
       requestData.request.filters['sourceName'] = [this.selectedSourceName]
     }
-    if (this.status == 'coursesWithoutCertificate') {
+    if (this.status == 'allCourses') {
+      // Manage Courses lists courses only: a self assessment (competency: true) has its own section.
+      requestData.request.filters['competency'] = false
+    } else if (this.status == 'coursesWithoutCertificate') {
       requestData.request.filters['issueCertification'] = false
+      requestData.request.filters['competency'] = false
     } else if (this.status == 'courseRevision' || this.status == 'selfCourseRevision') {
       requestData.request.filters['prevStatus'] = 'Review'
     } else if (this.status == 'courseWithCertificate') {
       requestData.request.filters['issueCertification'] = true
+      requestData.request.filters['competency'] = false
     } else if (this.status == 'selfAssessmentDraft') {
       requestData.request.filters['competency'] = true
     } else if (this.status == 'selfSentForReview') {

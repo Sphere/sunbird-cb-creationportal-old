@@ -245,6 +245,22 @@ describe('CommentsDialogComponent', () => {
     })
   })
 
+  describe('naming what is published', () => {
+    it('calls a course a course', () => {
+      const component = build()
+      component.contentMeta = meta()
+      expect(component.itemNoun).toBe('course')
+      expect(component.itemTitle).toBe('Course')
+    })
+
+    it('calls a self assessment a self assessment, not a course', () => {
+      const component = build()
+      component.contentMeta = meta({ competency: true })
+      expect(component.itemNoun).toBe('self assessment')
+      expect(component.itemTitle).toBe('Self Assessment')
+    })
+  })
+
   describe('refreshCourse', () => {
     it('re-reads the course from the route id', () => {
       const component = build()

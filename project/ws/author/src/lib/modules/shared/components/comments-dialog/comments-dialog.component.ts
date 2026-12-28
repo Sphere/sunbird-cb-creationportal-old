@@ -202,6 +202,16 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
     }
   }
 
+  /** What this dialog is about, for its wording: a self assessment is not called a course. */
+  get itemNoun(): string {
+    return this.contentMeta?.competency === true ? 'self assessment' : 'course'
+  }
+
+  /** The same, as a title: "Self Assessment" or "Course". */
+  get itemTitle(): string {
+    return this.itemNoun === 'course' ? 'Course' : 'Self Assessment'
+  }
+
   /** Resources are on their way: the progress note shows and the publish buttons wait. */
   get isPublishingResources(): boolean {
     return this.publishState === 'sending' || this.publishState === 'watching'
@@ -313,7 +323,7 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
     const { live, total } = this.readiness
     switch (this.publishState) {
       case 'ready':
-        return { tone: 'success', text: 'Every resource is Live. Publish the course to finish.' }
+        return { tone: 'success', text: `Every resource is Live. Publish the ${this.itemNoun} to finish.` }
       case 'sending':
         return { tone: 'progress', text: `Publishing the resources: ${live} of ${total} Live.` }
       case 'watching':
@@ -337,11 +347,11 @@ export class CommentsDialogComponent implements OnInit, OnDestroy {
         }
       default:
         if (!total) {
-          return { tone: 'info', text: 'This course has no resources yet, so it cannot be published.' }
+          return { tone: 'info', text: `This ${this.itemNoun} has no resources yet, so it cannot be published.` }
         }
         return {
           tone: 'info',
-          text: `${live} of ${total} resources are Live. Publish the resources first; the course can be published once every one is Live.`,
+          text: `${live} of ${total} resources are Live. Publish the resources first; the ${this.itemNoun} can be published once every one is Live.`,
         }
     }
   }

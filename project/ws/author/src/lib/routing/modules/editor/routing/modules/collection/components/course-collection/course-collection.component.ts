@@ -173,6 +173,16 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   isCourseBuilderValid = false
   isCourseSettingsValid = false
   isSelfAssessment: boolean = false
+
+  /**
+   * What is being built, for messages: a self assessment is not called a course. Also read from
+   * the course data, since isSelfAssessment is only set on some routes (publishing a self
+   * assessment said "The course is live").
+   */
+  get itemNoun(): string {
+    const meta = this.contentService?.getOriginalMeta(this.contentService.parentContent)
+    return this.isSelfAssessment || meta?.competency === true ? 'self assessment' : 'course'
+  }
   isMoveCourseToDraft: boolean = false
   createModule: any
   isLoading: boolean = false
@@ -1483,7 +1493,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
             detail: updatedMeta.name,
             resources: resourceListToReview,
             tree: originalData,
-            courseStep: 'Sending the course for review',
+            courseStep: `Sending the ${this.itemNoun} for review`,
           })
           for await (const element of resourceListToReview) {
             steps.next(element.identifier, flag)
@@ -1672,7 +1682,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   }
 
   async PublishCBP() {
-    this.loaderService.setLabel('Publishing the course')
+    this.loaderService.setLabel(`Publishing the ${this.itemNoun}`)
     this.loaderService.changeLoad.next(true)
     const url = this.router.url
     const id = url.split('/')
@@ -1748,7 +1758,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         maxWidth: '92vw',
         data: {
           tone: 'success',
-          title: 'The course is live',
+          title: `The ${this.itemNoun} is live`,
           detail: 'It can take 5 to 30 minutes to appear for learners.',
           id: this.contentService.parentContent,
         },
@@ -1782,7 +1792,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         detail: metaData?.name,
         resources: resourceList,
         tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
-        courseStep: 'Marking the course as reviewed',
+        courseStep: `Marking the ${this.itemNoun} as reviewed`,
       })
       for await (const element of resourceList) {
         steps.next(element.identifier, flag)
@@ -1977,7 +1987,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
     }
     if (resourceListToReview.length > 0) {
       for await (const element of resourceListToReview) {
-        this.loaderService.setLabel('Opening the course for editing')
+        this.loaderService.setLabel(`Opening the ${this.itemNoun} for editing`)
         this.loaderService.changeLoad.next(true)
         updateContentReq.request.content.versionKey = element.versionKey
         const updateContentRes = await this.editorService
@@ -2070,7 +2080,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       }
 
       for await (const element of resourceListToReview) {
-        this.loaderService.setLabel('Moving the course back to draft')
+        this.loaderService.setLabel(`Moving the ${this.itemNoun} back to draft`)
         this.loaderService.changeLoad.next(true)
         updateContentReq.request.content.versionKey = element.versionKey
         const updateContentRes = await this.editorService
@@ -2405,7 +2415,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           ),
       ),
     )
-    this.loaderService.setLabel('Sending the course for review')
+    this.loaderService.setLabel(`Sending the ${this.itemNoun} for review`)
     this.loaderService.changeLoad.next(true)
     this.loaderService.setStep(COURSE_STEP, 'active')
     saveCall.subscribe(
@@ -2443,7 +2453,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
               data: {
                 tone: 'success',
                 title: 'Sent for review',
-                detail: 'The reviewer has been notified. You can follow the course under Sent for review.',
+                detail: `The reviewer has been notified. You can follow the ${this.itemNoun} under Sent for review.`,
                 id: this.contentService.parentContent,
               },
             })
