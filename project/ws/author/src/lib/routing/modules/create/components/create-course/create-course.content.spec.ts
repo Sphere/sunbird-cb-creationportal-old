@@ -691,4 +691,31 @@ describe('CreateCourseComponent (content creation)', () => {
       })
     })
   })
+
+  describe('openEditor', () => {
+    it('opens the editor with the card still up, then ends the loader', async () => {
+      const { component, mocks } = build()
+      await component.openEditor('/author/editor/id1/collection', { state: { a: 1 } })
+      expect(mocks.loaderService.handOff).toHaveBeenCalledWith('open')
+      expect(mocks.router.navigateByUrl).toHaveBeenCalledWith('/author/editor/id1/collection', { state: { a: 1 } })
+      expect(mocks.loaderService.setStep).not.toHaveBeenCalled()
+      expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+
+    it('marks the last step failed when the editor did not open', async () => {
+      const { component, mocks } = build()
+      mocks.router.navigateByUrl.mockResolvedValue(false)
+      await component.openEditor('/author/editor/id1')
+      expect(mocks.loaderService.setStep).toHaveBeenCalledWith('open', 'failed')
+      expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+
+    it('marks the last step failed, and does not throw, when the navigation fails', async () => {
+      const { component, mocks } = build()
+      mocks.router.navigateByUrl.mockRejectedValue(new Error('guard'))
+      await expect(component.openEditor('/author/editor/id1')).resolves.toBeUndefined()
+      expect(mocks.loaderService.setStep).toHaveBeenCalledWith('open', 'failed')
+      expect(mocks.loaderService.changeLoad.next).toHaveBeenLastCalledWith(false)
+    })
+  })
 })

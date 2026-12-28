@@ -6,11 +6,11 @@
   flex-direction: row;
   cursor: pointer;
 }
-.stepper-block{
+.stepper-block {
   display: flex;
-    align-items: center;
-    width: 78%;
-    justify-content: center;
+  align-items: center;
+  width: 78%;
+  justify-content: center;
 }
 // .fix-ww {
 //   margin-left: auto;
@@ -73,19 +73,7 @@
   flex-shrink: 0;
 }
 
-.app-logo {
-  height: 52px;
-  width: auto;
-  max-width: 160px;
-  object-fit: contain;
-  filter: brightness(10);
-
-  @include breakpoint-xs {
-    height: 36px;
-    max-width: 100px;
-  }
-}
-
+// The logo itself is styled once, globally: .ws-header-logo in src/styles/_ws-header.scss.
 .site-description {
   font-size: 14px;
   // display: inline-block;
@@ -209,10 +197,6 @@
   transform: scaleY(2);
 }
 
-.search-small-logo {
-  display: none;
-}
-
 .new-align-center {
   flex: 1;
   text-align: right;
@@ -252,10 +236,6 @@
   .my-search {
     display: none;
   }
-
-  .search-small-logo {
-    display: flex;
-  }
 }
 
 .hide-md {
@@ -271,6 +251,6 @@
 
 // @media
 // 760px
-::ng-deep .theme-igot.day-mode .mat-toolbar.mat-primary{
-  background-color: #1C5D95 !important;
+::ng-deep .theme-igot.day-mode .mat-toolbar.mat-primary {
+  background-color: #1c5d95 !important;
 }

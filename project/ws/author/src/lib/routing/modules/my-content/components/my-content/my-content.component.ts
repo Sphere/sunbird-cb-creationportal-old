@@ -1927,6 +1927,20 @@ export class MyContentComponent implements OnInit, OnDestroy {
   }
 
   /**
+   * The open list holds self assessments ("Self Assessment" / "Live Self Assessment" tabs), not
+   * courses. The search box and the create buttons follow it; createCourseBtn does not, because
+   * several course statuses (For Review, Published, …) also set it to false.
+   */
+  get isSelfAssessmentView(): boolean {
+    return /self assessment/i.test(this.currentTab || '')
+  }
+
+  /** What the open list holds, for the search box wording. */
+  get itemNoun(): string {
+    return this.isSelfAssessmentView ? 'self assessment' : 'course'
+  }
+
+  /**
    * The heading shown for the open list. currentStatus also drives which side
    * menu link is active, so its values stay as they are; this only maps the
    * spellings that differ from the side menu ("Draft", "Sent for review",

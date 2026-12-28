@@ -58,5 +58,11 @@ export class SpinnerComponent {
   })
 
   /** Thicker line on a small ring so it stays visible; thinner on a large one. */
-  readonly stroke = computed(() => (this.px() <= 20 ? 3 : this.px() >= 40 ? 2 : 2.5))
+  readonly stroke = computed(() => {
+    const px = this.px()
+    if (px <= 20) {
+      return 3
+    }
+    return px >= 40 ? 2 : 2.5
+  })
 }

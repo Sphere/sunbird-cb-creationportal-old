@@ -16,6 +16,13 @@ export class OverviewComponent implements OnInit {
   @Input() noOfQuestions = 0
   /** true for an assessment, false for a quiz -- drives the wording on this screen. */
   @Input() isAssessment = false
+  /** The pass mark from the question file; shown only when it is set. */
+  @Input() passPercentage: number | null | undefined = null
+
+  get passMark(): number | null {
+    const value = Number(this.passPercentage)
+    return Number.isFinite(value) && value > 0 ? value : null
+  }
 
   get startLabel(): string {
     return this.isAssessment ? 'Start Assessment' : 'Start Quiz'

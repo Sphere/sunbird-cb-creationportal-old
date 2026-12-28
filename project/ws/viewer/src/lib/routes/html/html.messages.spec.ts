@@ -101,14 +101,6 @@ describe('HtmlComponent (preview and sub-application messages)', () => {
       await flush()
       expect(viewerSvc.getContent).toHaveBeenCalledWith('do_1')
       expect(component.htmlData).toBeTruthy()
-      expect(component.discussionForumWidget).toBeTruthy()
-    })
-
-    it('disables the discussion forum in preview', async () => {
-      asPreview()
-      component.ngOnInit()
-      await flush()
-      expect(component.discussionForumWidget!.widgetData.isDisabled).toBe(true)
     })
 
     it('sets the S3 cookie for a content-store artifact', async () => {

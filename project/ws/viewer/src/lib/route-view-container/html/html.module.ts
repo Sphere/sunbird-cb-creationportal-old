@@ -28,8 +28,6 @@ import { PipeDurationTransformModule, PipeLimitToModule, PipePartialContentModul
 
 import { WidgetResolverModule } from '@ws-widget/resolver'
 
-// import { HtmlRoutingModule } from './html-routing.module'
-
 import { HtmlModule as HtmlPluginModule } from '../../plugins/html/html.module'
 
 import { HtmlComponent } from './html.component'
@@ -44,7 +42,6 @@ import { SharedModule } from '../../../../../author/src/lib/modules/shared/share
     CommonModule,
     HtmlPluginModule,
     RouterModule,
-    // HtmlRoutingModule,
     WidgetResolverModule,
     PipeDurationTransformModule,
     PipeLimitToModule,

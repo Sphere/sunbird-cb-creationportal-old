@@ -18,7 +18,6 @@ describe('YoutubeComponent (route-view container)', () => {
     expect(comp.forPreview).toBe(false)
     expect(comp.youtubeData).toBeNull()
     expect(comp.widgetResolverYoutubeData).toBeNull()
-    expect(comp.discussionForumWidget).toBeNull()
     expect(comp.isScreenSizeLtMedium).toBe(false)
     expect(comp.isPreviewMode).toBe(false)
     expect(comp.isTypeOfCollection).toBe(false)

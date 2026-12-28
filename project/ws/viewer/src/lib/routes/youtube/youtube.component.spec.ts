@@ -42,13 +42,6 @@ describe('YoutubeComponent', () => {
       expect(component.isFetchingDataComplete).toBe(true)
     })
 
-    it('builds a discussion forum widget from content', () => {
-      component.ngOnInit()
-      expect(component.discussionForumWidget).toBeTruthy()
-      expect(component.discussionForumWidget!.widgetData.id).toBe('do_123')
-      expect(component.discussionForumWidget!.widgetData.title).toBe('My Video')
-    })
-
     it('reflects small screen state from valueSvc', () => {
       valueSvc.isXSmall$ = of(true)
       component = new YoutubeComponent(activatedRoute, valueSvc, contentSvc, platform)
@@ -67,7 +60,6 @@ describe('YoutubeComponent', () => {
       component.forPreview = true
       component.ngOnInit()
       expect(component.widgetResolverYoutubeData!.widgetData.disableTelemetry).toBe(true)
-      expect(component.discussionForumWidget!.widgetData.isDisabled).toBe(true)
     })
 
     it('handles null content gracefully', () => {
@@ -95,16 +87,6 @@ describe('YoutubeComponent', () => {
       expect(config.widgetType).toBe('player')
       expect(config.widgetSubType).toBe('playerYoutube')
       expect(config.widgetData.disableTelemetry).toBe(false)
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('maps content fields into the discussion forum widget', () => {
-      component.formDiscussionForumWidget(makeContent({ name: 'Lesson', identifier: 'id-9' }))
-      expect(component.discussionForumWidget!.widgetType).toBe('discussionForum')
-      expect(component.discussionForumWidget!.widgetData.title).toBe('Lesson')
-      expect(component.discussionForumWidget!.widgetData.id).toBe('id-9')
-      expect(component.discussionForumWidget!.widgetData.initialPostCount).toBe(2)
     })
   })
 

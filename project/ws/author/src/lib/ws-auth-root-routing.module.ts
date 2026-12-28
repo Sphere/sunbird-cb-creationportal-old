@@ -9,15 +9,11 @@ import { GeneralGuard } from '../../../../../src/app/guards/general.guard'
 import { AuthRootComponent } from './components/root/root.component'
 import { AI_REVIEW_ADMIN_ROLE, AI_REVIEWER_ROLE } from './modules/shared/services/access-control.service'
 
-import { ViewerComponent } from './routing/components/viewer/viewer.component'
-
 import { CreateComponent } from './routing/modules/create/components/create/create.component'
 
 import { AuthHomeComponent } from './routing/modules/home/components/home/home.component'
 
 import { ContentAndDataReadMultiLangTOCResolver } from './services/content-and-data-read-multi-lang.service'
-
-import { ContentTOCResolver } from './services/content-resolve.service'
 
 import { InitResolver } from './services/init-resolve.service'
 
@@ -132,13 +128,6 @@ const routes: Routes = [
     path: '',
     pathMatch: 'full',
     redirectTo: 'home',
-  },
-  {
-    path: 'viewer/:id',
-    component: ViewerComponent,
-    resolve: {
-      content: ContentTOCResolver,
-    },
   },
 ]
 

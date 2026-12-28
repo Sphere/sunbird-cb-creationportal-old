@@ -17,6 +17,3 @@ export * from './lib/modules/shared/services/api.service'
 export * from './lib/modules/shared/services/access-control.service'
 
 export * from './lib/modules/shared/shared.module'
-
-export * from './lib/routing/modules/home/components/content-detail/resolvers/app-toc-resolver.service'
-

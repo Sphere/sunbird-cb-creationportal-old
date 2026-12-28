@@ -37,16 +37,7 @@
   width: 78%;
   justify-content: center;
 }
-.app-logo {
-  width: auto;
-  height: 48px;
-  max-width: 160px;
-  object-fit: contain;
-  filter: brightness(3);
-  @include breakpoint-xs {
-    height: 32px;
-  }
-}
+// The logo is styled once, globally: .ws-header-logo in src/styles/_ws-header.scss.
 
 .mr-10 {
   margin-right: 10px;

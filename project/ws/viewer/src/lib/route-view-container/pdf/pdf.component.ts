@@ -1,15 +1,12 @@
 import { Component, Input, OnInit, ElementRef, ViewChild } from '@angular/core'
 
-import { NsContent, NsDiscussionForum } from '@ws-widget/collection'
-
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent } from '@ws-widget/collection'
 
 import { ActivatedRoute } from '@angular/router'
 
 import { ConfigurationsService } from '../../../../../../../library/ws-widget/utils/src/public-api'
 
 import { PlayerStateService } from '../../player-state.service'
-
 
 @Component({
   standalone: false,
@@ -32,9 +29,6 @@ export class PdfComponent implements OnInit {
     },
   }
   @Input() isPreviewMode = false
-  @Input() discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
   isTypeOfCollection = false
   isRestricted = false
   viewerDataServiceSubscription: any
@@ -42,13 +36,15 @@ export class PdfComponent implements OnInit {
   // nextResourceUrl: string | null = null
   @ViewChild('navpdf', { static: false }) navpdf!: ElementRef
 
-  constructor(private activatedRoute: ActivatedRoute, private configSvc: ConfigurationsService,
-    private viewerDataSvc: PlayerStateService) { }
+  constructor(
+    private activatedRoute: ActivatedRoute,
+    private configSvc: ConfigurationsService,
+    private viewerDataSvc: PlayerStateService,
+  ) {}
 
   ngOnInit() {
     if (this.configSvc.restrictedFeatures) {
-      this.isRestricted =
-        !this.configSvc.restrictedFeatures.has('disscussionForum')
+      this.isRestricted = !this.configSvc.restrictedFeatures.has('disscussionForum')
     }
     this.isTypeOfCollection = this.activatedRoute.snapshot.queryParams.collectionType ? true : false
 

@@ -165,6 +165,12 @@ export class LoaderService {
   setLabel(label: string): void {
     if (this.label.value !== label) {
       this.label.next(label)
+      // A new step of the work: the upload's bar, file and "Almost done" line belong to the upload
+      // (uploadProgress sets them again after this). They used to stay under "Saving the course".
+      const view = this.view.value
+      if (view && (view.percent !== undefined || view.file !== undefined || view.detail !== undefined)) {
+        this.patchView({ percent: undefined, file: undefined, detail: undefined })
+      }
     }
   }
 
@@ -338,31 +344,10 @@ export class LoaderService {
     this.clearTimer('show')
     this.clearTimer('slow')
     const current = this.view.value
-    let finished = this.progress.value
-    if (finished && this.handoffStep) {
-      const id = this.handoffStep
-      finished = {
-        ...finished,
-        steps: finished.steps.map(step => (step.id === id && step.state === 'active' ? { ...step, state: 'done' } : step)),
-      }
-    }
+    const finished = this.withHandoffDone(this.progress.value)
     this.handoffStep = null
     if (current && current.phase === 'working') {
-      if (!current.visible) {
-        // Ended before it was drawn: there is nothing to take down.
-        this.view.next(null)
-      } else if (finished && finished.steps.length > 0 && finished.steps.every(step => step.state === 'done')) {
-        this.view.next({ ...current, phase: 'done', progress: finished })
-        this.hideTimer = setTimeout(() => this.leave(), LOADER_TIMING.doneHold)
-      } else {
-        const wait = LOADER_TIMING.minVisible - (Date.now() - this.shownAt)
-        if (wait > 0) {
-          this.view.next({ ...current, phase: 'ending' })
-          this.hideTimer = setTimeout(() => this.leave(), wait)
-        } else {
-          this.leave()
-        }
-      }
+      this.takeDown(current, finished)
     }
     // Cleared after the view has stopped following them, so a closing card keeps what it showed.
     if (finished) {
@@ -370,6 +355,39 @@ export class LoaderService {
     }
     if (this.label.value !== null) {
       this.label.next(null)
+    }
+  }
+
+  /** The steps with the handed-off step (handOff) ticked, if it is still running. */
+  private withHandoffDone(progress: LoaderProgress | null): LoaderProgress | null {
+    const id = this.handoffStep
+    if (!progress || !id) {
+      return progress
+    }
+    return {
+      ...progress,
+      steps: progress.steps.map(step => (step.id === id && step.state === 'active' ? { ...step, state: 'done' } : step)),
+    }
+  }
+
+  /** Close a working card: at once if never drawn, on its tick if every step is done, else after its minimum time. */
+  private takeDown(current: LoaderView, finished: LoaderProgress | null): void {
+    if (!current.visible) {
+      // Ended before it was drawn: there is nothing to take down.
+      this.view.next(null)
+      return
+    }
+    if (finished && finished.steps.length > 0 && finished.steps.every(step => step.state === 'done')) {
+      this.view.next({ ...current, phase: 'done', progress: finished })
+      this.hideTimer = setTimeout(() => this.leave(), LOADER_TIMING.doneHold)
+      return
+    }
+    const wait = LOADER_TIMING.minVisible - (Date.now() - this.shownAt)
+    if (wait > 0) {
+      this.view.next({ ...current, phase: 'ending' })
+      this.hideTimer = setTimeout(() => this.leave(), wait)
+    } else {
+      this.leave()
     }
   }
 

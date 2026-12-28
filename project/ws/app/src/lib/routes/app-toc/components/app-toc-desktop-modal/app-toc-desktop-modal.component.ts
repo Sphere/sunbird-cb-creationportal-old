@@ -1,7 +1,6 @@
 import { Component, Inject, OnInit } from '@angular/core'
 
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog'
-import { Router } from '@angular/router'
 
 // import { EditorService } from '@ws/author/src/lib/routing/modules/editor/services/editor.service'
 
@@ -18,7 +17,6 @@ export class AppTocDesktopModalComponent implements OnInit {
   addedCompetency!: any
   constructor(
     public dialogRef: MatDialogRef<AppTocDesktopModalComponent>,
-    private router: Router,
     // private editorService: EditorService,
     @Inject(MAT_DIALOG_DATA) public content: any,
   ) {}
@@ -32,10 +30,6 @@ export class AppTocDesktopModalComponent implements OnInit {
     if (this.content.type === 'COMPETENCY') {
       this.competencyData(this.content)
     }
-  }
-  showOrgprofile(orgId: string) {
-    this.dialogRef.close()
-    this.router.navigate(['/app/org-details'], { queryParams: { orgId } })
   }
   competencyData(data: any) {
     const combinedMap = new Map<string, any>()

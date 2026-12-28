@@ -17,7 +17,6 @@ describe('WebModuleComponent (route-view container)', () => {
     expect(comp.isErrorOccured).toBe(false)
     expect(comp.forPreview).toBe(false)
     expect(comp.webmoduleData).toBeNull()
-    expect(comp.discussionForumWidget).toBeNull()
     expect(comp.isPreviewMode).toBe(false)
     expect(comp.isTypeOfCollection).toBe(false)
     expect(comp.collectionId).toBeNull()

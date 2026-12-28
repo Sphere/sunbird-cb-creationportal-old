@@ -293,6 +293,15 @@ describe('CreateCourseComponent (self assessment and icon upload)', () => {
         expect(states(mocks)).toEqual(['create:active'])
       })
 
+      it('says "1 level" for a competency with one level', () => {
+        const { component, mocks } = build()
+        ready(component)
+        component.courseData.proficiency = competency({ levels: [{ levelNumber: 1, levelName: 'Basic' }] }) as any
+        mocks.svc.createV2.mockReturnValue(EMPTY)
+        component.createSelfAssessmentCourse()
+        expect(mocks.loaderService.startProgress.mock.calls[0][2]).toBe('Immunisation · 1 level')
+      })
+
       it('names the self assessment alone when it has no levels', () => {
         const { component, mocks } = build()
         ready(component)

@@ -17,8 +17,7 @@ type TUrl = undefined | 'none' | 'back' | string
   templateUrl: './btn-page-back.component.html',
   styleUrls: ['./btn-page-back.component.scss'],
   animations: [
-    trigger(
-      'enterAnimation', [
+    trigger('enterAnimation', [
       transition(':enter', [
         style({ transition: 'visibility 0s linear 0.23s, opacity 0.33s linear', opacity: 0 }),
         animate('300ms', style({ transition: 'visibility 0s linear 0.23s, opacity 0.33s linear', opacity: 1 })),
@@ -27,13 +26,11 @@ type TUrl = undefined | 'none' | 'back' | string
         style({ transition: 'visibility 0s linear 0.23s, opacity 0.33s linear', opacity: 1 }),
         animate('300ms', style({ transition: 'visibility 0s linear 0.23s, opacity 0.33s linear', opacity: 0 })),
       ]),
-    ]
-    ),
+    ]),
   ],
 })
-export class BtnPageBackComponent extends WidgetBaseComponent
-  implements OnInit, NsWidgetResolver.IWidgetData<{ url: TUrl }> {
-  @Input() widgetData: { url: TUrl, titles?: NsWidgetResolver.ITitle[] } = { url: 'none', titles: [] }
+export class BtnPageBackComponent extends WidgetBaseComponent implements OnInit, NsWidgetResolver.IWidgetData<{ url: TUrl }> {
+  @Input() widgetData: { url: TUrl; titles?: NsWidgetResolver.ITitle[] } = { url: 'none', titles: [] }
   presentUrl = ''
   @HostBinding('id')
   public id = 'nav-back'
@@ -54,17 +51,9 @@ export class BtnPageBackComponent extends WidgetBaseComponent
       this.hubsList = (instanceConfig.hubs || []).filter(i => i.active)
     }
     this.presentUrl = this.router.url
-
   }
 
   get backUrl(): { fragment?: string; routeUrl: string; queryParams: any } {
-
-    if (this.presentUrl === '/page/explore') {
-      return {
-        queryParams: undefined,
-        routeUrl: '/author/cbp',
-      }
-    }
     if (this.widgetData.url === 'home') {
       return {
         queryParams: undefined,
@@ -78,7 +67,8 @@ export class BtnPageBackComponent extends WidgetBaseComponent
         queryParams: this.btnBackSvc.getLastUrl(2).queryParams,
         routeUrl: this.btnBackSvc.getLastUrl(2).route,
       }
-    } if (this.widgetData.url === 'back') {
+    }
+    if (this.widgetData.url === 'back') {
       return {
         fragment: this.btnBackSvc.getLastUrl().fragment,
         queryParams: this.btnBackSvc.getLastUrl().queryParams,
@@ -86,9 +76,7 @@ export class BtnPageBackComponent extends WidgetBaseComponent
       }
     }
     if (this.widgetData.url !== 'back' && this.widgetData.url !== 'doubleBack') {
-
       this.btnBackSvc.checkUrl(this.widgetData.url)
-
     }
 
     return {

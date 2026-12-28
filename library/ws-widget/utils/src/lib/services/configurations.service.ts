@@ -10,7 +10,6 @@ import { NsAppsConfig, NsInstanceConfig, NsUser } from './configurations.model'
 
 import { IUserPreference } from './user-preference.model'
 
-
 let instanceConfigPath: string | null = window.location.host
 let locationHost: string | null = window.location.host
 
@@ -52,7 +51,6 @@ export class ConfigurationsService {
   userPreference: IUserPreference | null = null
   userProfile: NsUser.IUserProfile | null = null
   userProfileV2: NsUser.IUserProfile | null = null
-  nodebbUserProfile: NsUser.INodebbUserProfile | null = null
   isActive = true
 
   // created to store complete user details sent by pid

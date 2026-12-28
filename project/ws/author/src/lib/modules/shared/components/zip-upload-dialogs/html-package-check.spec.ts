@@ -160,6 +160,31 @@ describe('HTML package check', () => {
     expect(isKnownLibrary('js/required-fields.js', '')).toBe(false)
   })
 
+  it.each([
+    ['js/jquery.js', true],
+    ['JS/JQuery-3.6.0.min.js', true],
+    ['lib/jquery-ui-1.13.2.min.js', true],
+    ['d3.v7.min.mjs', true],
+    ['react-dom.production.min.js', true],
+    ['js/myjquery.js', false],
+    ['css/bootstrap.min.css', false],
+    ['js/jquery_plugin.js', false],
+  ])('knows %s as a library file: %s', (name, known) => {
+    expect(isKnownLibrary(name, '')).toBe(known)
+  })
+
+  it('reads CSS links with double, single or no quotes, and spaces inside', () => {
+    const css = 'a{background:url( "img/a.png" )} b{background:url(\'img/b.png\')} c{background:url(img/c.png )} d{background:url()}'
+    expect(references({ 'style.css': css }).map(ref => ref.url)).toEqual(['img/a.png', 'img/b.png', 'img/c.png'])
+  })
+
+  it('reads a long run of spaces and quotes quickly', () => {
+    const css = `a{background:url(${' '.repeat(50000)}'x${' '.repeat(50000)}`
+    const started = Date.now()
+    references({ 'style.css': css })
+    expect(Date.now() - started).toBeLessThan(500)
+  })
+
   it('lists at most a few files per finding, and says how many more', () => {
     const names = Array.from({ length: MAX_LISTED_FILES + 3 }, (_, i) => `img ${i}.png`)
     const report = analyseHtmlPackage(['index.html', ...names], { 'index.html': '' })

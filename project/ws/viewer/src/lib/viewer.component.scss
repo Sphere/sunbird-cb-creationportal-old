@@ -42,9 +42,10 @@
   line-height: normal;
 }
 .viewer-sidenav-container {
-  height: calc(100vh - 56px);
+  height: calc(100vh - 80px);
   &.with-review-bar {
-    height: calc(100vh - 104px);
+    // The 80px top bar plus the 48px review bar.
+    height: calc(100vh - 128px);
   }
 }
 

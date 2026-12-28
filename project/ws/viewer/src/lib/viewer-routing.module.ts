@@ -38,13 +38,6 @@ const routes: Routes = [
     },
   },
   {
-    path: 'dnd-quiz',
-    data: {
-      resourceType: 'dnd-quiz',
-    },
-    loadChildren: () => import('./routes/dnd-quiz/dnd-quiz.module').then(u => u.DndQuizModule),
-  },
-  {
     path: 'html/:resourceId',
     component: HtmlComponent,
     data: {
@@ -53,27 +46,6 @@ const routes: Routes = [
     resolve: {
       content: ViewerResolve,
     },
-  },
-  {
-    path: 'html-picker',
-    data: {
-      resourceType: 'html-picker',
-    },
-    loadChildren: () => import('./routes/html-picker/html-picker.module').then(u => u.HtmlPickerModule),
-  },
-  {
-    path: 'iap',
-    data: {
-      resourceType: 'iap',
-    },
-    loadChildren: () => import('./routes/iap/iap.module').then(u => u.IapModule),
-  },
-  {
-    path: 'interactive-exercise',
-    data: {
-      resourceType: 'interactive-exercise',
-    },
-    loadChildren: () => import('./routes/interactive-exercise/interactive-exercise.module').then(u => u.InteractiveExerciseModule),
   },
   {
     path: 'pdf/:resourceId',

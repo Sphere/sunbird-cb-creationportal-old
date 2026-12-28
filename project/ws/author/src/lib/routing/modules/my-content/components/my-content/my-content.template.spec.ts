@@ -12,6 +12,25 @@ const scss = readFileSync(join(__dirname, 'my-content.component.scss'), 'utf8')
 const liveHtml = html.replace(/<!--[\s\S]*?-->/g, '')
 const liveScss = scss.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '')
 
+describe('My Content wording follows the open list', () => {
+  const flat = liveHtml.replace(/\s+/g, ' ')
+
+  it('names a self assessment, not a course, in the search box on the self assessment side', () => {
+    expect(flat).not.toContain('Search by course name')
+    expect(flat).toContain('Search by {{ itemNoun }} name')
+    expect(flat).toContain(`[placeholder]="'Search by ' + itemNoun + ' name'"`)
+    expect(flat).toContain(`[attr.aria-label]="'Search by ' + itemNoun + ' name'"`)
+  })
+
+  it('picks the create button from the open list, not createCourseBtn', () => {
+    expect(flat).not.toContain('createCourseBtn')
+    expect(flat).toContain(`(click)="createCourse('courseWithLevel')" *ngIf="!isSelfAssessmentView"`)
+    expect(flat).toContain(`(click)="createCourse('selfAssessment')" *ngIf="isSelfAssessmentView"`)
+    expect(flat).toContain(`createCourse(isSelfAssessmentView ? 'selfAssessment' : 'courseWithLevel')`)
+    expect(flat).toContain(`isSelfAssessmentView ? 'Create a new self assessment' : 'Create a new course'`)
+  })
+})
+
 describe('My Content template', () => {
   it('has no static inline style attributes', () => {
     // Every former inline style is a class now; none were kept.

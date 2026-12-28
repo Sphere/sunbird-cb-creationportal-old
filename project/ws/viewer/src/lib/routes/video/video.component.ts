@@ -7,7 +7,6 @@ import { AccessControlService } from '@ws/author'
 import {
   NsContent,
   IWidgetsPlayerMediaData,
-  NsDiscussionForum,
   // WidgetContentService,
 } from '@ws-widget/collection'
 
@@ -39,7 +38,6 @@ export class VideoComponent implements OnInit, OnDestroy {
   isFetchingDataComplete = false
   isNotEmbed = true
   widgetResolverVideoData: NsWidgetResolver.IRenderConfigWithTypedData<IWidgetsPlayerMediaData> | null = null
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<NsDiscussionForum.IDiscussionForumInput> | null = null
   constructor(
     private activatedRoute: ActivatedRoute,
     private valueSvc: ValueService,
@@ -59,9 +57,6 @@ export class VideoComponent implements OnInit, OnDestroy {
         .getContent(this.activatedRoute.snapshot.paramMap.get('resourceId') || '')
         .subscribe(data => {
           this.videoData = data
-          if (this.videoData) {
-            this.formDiscussionForumWidget(this.videoData)
-          }
           this.widgetResolverVideoData = this.initWidgetResolverVideoData(this.videoData)
           let url = ''
           // if (this.videoData.artifactUrl.indexOf('/content-store/') > -1) {
@@ -98,9 +93,6 @@ export class VideoComponent implements OnInit, OnDestroy {
         async data => {
           this.widgetResolverVideoData = null
           this.videoData = data.content.data
-          if (this.videoData) {
-            this.formDiscussionForumWidget(this.videoData)
-          }
           this.widgetResolverVideoData = this.initWidgetResolverVideoData(this.videoData as any)
           // if (this.videoData && this.videoData.identifier) {
           //   if (this.activatedRoute.snapshot.queryParams.collectionId) {
@@ -224,20 +216,6 @@ export class VideoComponent implements OnInit, OnDestroy {
     }
   }
 
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
-  }
   // async fetchContinueLearning(collectionId: string, videoId: string): Promise<boolean> {
   //   return new Promise(resolve => {
   //     this.contentSvc.fetchContentHistory(collectionId).subscribe(

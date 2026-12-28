@@ -4,9 +4,7 @@ import { HttpClient } from '@angular/common/http'
 
 import { Subscription } from 'rxjs'
 
-import { NsContent, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
-
-import { NsWidgetResolver } from '@ws-widget/resolver'
+import { NsContent, WidgetContentService } from '@ws-widget/collection'
 
 import { ActivatedRoute } from '@angular/router'
 
@@ -29,7 +27,6 @@ export class ResourceCollectionComponent implements OnInit, OnDestroy {
   oldData: NsContent.IContent | null = null
   alreadyRaised = false
   resourceCollectionManifest: any
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<NsDiscussionForum.IDiscussionForumInput> | null = null
   constructor(
     private activatedRoute: ActivatedRoute,
     private contentSvc: WidgetContentService,
@@ -44,9 +41,6 @@ export class ResourceCollectionComponent implements OnInit, OnDestroy {
         this.resourceCollectionData = data.content.data
         if (this.alreadyRaised && this.oldData) {
           this.raiseEvent(WsEvents.EnumTelemetrySubType.Unloaded, this.oldData)
-        }
-        if (this.resourceCollectionData) {
-          this.formDiscussionForumWidget(this.resourceCollectionData)
         }
         if (this.resourceCollectionData && this.resourceCollectionData.artifactUrl.indexOf('content-store') >= 0) {
           await this.setS3Cookie(this.resourceCollectionData.identifier)
@@ -107,21 +101,6 @@ export class ResourceCollectionComponent implements OnInit, OnDestroy {
         .catch((_err: any) => {})
     }
     return manifestFile
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
   }
 
   raiseEvent(state: WsEvents.EnumTelemetrySubType, data: NsContent.IContent) {

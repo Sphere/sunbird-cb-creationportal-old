@@ -5,19 +5,7 @@ import { BtnAppsComponent } from './btn-apps/btn-apps.component'
 
 // Modules
 
-import { AuthorCardModule } from './author-card/author-card.module'
-
-import { AuthorCardComponent } from './author-card/author-card.component'
-
 import { BtnAppsModule } from './btn-apps/btn-apps.module'
-
-import { BtnCallComponent } from './btn-call/btn-call.component'
-
-import { BtnCallModule } from './btn-call/btn-call.module'
-
-import { BtnCatalogComponent } from './btn-catalog/btn-catalog.component'
-
-import { BtnCatalogModule } from './btn-catalog/btn-catalog.module'
 
 import { BtnContentLikeComponent } from './btn-content-like/btn-content-like.component'
 
@@ -41,17 +29,11 @@ import { BtnFullscreenModule } from './btn-fullscreen/btn-fullscreen.module'
 
 import { BtnPageBackComponent } from './btn-page-back/btn-page-back.component'
 
-import { BtnPageBackNavModule } from './btn-page-back-nav/btn-page-back-nav.module'
-
 import { BtnPageBackModule } from './btn-page-back/btn-page-back.module'
 
 import { BtnProfileComponent } from './btn-profile/btn-profile.component'
 
 import { BtnProfileModule } from './btn-profile/btn-profile.module'
-
-import { CardBreadcrumbComponent } from './card-breadcrumb/card-breadcrumb.component'
-
-import { CardBreadcrumbModule } from './card-breadcrumb/card-breadcrumb.module'
 
 import { CardContentComponent } from './card-content/card-content.component'
 
@@ -67,43 +49,11 @@ import { CardContentModule } from './card-content/card-content.module'
 
 // import { CardBrowseCourseModule } from './card-browse-course/card-browse-course.module'
 
-// import { CardHomeDiscussModule } from './card-home-discuss/card-home-discuss.module'
-
 import { ROOT_WIDGET_CONFIG } from './collection.config'
-
-import { ContentStripMultipleComponent } from './content-strip-multiple/content-strip-multiple.component'
-
-import { ContentStripMultipleModule } from './content-strip-multiple/content-strip-multiple.module'
-
-import { ContentStripSingleComponent } from './content-strip-single/content-strip-single.component'
-
-import { ContentStripSingleModule } from './content-strip-single/content-strip-single.module'
 
 import { ErrorResolverComponent } from './error-resolver/error-resolver.component'
 
 import { ErrorResolverModule } from './error-resolver/error-resolver.module'
-
-import { GridLayoutComponent } from './grid-layout/grid-layout.component'
-
-import { GridLayoutModule } from './grid-layout/grid-layout.module'
-
-import { ImageMapResponsiveComponent } from './image-map-responsive/image-map-responsive.component'
-
-import { ImageMapResponsiveModule } from './image-map-responsive/image-map-responsive.module'
-
-import { IntranetSelectorComponent } from './intranet-selector/intranet-selector.component'
-
-import { IntranetSelectorModule } from './intranet-selector/intranet-selector.module'
-
-import { ActivityStripMultipleModule } from './activity-strip-multiple/activity-strip-multiple.module'
-
-import { ActivityStripMultipleComponent } from './activity-strip-multiple/activity-strip-multiple.component'
-
-import { PageComponent } from './page/page.component'
-
-import { PageModule } from './page/page.module'
-
-import { PickerContentModule } from './picker-content/picker-content.module'
 
 import { PlayerAudioComponent } from './player-audio/player-audio.component'
 
@@ -113,37 +63,19 @@ import { PlayerPdfComponent } from './player-pdf/player-pdf.component'
 
 import { PlayerPdfModule } from './player-pdf/player-pdf.module'
 
-import { PlayerSlidesComponent } from './player-slides/player-slides.component'
-
-import { PlayerSlidesModule } from './player-slides/player-slides.module'
-
 import { PlayerVideoComponent } from './player-video/player-video.component'
 
 import { PlayerVideoModule } from './player-video/player-video.module'
-
-import { PlayerWebPagesComponent } from './player-web-pages/player-web-pages.component'
-
-import { PlayerWebPagesModule } from './player-web-pages/player-web-pages.module'
 
 import { PlayerYoutubeComponent } from './player-youtube/player-youtube.component'
 
 import { PlayerYoutubeModule } from './player-youtube/player-youtube.module'
 
-import { SelectorResponsiveComponent } from './selector-responsive/selector-responsive.component'
-
-import { SelectorResponsiveModule } from './selector-responsive/selector-responsive.module'
-
 // import { CardNetworkHomeComponent } from './card-network-home/card-network-home.component'
-
-// import { CardHomeDiscussComponent } from './card-home-discuss/card-home-discuss.component'
 
 // import { CardBrowseCourseComponent } from './card-browse-course/card-browse-course.component'
 
 // import { CardNetworkHomeModule } from './card-network-home/card-network-home.module'
-
-// import { DiscussStripMultipleComponent } from './discuss-strip-multiple/discuss-strip-multiple.component'
-
-// import { DiscussStripMultipleModule } from './discuss-strip-multiple/discuss-strip-multiple.module'
 
 // import { CardActivityComponent } from './card-activity/card-activity.component'
 
@@ -157,26 +89,17 @@ import { CardTableModule } from './card-table/card-table.module'
 
 import { CardTableComponent } from './card-table/card-table.component'
 
-import { DiscussionForumModule } from './discussion-forum/discussion-forum.module'
-
-import { DiscussionForumComponent } from './discussion-forum/components/discussion-forum/discussion-forum.component'
-
 // import { UserListDisplayComponent } from './ui-table/components/user-list-display/user-list-display.component'
 
 export const WIDGET_REGISTERED_MODULES = [
-  AuthorCardModule,
   BtnAppsModule,
-  BtnCallModule,
-  BtnCatalogModule,
 
   BtnContentDownloadModule,
   BtnContentLikeModule,
   BtnContentShareModule,
   BtnFullscreenModule,
-  BtnPageBackNavModule,
   BtnPageBackModule,
   BtnProfileModule,
-  CardBreadcrumbModule,
   CardContentModule,
   CardTableModule,
   // CardLearnModule,
@@ -184,50 +107,21 @@ export const WIDGET_REGISTERED_MODULES = [
   // CardNetworkModule,
 
   // CardBrowseCourseModule,
-  // CardHomeDiscussModule,
   // UITableModule,
-  ContentStripMultipleModule,
-  ContentStripSingleModule,
-  DiscussionForumModule,
   LeftMenuModule,
-  PickerContentModule,
   PlayerAudioModule,
   PlayerPdfModule,
-  PlayerSlidesModule,
   PlayerVideoModule,
-  PlayerWebPagesModule,
   PlayerYoutubeModule,
-  PageModule,
-  SelectorResponsiveModule,
-  GridLayoutModule,
   ErrorResolverModule,
   BtnFeatureModule,
-  ImageMapResponsiveModule,
-  IntranetSelectorModule,
-
-  ActivityStripMultipleModule,
 ]
 
 export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] = [
   {
-    widgetType: ROOT_WIDGET_CONFIG.authorCard._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.authorCard.default,
-    component: AuthorCardComponent,
-  },
-  {
     widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
     widgetSubType: ROOT_WIDGET_CONFIG.actionButton.apps,
     component: BtnAppsComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.actionButton.call,
-    component: BtnCallComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.actionButton.catalog,
-    component: BtnCatalogComponent,
   },
   {
     widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
@@ -267,11 +161,6 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
 
   {
     widgetType: ROOT_WIDGET_CONFIG.card._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.card.breadcrumb,
-    component: CardBreadcrumbComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.card._type,
     widgetSubType: ROOT_WIDGET_CONFIG.card.content,
     component: CardContentComponent,
   },
@@ -281,24 +170,9 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
     component: CardTableComponent,
   },
   {
-    widgetType: ROOT_WIDGET_CONFIG.contentStrip._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.contentStrip.multiStrip,
-    component: ContentStripMultipleComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.contentStrip._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.contentStrip.singleStrip,
-    component: ContentStripSingleComponent,
-  },
-  {
     widgetType: ROOT_WIDGET_CONFIG.menus._type,
     widgetSubType: ROOT_WIDGET_CONFIG.menus.leftMenu,
     component: LeftMenuComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.activityStrip._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.activityStrip.multipleStrip,
-    component: ActivityStripMultipleComponent,
   },
   {
     widgetType: ROOT_WIDGET_CONFIG.player._type,
@@ -312,45 +186,15 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
   },
   {
     widgetType: ROOT_WIDGET_CONFIG.player._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.player.slides,
-    component: PlayerSlidesComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.player._type,
     widgetSubType: ROOT_WIDGET_CONFIG.player.video,
     component: PlayerVideoComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.player._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.player.webPages,
-    component: PlayerWebPagesComponent,
   },
   {
     widgetType: ROOT_WIDGET_CONFIG.player._type,
     widgetSubType: ROOT_WIDGET_CONFIG.player.youtube,
     component: PlayerYoutubeComponent,
   },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.page._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.page.standard,
-    component: PageComponent,
-  },
 
-  {
-    widgetType: ROOT_WIDGET_CONFIG.selector._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.selector.responsive,
-    component: SelectorResponsiveComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.discussionForum._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.discussionForum.discussionForum,
-    component: DiscussionForumComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.layout._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.layout.grid,
-    component: GridLayoutComponent,
-  },
   {
     widgetType: ROOT_WIDGET_CONFIG.errorResolver._type,
     widgetSubType: ROOT_WIDGET_CONFIG.errorResolver.errorResolver,
@@ -360,16 +204,6 @@ export const WIDGET_REGISTRATION_CONFIG: NsWidgetResolver.IRegistrationConfig[] 
     widgetType: ROOT_WIDGET_CONFIG.actionButton._type,
     widgetSubType: ROOT_WIDGET_CONFIG.actionButton.feature,
     component: BtnFeatureComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.imageMap._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.imageMap.imageMapResponsive,
-    component: ImageMapResponsiveComponent,
-  },
-  {
-    widgetType: ROOT_WIDGET_CONFIG.selector._type,
-    widgetSubType: ROOT_WIDGET_CONFIG.selector.intranet,
-    component: IntranetSelectorComponent,
   },
   // {
   //   widgetType: ROOT_WIDGET_CONFIG.selector._type,

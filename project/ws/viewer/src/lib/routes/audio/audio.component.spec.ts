@@ -60,14 +60,13 @@ describe('AudioComponent', () => {
       expect(c.isScreenSizeSmall).toBe(true)
     })
 
-    it('populates audioData, discussion forum and widget resolver data', async () => {
+    it('populates audioData and widget resolver data', async () => {
       const c = build()
       c.ngOnInit()
       await Promise.resolve()
       await Promise.resolve()
       expect(c.audioData).toBeTruthy()
       expect((c.audioData as any).identifier).toBe('audio-1')
-      expect(c.discussionForumWidget).toBeTruthy()
       expect(c.widgetResolverAudioData).toBeTruthy()
       expect((c.widgetResolverAudioData as any).widgetData.identifier).toBe('audio-1')
       expect(c.isFetchingDataComplete).toBe(true)
@@ -155,16 +154,6 @@ describe('AudioComponent', () => {
       expect(res.widgetType).toBe('player')
       expect(res.widgetSubType).toBe('playerAudio')
       expect(res.widgetData.continueLearning).toBe(true)
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('builds the discussion forum widget config', () => {
-      const c = build()
-      c.formDiscussionForumWidget({ description: 'd', identifier: 'id', name: 'n' } as any)
-      expect(c.discussionForumWidget).toBeTruthy()
-      expect((c.discussionForumWidget as any).widgetData.id).toBe('id')
-      expect((c.discussionForumWidget as any).widgetType).toBe('discussionForum')
     })
   })
 

@@ -217,7 +217,7 @@ describe('TncComponent', () => {
 
       component.acceptTnc(template)
 
-      expect(router.navigate).toHaveBeenCalledWith(['page', 'home'])
+      expect(router.navigate).toHaveBeenCalledWith(['/author/cbp/me'])
       expect(matDialog.open).not.toHaveBeenCalled()
     })
 
@@ -237,7 +237,7 @@ describe('TncComponent', () => {
       afterClosed$.next(true)
       expect(configSvc.userUrl).toBe('')
       expect(router.navigateByUrl).toHaveBeenCalledWith('')
-      expect(router.navigate).not.toHaveBeenCalledWith(['page', 'home'])
+      expect(router.navigate).not.toHaveBeenCalledWith(['/author/cbp/me'])
     })
 
     it('sends the user home when they decline to resume', () => {
@@ -248,7 +248,7 @@ describe('TncComponent', () => {
       afterClosed$.next(false)
 
       expect(configSvc.userUrl).toBe('')
-      expect(router.navigate).toHaveBeenCalledWith(['page', 'home'])
+      expect(router.navigate).toHaveBeenCalledWith(['/author/cbp/me'])
     })
 
     it('reports a failure to accept', () => {
