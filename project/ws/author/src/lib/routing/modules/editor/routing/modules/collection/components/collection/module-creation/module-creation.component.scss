@@ -971,6 +971,8 @@ textarea.module-input {
 .scroll-bar {
   max-height: 66vh;
   overflow-y: scroll;
+  // Cards always fit the panel's width now; never offer a sideways scrollbar.
+  overflow-x: hidden;
 }
 .left-block-container {
   display: flex;
@@ -2537,9 +2539,25 @@ textarea[readonly] {
   flex: 1 1 auto;
 }
 
-// Long resource names wrap instead of running off the row.
+// Long resource names wrap instead of running off the row. A name with no spaces (an
+// uploaded file's id, "do_1137…guideforusing…") has no place to wrap, so it may break
+// anywhere: it used to push the card wider than the panel and show a sideways scrollbar.
 .mc-wrap {
   white-space: normal;
+  overflow-wrap: anywhere;
+  min-width: 0;
+
+  .btn-reset {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}
+
+// The name column of a resource card takes the room left by the drag handle and the
+// download button, and may shrink below its longest word.
+.heading-resource .resource-block {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 // Muted helper text under a field ("A link can be a URL…", "Course Thumbnail").
