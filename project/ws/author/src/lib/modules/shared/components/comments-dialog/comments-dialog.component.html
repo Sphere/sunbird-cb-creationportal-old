@@ -4,7 +4,7 @@
     <div class="cd-header-left">
       <span class="cd-header-icon"><mat-icon>publish</mat-icon></span>
       <div class="cd-titles">
-        <h2 class="cd-title" id="cd-title">Publishing Course</h2>
+        <h2 class="cd-title" id="cd-title">Publishing {{ itemTitle }}</h2>
         @if (contentMeta?.name) {
           <p class="cd-subtitle" [title]="contentMeta.name">{{ contentMeta.name }}</p>
         }
@@ -111,7 +111,7 @@
         [title]="showPublishCBPBtn ? '' : 'Available once every resource is Live'"
         (click)="publishCourse()"
       >
-        <mat-icon>check_circle</mat-icon> {{ publishingCourse ? 'Publishing the course…' : 'Publish Course' }}
+        <mat-icon>check_circle</mat-icon> {{ publishingCourse ? 'Publishing the ' + itemNoun + '…' : 'Publish ' + itemTitle }}
       </button>
     </div>
   </div>
@@ -123,7 +123,7 @@
     <div class="cd-header-left">
       <span class="cd-header-icon"><mat-icon>rate_review</mat-icon></span>
       <div class="cd-titles">
-        <h2 class="cd-title" id="cd-title">Reviewing Course</h2>
+        <h2 class="cd-title" id="cd-title">Reviewing {{ itemTitle }}</h2>
         @if (contentMeta?.name) {
           <p class="cd-subtitle" [title]="contentMeta.name">{{ contentMeta.name }}</p>
         }

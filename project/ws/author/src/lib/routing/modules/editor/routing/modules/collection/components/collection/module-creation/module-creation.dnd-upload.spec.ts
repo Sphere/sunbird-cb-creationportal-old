@@ -544,6 +544,34 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
       expect(component.profanityCheckAPICall).not.toHaveBeenCalled()
     })
 
+    it('keeps a video the server accepted when drawing its preview throws', () => {
+      const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {})
+      cdr.detectChanges.mockImplementation(() => {
+        throw new Error('preview broke')
+      })
+      component.mimeType = 'video/mp4'
+      uploadService.upload.mockReturnValue(of({ artifactUrl: 'https://cdn/bucket/clip.mp4' }))
+      component.upload()
+      expect(component.fileUploadForm.controls.artifactUrl.value).toBe('https://cdn/bucket/clip.mp4')
+      expect(component.fileUploadForm.controls.transcoding.value).toEqual(expect.objectContaining({ status: 'STARTED' }))
+      expectNotified(Notify.UPLOAD_SUCCESS)
+      expect(component.saveAfterUpload).toHaveBeenCalledTimes(1)
+      expect(errorLog).toHaveBeenCalledWith('Showing the uploaded video failed', expect.any(Error))
+      errorLog.mockRestore()
+    })
+
+    it('does not fail the upload when the picked file is gone by the time it answers', () => {
+      component.mimeType = 'video/mp4'
+      uploadService.upload.mockReturnValue(of({ artifactUrl: 'https://cdn/bucket/clip.mp4' }))
+      const answer = new Subject<any>()
+      uploadService.upload.mockReturnValue(answer)
+      component.upload()
+      component.file = null
+      answer.next({ artifactUrl: 'https://cdn/bucket/clip.mp4' })
+      expect(component.fileUploadForm.controls.size.value).toBe(0)
+      expect(component.canUpdate).toBe(true)
+    })
+
     it('handles a video upload with no mounted player', () => {
       component.videoPlayer = undefined as any
       component.mimeType = 'video/mp4'
@@ -587,7 +615,10 @@ describe('ModuleCreationComponent (drag-drop and uploads)', () => {
       component.mimeType = 'application/pdf'
       component.uploadFileName = 'doc.pdf'
       uploadService.upload.mockReturnValue(throwError(() => new Error('network')))
+      const errorLog = jest.spyOn(console, 'error').mockImplementation(() => {})
       component.upload()
+      expect(errorLog).toHaveBeenCalledWith('Uploading the file failed', expect.any(Error))
+      errorLog.mockRestore()
       expect(component.uploadFileName).toBe('')
       expect(component.file).toBeNull()
       expectNotified(Notify.UPLOAD_FILE_ERROR)

@@ -5497,10 +5497,16 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           }
           if (this.mimeType === 'video/mp4') {
             this.uploadVideoUrl = artifactUrl
-            this.cdr.detectChanges() // Ensure template updates before manipulating the DOM
-            if (this.videoPlayer) {
-              const videoElement = this.videoPlayer.nativeElement
-              videoElement.load()
+            // Showing the preview is not part of the upload: if drawing it throws, the file is
+            // still uploaded. This used to fail the whole upload ("There is a problem with the
+            // uploaded file") after the server had already accepted it (200).
+            try {
+              this.cdr.detectChanges() // Ensure template updates before manipulating the DOM
+              if (this.videoPlayer) {
+                this.videoPlayer.nativeElement.load()
+              }
+            } catch (error: unknown) {
+              console.error('Showing the uploaded video failed', error)
             }
           }
 
@@ -5527,7 +5533,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           }
 
           this.fileUploadForm.controls.duration.setValue(this.duration)
-          this.fileUploadForm.controls.size.setValue((this.file as File).size)
+          this.fileUploadForm.controls.size.setValue(this.file ? this.file.size : 0)
           this.canUpdate = true
         }),
         mergeMap(v => {
@@ -5555,7 +5561,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           })
           console.log('uploadVideoUrl', this.uploadVideoUrl)
         },
-        () => {
+        (error: unknown) => {
+          // Logged so the cause can be found: the message below is the same for every failure.
+          console.error('Uploading the file failed', error)
           this.loader.changeLoad.next(false)
           this.uploadFileName = ''
           this.clearFilePreview()

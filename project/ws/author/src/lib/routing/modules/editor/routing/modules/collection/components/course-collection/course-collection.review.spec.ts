@@ -339,6 +339,18 @@ describe('CourseCollectionComponent (review and publish workflow)', () => {
       expect(component.changeStatusToDraft).toHaveBeenCalledWith('Content Rejected')
     })
 
+    it('names a course a course', () => {
+      expect(component.itemNoun).toBe('course')
+    })
+
+    it('names a self assessment by what it is, from its data or its route', () => {
+      contentService.getOriginalMeta.mockReturnValue(meta({ competency: true }))
+      expect(component.itemNoun).toBe('self assessment')
+      contentService.getOriginalMeta.mockReturnValue(meta())
+      component.isSelfAssessment = true
+      expect(component.itemNoun).toBe('self assessment')
+    })
+
     it('does nothing when the course has no children', async () => {
       contentService.getOriginalMeta.mockReturnValue(meta({ children: [] }))
       await component.finalCall('acceptConent')
