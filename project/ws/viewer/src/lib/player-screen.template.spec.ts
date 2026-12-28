@@ -32,9 +32,17 @@ describe('player screen', () => {
       expect(html).toContain('class="vt-name"')
     })
 
+    // One logo style for every top bar, kept globally; the player used a drifted copy (48px,
+    // squeezed to 74px wide by the global img max-width).
+    it('uses the shared header logo', () => {
+      expect(html).toContain('class="ws-header-logo"')
+      expect(scss).not.toContain('.logo-style')
+    })
+
     it('is exactly the height the viewer below allows for', () => {
-      expect(scss).toMatch(/\.viewer-navbar \{[\s\S]*?height: 56px;/)
-      expect(read('viewer.component.scss')).toContain('calc(100vh - 56px)')
+      expect(scss).toMatch(/\.viewer-navbar \{[\s\S]*?height: 80px;/)
+      expect(read('viewer.component.scss')).toContain('calc(100vh - 80px)')
+      expect(read('viewer.component.scss')).toContain('calc(100vh - 128px)')
     })
   })
 
@@ -70,6 +78,12 @@ describe('player screen', () => {
 
   describe('contents panel', () => {
     const html = noComments(read('components/viewer-toc/viewer-toc.component.html'))
+
+    it('calls a self assessment a self assessment, not a course', () => {
+      expect(html).toContain("{{ isSelfAssessment ? 'Self assessment contents' : 'Course contents' }}")
+      // A self assessment is made of levels, so the count says levels, not resources.
+      expect(html).toContain("isSelfAssessment ? (queue.length === 1 ? 'level' : 'levels')")
+    })
 
     it('heads the list with the course, its size and the open position', () => {
       expect(html).toContain('<header class="toc-head">')

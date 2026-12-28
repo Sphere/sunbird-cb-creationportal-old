@@ -16,6 +16,9 @@ describe('course-header template', () => {
     expect(html).not.toMatch(/<mat-icon[^>]*\(click\)/)
     expect(html).toContain('{{ backNavLabel }}')
     expect(html).toContain('Back to dashboard')
+    // The question builder always shows the computed label, never the fixed dashboard one.
+    expect(html).toContain('*ngIf="!isEditMetaPage || inQuestionBuilder"')
+    expect(html).toContain('*ngIf="isEditMetaPage && !inQuestionBuilder"')
   })
 
   it('moved the former inline styles into classes', () => {

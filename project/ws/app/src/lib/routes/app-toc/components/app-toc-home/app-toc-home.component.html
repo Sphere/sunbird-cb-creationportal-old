@@ -212,7 +212,7 @@
           routerLinkActive
           #chaptersLink="routerLinkActive"
           [active]="chaptersLink.isActive"
-          >Chapters</a
+          >{{ isSelfAssessment ? 'Levels' : 'Chapters' }}</a
         >
       </nav>
       <mat-tab-nav-panel #tocPanel class="toc-panel">

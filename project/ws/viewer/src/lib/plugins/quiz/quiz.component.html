@@ -6,6 +6,7 @@
   [timeLimit]="quizJson?.timeLimit"
   [noOfQuestions]="quizJson?.questions?.length"
   [isAssessment]="!!quizJson?.isAssessment"
+  [passPercentage]="quizJson?.passPercentage"
   (userSelection)="overViewed($event)"
 ></viewer-overview>
 

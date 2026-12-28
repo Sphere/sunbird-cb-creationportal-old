@@ -71,15 +71,6 @@ describe('BtnPageBackComponent', () => {
   })
 
   describe('backUrl getter', () => {
-    it('routes to author cbp when on the explore page', () => {
-      component.presentUrl = '/page/explore'
-
-      expect(component.backUrl).toEqual({
-        queryParams: undefined,
-        routeUrl: '/author/cbp',
-      })
-    })
-
     it('routes to author cbp when widget url is home', () => {
       component.widgetData = { url: 'home' }
 

@@ -974,6 +974,17 @@ describe('ModuleCreationComponent (resource authoring)', () => {
       component.resourceLinkForm.controls.name.setValue('My quiz')
       await component.addAssessment()
       expect(initService.updateAssessment).not.toHaveBeenCalled()
+      expect(loader.changeLoadState).toHaveBeenLastCalledWith(false)
+    })
+
+    // The loader used to stay up over the builder for good when the rename failed.
+    it('clears the loader and says so when the rename fails', async () => {
+      editorService.updateNewContentV3.mockReturnValue(throwError(() => new Error('500')))
+      component.resourceLinkForm.controls.name.setValue('My quiz')
+      await component.addAssessment()
+      expect(initService.updateAssessment).not.toHaveBeenCalled()
+      expect(loader.changeLoadState).toHaveBeenLastCalledWith(false)
+      expect(snackBar.open).toHaveBeenCalledWith('Could not open the question builder. Please try again.', '', { duration: 3000 })
     })
   })
 

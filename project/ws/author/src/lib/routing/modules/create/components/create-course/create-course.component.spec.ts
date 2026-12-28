@@ -240,22 +240,6 @@ describe('CreateCourseComponent', () => {
     })
   })
 
-  describe('navigateTo', () => {
-    it('navigates to features', () => {
-      const router = { navigate: jest.fn(), navigateByUrl: jest.fn() }
-      const { component } = build({ router })
-      component.navigateTo('features')
-      expect(router.navigate).toHaveBeenCalledWith(['/app/features'])
-    })
-
-    it('does nothing for an unknown param', () => {
-      const router = { navigate: jest.fn(), navigateByUrl: jest.fn() }
-      const { component } = build({ router })
-      component.navigateTo('other')
-      expect(router.navigate).not.toHaveBeenCalled()
-    })
-  })
-
   describe('triggerNext', () => {
     it('is a no-op in self-assessment mode', () => {
       const { component } = build()

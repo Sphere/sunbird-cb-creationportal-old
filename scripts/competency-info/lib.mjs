@@ -19,7 +19,8 @@
  * "Level 5 : - ...", "L1 ...". The number must be the first thing after "Level"/"L", so a topic
  * name such as "LAM" or "IUCD/PPIUCD" never reads as a level.
  */
-const LEVEL_NAME = /^\s*(?:level|lvl|l)\s*(\d+)(?!\d)\s*(?:[:\-\u2013\u2014.)]\s*)*([\s\S]*)$/i
+const LEVEL_NAME = /^\s*(?:level|lvl|l)\s*(\d+)(?!\d)([\s\S]*)$/i
+const LEVEL_SEPARATORS = /^[\s:\-\u2013\u2014.)]+/
 
 /** Statuses that have a published (learner-facing) version. */
 export const LIVE_STATUSES = ['Live', 'Unlisted']
@@ -39,7 +40,7 @@ export function levelFromName(name) {
   if (!match) {
     return null
   }
-  return { level: Number(match[1]), name: (match[2] ?? '').trim() }
+  return { level: Number(match[1]), name: (match[2] ?? '').replace(LEVEL_SEPARATORS, '').trim() }
 }
 
 const byLevel = (a, b) => a.level - b.level || a.identifier.localeCompare(b.identifier)

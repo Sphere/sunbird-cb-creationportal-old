@@ -76,14 +76,13 @@ describe('HtmlComponent', () => {
   })
 
   describe('ngOnInit (route-data branch)', () => {
-    it('resolves the content, wires the discussion widget and finishes', async () => {
+    it('resolves the content and finishes', async () => {
       component.ngOnInit()
       await flush()
 
       expect(component.uuid).toBe('u1')
       expect(component.htmlData).toBeTruthy()
       expect(component.htmlData!.identifier).toBe('do_1')
-      expect(component.discussionForumWidget).toBeTruthy()
       expect(component.alreadyRaised).toBe(true)
       expect(component.isFetchingDataComplete).toBe(true)
       expect(eventSvc.dispatchEvent).toHaveBeenCalled()
@@ -147,7 +146,7 @@ describe('HtmlComponent', () => {
       activatedRoute.snapshot.queryParamMap = paramMap({ preview: 'true' })
     })
 
-    it('fetches preview content and disables the discussion widget', async () => {
+    it('fetches preview content', async () => {
       component = build()
 
       component.ngOnInit()
@@ -157,7 +156,6 @@ describe('HtmlComponent', () => {
       expect(viewerSvc.getContent).toHaveBeenCalledWith('do_1')
       expect(component.htmlData).toBeTruthy()
       expect(component.htmlData!.artifactUrl).toBe('https://cdn.example.com/a')
-      expect(component.discussionForumWidget!.widgetData.isDisabled).toBe(true)
     })
 
     it('previews a resource that has no file uploaded yet instead of throwing', async () => {
@@ -187,25 +185,6 @@ describe('HtmlComponent', () => {
       await flush()
 
       expect(component.htmlData).toBeNull()
-    })
-  })
-
-  describe('formDiscussionForumWidget', () => {
-    it('builds the discussion forum widget config', () => {
-      component.formDiscussionForumWidget(content() as any)
-
-      expect(component.discussionForumWidget).toEqual({
-        widgetData: {
-          description: 'desc',
-          id: 'do_1',
-          name: NsDiscussionForumName(),
-          title: 'An HTML resource',
-          initialPostCount: 2,
-          isDisabled: false,
-        },
-        widgetSubType: 'discussionForum',
-        widgetType: 'discussionForum',
-      })
     })
   })
 
@@ -338,10 +317,3 @@ describe('HtmlComponent', () => {
     })
   })
 })
-
-function NsDiscussionForumName(): any {
-  // The component uses NsDiscussionForum.EDiscussionType.LEARNING for the widget name.
-  // Resolved lazily to avoid an unused static import mismatch across versions.
-  const mod = require('@ws-widget/collection')
-  return mod.NsDiscussionForum.EDiscussionType.LEARNING
-}

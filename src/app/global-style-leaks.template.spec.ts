@@ -92,14 +92,9 @@ describe('scoped Material overrides', () => {
     expect(scss).not.toMatch(/\.mat-(mdc-)?(radio|list|pseudo-checkbox)/)
   })
 
-  it('the authoring home sidebars pad only their own expansion panels', () => {
-    for (const path of [
-      'project/ws/author/src/lib/routing/modules/home/components/home/home.component.scss',
-      'project/ws/author/src/lib/routing/modules/home/components/content-detail/components/content-detail-home/content-detail-home.component.scss',
-    ]) {
-      const scss = read(path)
-      expect(scss).not.toMatch(globalMaterialRule)
-      expect(scss).toContain(':host ::ng-deep .mat-expansion-panel-body {')
-    }
+  it('the authoring home sidebar pads only its own expansion panels', () => {
+    const scss = read('project/ws/author/src/lib/routing/modules/home/components/home/home.component.scss')
+    expect(scss).not.toMatch(globalMaterialRule)
+    expect(scss).toContain(':host ::ng-deep .mat-expansion-panel-body {')
   })
 })

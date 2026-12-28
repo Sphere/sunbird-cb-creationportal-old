@@ -1,6 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core'
 
-import { NsContent, IWidgetsPlayerMediaData, NsDiscussionForum } from '@ws-widget/collection'
+import { NsContent, IWidgetsPlayerMediaData } from '@ws-widget/collection'
 
 import { NsWidgetResolver } from '@ws-widget/resolver'
 
@@ -21,12 +21,7 @@ export class AudioComponent implements OnInit {
   @Input() isFetchingDataComplete = false
   @Input() isNotEmbed = true
   @Input() audioData: NsContent.IContent | null = null
-  @Input() widgetResolverAudioData: NsWidgetResolver.IRenderConfigWithTypedData<
-    IWidgetsPlayerMediaData
-  > | null = null
-  @Input() discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
+  @Input() widgetResolverAudioData: NsWidgetResolver.IRenderConfigWithTypedData<IWidgetsPlayerMediaData> | null = null
   @Input() isPreviewMode = false
   @Input() forPreview = false
   isTypeOfCollection = false
@@ -35,13 +30,15 @@ export class AudioComponent implements OnInit {
   prevResourceUrl: string | null = null
   nextResourceUrl: string | null = null
 
-  constructor(private activatedRoute: ActivatedRoute, private configSvc: ConfigurationsService,
-    private viewerDataSvc: PlayerStateService) { }
+  constructor(
+    private activatedRoute: ActivatedRoute,
+    private configSvc: ConfigurationsService,
+    private viewerDataSvc: PlayerStateService,
+  ) {}
 
   ngOnInit() {
     if (this.configSvc.restrictedFeatures) {
-      this.isRestricted =
-        !this.configSvc.restrictedFeatures.has('disscussionForum')
+      this.isRestricted = !this.configSvc.restrictedFeatures.has('disscussionForum')
     }
     this.isTypeOfCollection = this.activatedRoute.snapshot.queryParams.collectionType ? true : false
 

@@ -47,7 +47,6 @@ describe('ROOT_WIDGET_CONFIG', () => {
     expect(ROOT_WIDGET_CONFIG.selector.responsive).toBe('selectorResponsive')
     expect(ROOT_WIDGET_CONFIG.selector.intranet).toBe('intranetResponsive')
 
-    expect(ROOT_WIDGET_CONFIG.discussionForum._type).toBe('discussionForum')
     expect(ROOT_WIDGET_CONFIG.errorResolver._type).toBe('errorResolver')
     expect(ROOT_WIDGET_CONFIG.imageMap.imageMapResponsive).toBe('imageMapResponsive')
     expect(ROOT_WIDGET_CONFIG.table.cardTable).toBe('cardTable')

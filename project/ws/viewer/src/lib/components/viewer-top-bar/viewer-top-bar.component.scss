@@ -1,13 +1,14 @@
 @import 'ws-mixins';
 
-// 56px exactly: the viewer below sizes itself to calc(100vh - 56px).
+// 80px, the same top bar as the dashboard and the course editor; the viewer below sizes itself
+// to calc(100vh - 80px).
 .viewer-navbar {
   display: flex;
   align-items: center;
   gap: 16px;
-  height: 56px;
-  min-height: 56px;
-  padding: 0 16px 0 20px;
+  height: 80px;
+  min-height: 80px;
+  padding: 0 16px;
   box-shadow: 0 1px 0 rgba(15, 23, 42, 0.12);
   font-family: Roboto, sans-serif;
 }
@@ -18,11 +19,7 @@
   flex-shrink: 0;
 }
 
-.logo-style {
-  height: auto;
-  max-height: 36px;
-  filter: brightness(3);
-}
+// The logo is styled once, globally: .ws-header-logo in src/styles/_ws-header.scss.
 
 .vt-divider {
   width: 1px;

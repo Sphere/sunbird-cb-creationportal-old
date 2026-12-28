@@ -155,6 +155,45 @@ describe('MyContentComponent (tab state)', () => {
     })
   })
 
+  describe('what the open list holds (search box and create buttons)', () => {
+    const selfStatuses = [
+      'selfAssessmentDraft',
+      'selfSentForReview',
+      'selfToPublishedCourse',
+      'selfPublishedCourse',
+      'selfRetiredCourse',
+      'selfCourseRevision',
+      'externalSelfAssessmentReview',
+    ]
+    const courseStatuses = ['draft', 'inreview', 'reviewed', 'published', 'unpublished', 'courseRevision', 'externalCourseReview']
+
+    selfStatuses.forEach(status => {
+      it(`is a self assessment list for "${status}"`, () => {
+        const component = initWith(status)
+        expect(component.isSelfAssessmentView).toBe(true)
+        expect(component.itemNoun).toBe('self assessment')
+      })
+    })
+
+    // These course statuses also set createCourseBtn to false, which used to show
+    // "Create a new self assessment" on a course list.
+    courseStatuses.forEach(status => {
+      it(`is a course list for "${status}"`, () => {
+        const component = initWith(status)
+        expect(component.isSelfAssessmentView).toBe(false)
+        expect(component.itemNoun).toBe('course')
+      })
+    })
+
+    it('follows a click between the two sides', () => {
+      const component = initWith('draft')
+      component.onClickReviewCourse('selfAssessmentDraft')
+      expect(component.itemNoun).toBe('self assessment')
+      component.onClickReviewCourse('Draft')
+      expect(component.itemNoun).toBe('course')
+    })
+  })
+
   describe('ngOnInit status matrix', () => {
     const cases: Array<[string, string, string]> = [
       ['allCourses', 'Manage Courses', 'All Courses'],

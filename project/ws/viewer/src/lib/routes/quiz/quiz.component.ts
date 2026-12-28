@@ -50,12 +50,15 @@ export class QuizComponent implements OnInit, OnDestroy {
     this.dataSubscription = this.activatedRoute.data.subscribe(
       async data => {
         this.quizData = data.content.data
+        this.isErrorOccured = false
 
         if (this.alreadyRaised && this.oldData) {
           this.raiseEvent(WsEvents.EnumTelemetrySubType.Unloaded, this.oldData)
         }
 
-        if (this.quizData && this.quizData.artifactUrl.indexOf('content-store') >= 0) {
+        // A level saved before its questions has no artifactUrl: reading .indexOf on it threw
+        // here and the page stayed blank.
+        if (this.quizData?.artifactUrl?.includes('content-store')) {
           await this.setS3Cookie(this.quizData.identifier)
         }
         if (this.quizData) {
@@ -122,6 +125,11 @@ export class QuizComponent implements OnInit, OnDestroy {
   private async transformQuiz(content: NsContent.IContent): Promise<NSQuiz.IQuiz> {
     // Use artifactUrl directly for external URLs
     let artifactUrl = content.artifactUrl
+    // No question file yet: there is nothing to read (the start card says no questions were
+    // added). Fetching '' requested the page itself.
+    if (!artifactUrl) {
+      return { timeLimit: 0, questions: [], isAssessment: false }
+    }
     console.log('[Quiz] transformQuiz called with artifactUrl:', artifactUrl)
 
     // Only use getAuthoringUrl for relative paths in preview mode
@@ -141,6 +149,8 @@ export class QuizComponent implements OnInit, OnDestroy {
 
     if (!quizJSON) {
       console.error('[Quiz] Failed to load quiz JSON')
+      // Tell the player, so it shows an error with Try again rather than "no questions".
+      this.isErrorOccured = true
       return {
         timeLimit: 0,
         questions: [],

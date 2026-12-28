@@ -8,7 +8,6 @@ import { AppTocDesktopModalComponent } from './app-toc-desktop-modal.component'
  */
 describe('AppTocDesktopModalComponent competency view', () => {
   let dialogRef: any
-  let router: any
 
   // A course in Hindi mapping one competency at two levels.
   const COMPETENCY_NAME = 'योनि परीक्षण और पार्टोग्राफ पर प्लाटिंग करना'
@@ -29,14 +28,13 @@ describe('AppTocDesktopModalComponent competency view', () => {
 
   const build = (over: any = {}) => {
     dialogRef = { close: jest.fn() }
-    router = { navigate: jest.fn() }
     const data = {
       type: 'COMPETENCY',
       lang: 'hi',
       competency: { competencies_v1: JSON.stringify(savedCompetencies), competency: false },
       ...over,
     }
-    return new AppTocDesktopModalComponent(dialogRef, router, data)
+    return new AppTocDesktopModalComponent(dialogRef, data)
   }
 
   describe('isSelfAssessment', () => {

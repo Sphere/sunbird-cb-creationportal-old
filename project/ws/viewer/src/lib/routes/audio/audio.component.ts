@@ -8,7 +8,7 @@ import { ActivatedRoute } from '@angular/router'
 
 import { AccessControlService } from '@ws/author'
 
-import { NsContent, IWidgetsPlayerMediaData, NsDiscussionForum, WidgetContentService } from '@ws-widget/collection'
+import { NsContent, IWidgetsPlayerMediaData, WidgetContentService } from '@ws-widget/collection'
 
 import { ViewerUtilService } from '../../viewer-util.service'
 
@@ -32,7 +32,6 @@ export class AudioComponent implements OnInit, OnDestroy {
   forPreview = window.location.href.includes('/author/')
   audioData: NsContent.IContent | null = null
   widgetResolverAudioData: NsWidgetResolver.IRenderConfigWithTypedData<IWidgetsPlayerMediaData> | null = null
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<NsDiscussionForum.IDiscussionForumInput> | null = null
   constructor(
     private activatedRoute: ActivatedRoute,
     private contentSvc: WidgetContentService,
@@ -52,9 +51,6 @@ export class AudioComponent implements OnInit, OnDestroy {
         .getContent(this.activatedRoute.snapshot.paramMap.get('resourceId') || '')
         .subscribe(data => {
           this.audioData = data
-          if (this.audioData) {
-            this.formDiscussionForumWidget(this.audioData)
-          }
           this.widgetResolverAudioData = this.initWidgetResolverAudioData()
           // this.widgetResolverAudioData.widgetData.url = this.audioData
           //   ? `/apis/authContent/${encodeURIComponent(this.audioData.artifactUrl)}`
@@ -87,9 +83,6 @@ export class AudioComponent implements OnInit, OnDestroy {
         async data => {
           this.widgetResolverAudioData = null
           this.audioData = data.content.data
-          if (this.audioData) {
-            this.formDiscussionForumWidget(this.audioData)
-          }
           // if (this.audioData && this.audioData.artifactUrl.indexOf('content-store') >= 0) {
           //   await this.setS3Cookie(this.audioData.identifier)
           // }
@@ -184,21 +177,6 @@ export class AudioComponent implements OnInit, OnDestroy {
         continueLearning: true,
       },
       widgetHostClass: 'video-full',
-    }
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
     }
   }
 

@@ -1,13 +1,12 @@
 import { Component, Input, OnInit } from '@angular/core'
 
-import { NsContent, IWidgetsPlayerMediaData, NsDiscussionForum } from '@ws-widget/collection'
+import { NsContent, IWidgetsPlayerMediaData } from '@ws-widget/collection'
 
 import { NsWidgetResolver } from '@ws-widget/resolver'
 
 import { ActivatedRoute } from '@angular/router'
 
 import { ConfigurationsService } from '../../../../../../../library/ws-widget/utils/src/public-api'
-
 
 @Component({
   standalone: false,
@@ -20,22 +19,19 @@ export class YoutubeComponent implements OnInit {
   @Input() isFetchingDataComplete = false
   @Input() forPreview = false
   @Input() youtubeData: NsContent.IContent | null = null
-  @Input() widgetResolverYoutubeData: NsWidgetResolver.IRenderConfigWithTypedData<
-    IWidgetsPlayerMediaData
-  > | null = null
-  @Input() discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<
-    NsDiscussionForum.IDiscussionForumInput
-  > | null = null
+  @Input() widgetResolverYoutubeData: NsWidgetResolver.IRenderConfigWithTypedData<IWidgetsPlayerMediaData> | null = null
   @Input() isScreenSizeLtMedium = false
   @Input() isPreviewMode = false
   isTypeOfCollection = false
   isRestricted = false
-  constructor(private activatedRoute: ActivatedRoute, private configSvc: ConfigurationsService) { }
+  constructor(
+    private activatedRoute: ActivatedRoute,
+    private configSvc: ConfigurationsService,
+  ) {}
 
   ngOnInit() {
     if (this.configSvc.restrictedFeatures) {
-      this.isRestricted =
-        !this.configSvc.restrictedFeatures.has('disscussionForum')
+      this.isRestricted = !this.configSvc.restrictedFeatures.has('disscussionForum')
     }
     this.isTypeOfCollection = this.activatedRoute.snapshot.queryParams.collectionType ? true : false
   }

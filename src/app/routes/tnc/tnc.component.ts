@@ -127,12 +127,8 @@ export class TncComponent implements OnInit, OnDestroy {
 
   acceptTnc(template: any) {
     if (this.tncData) {
-      const generalTnc = this.tncData.termsAndConditions.filter(
-        tncUnit => tncUnit.name === 'Generic T&C',
-      )[0]
-      const dataPrivacy = this.tncData.termsAndConditions.filter(
-        tncUnit => tncUnit.name === 'Data Privacy',
-      )[0]
+      const generalTnc = this.tncData.termsAndConditions.filter(tncUnit => tncUnit.name === 'Generic T&C')[0]
+      const dataPrivacy = this.tncData.termsAndConditions.filter(tncUnit => tncUnit.name === 'Data Privacy')[0]
       const termsAccepted: NsTnc.ITermAccepted[] = []
       if (generalTnc) {
         termsAccepted.push({
@@ -165,14 +161,14 @@ export class TncComponent implements OnInit, OnDestroy {
               dialog.afterClosed().subscribe(v => {
                 if (!v) {
                   this.configSvc.userUrl = ''
-                  this.router.navigate(['page', 'home'])
+                  this.router.navigate(['/author/cbp/me'])
                 } else {
                   this.router.navigateByUrl(this.configSvc.userUrl)
                 }
               })
               this.configSvc.userUrl = ''
             } else {
-              this.router.navigate(['page', 'home'])
+              this.router.navigate(['/author/cbp/me'])
             }
           }
         },

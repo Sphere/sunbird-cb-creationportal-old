@@ -337,7 +337,6 @@ export abstract class MyContentListBaseComponent {
           key: 'name',
           isList: false,
           prop: '',
-          link: { path: '/author/content-detail/', dParams: 'identifier' },
           defaultValue: 'Untitled Content',
           image: 'appIcon',
         },

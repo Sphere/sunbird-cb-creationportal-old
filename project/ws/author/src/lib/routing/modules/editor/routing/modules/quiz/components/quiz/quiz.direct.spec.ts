@@ -206,6 +206,24 @@ describe('QuizComponent (direct instantiation)', () => {
     expect(() => component.ngOnDestroy()).not.toThrow()
   })
 
+  // A destroyed builder used to keep answering these service subjects: it re-ran ngOnInit
+  // and overwrote currentContent each time another assessment was opened, so the next
+  // builder sometimes came up blank.
+  it('stops answering the service messages once destroyed', () => {
+    const init = jest.spyOn(component, 'ngOnInit').mockImplementation(() => {})
+    const save = jest.spyOn(component, 'save').mockImplementation(() => {})
+    component.isQuiz = 'Quiz'
+    metaContentService.currentContent = 'do_kept'
+    component.ngOnDestroy()
+    updateAssessmentMessage.next({ identifier: 'do_9' })
+    uploadMessage.next('upload')
+    isAssessmentOrQuizMessage.next(true)
+    expect(init).not.toHaveBeenCalled()
+    expect(save).not.toHaveBeenCalled()
+    expect(metaContentService.currentContent).toBe('do_kept')
+    expect(component.isQuiz).toBe('Quiz')
+  })
+
   it('ngOnChanges clears the assessment settings', () => {
     component.assessmentDuration = '300'
     component.passPercentage = 60

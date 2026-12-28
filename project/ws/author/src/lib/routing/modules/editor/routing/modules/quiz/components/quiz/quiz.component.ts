@@ -119,6 +119,10 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
   activeContentSubscription?: Subscription
   routeDataSubscription?: Subscription
   activeIndexSubscription?: Subscription
+  // The three service subjects below outlive this component. Unreleased, a destroyed
+  // builder kept answering them: it re-ran ngOnInit and overwrote currentContent each
+  // time another assessment was opened, which is why the builder was sometimes blank.
+  private serviceSubscriptions: Subscription[] = []
   questionsArr: any[] = []
   quizConfig!: any
   quizData!: any
@@ -172,26 +176,32 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
     private quizResolverSvc: QuizResolverService,
     private accessControl: AccessControlService,
   ) {
-    this.initService.uploadMessage.subscribe((data: any) => {
-      if (data !== 'save') {
-        this.save()
-      }
-    })
-    this.initService.updateAssessmentMessage.subscribe((data: any) => {
-      if (data) {
-        this.metaContentService.currentContent = data.identifier
-        console.log('data: ', data)
-        this.ngOnInit()
-      }
-    })
-    this.initService.isAssessmentOrQuizMessage.subscribe((data: any) => {
-      // The emitter sends the content's isAssessment flag, and only when it is true
-      // (module-creation). This branch had the sense reversed, so a true -- meaning
-      // "this is an assessment" -- set the label to Quiz, and since that is the only
-      // value ever emitted, an assessment was always mislabelled. Matches the same
-      // derivation used when the content itself is read further down.
-      this.isQuiz = data ? 'Assessment' : 'Quiz'
-    })
+    this.serviceSubscriptions.push(
+      this.initService.uploadMessage.subscribe((data: any) => {
+        if (data !== 'save') {
+          this.save()
+        }
+      }),
+    )
+    this.serviceSubscriptions.push(
+      this.initService.updateAssessmentMessage.subscribe((data: any) => {
+        if (data) {
+          this.metaContentService.currentContent = data.identifier
+          console.log('data: ', data)
+          this.ngOnInit()
+        }
+      }),
+    )
+    this.serviceSubscriptions.push(
+      this.initService.isAssessmentOrQuizMessage.subscribe((data: any) => {
+        // The emitter sends the content's isAssessment flag, and only when it is true
+        // (module-creation). This branch had the sense reversed, so a true -- meaning
+        // "this is an assessment" -- set the label to Quiz, and since that is the only
+        // value ever emitted, an assessment was always mislabelled. Matches the same
+        // derivation used when the content itself is read further down.
+        this.isQuiz = data ? 'Assessment' : 'Quiz'
+      }),
+    )
     console.log('Quiz12', this.isQuiz)
     // this.activeIndexSubscription = this.quizStoreSvc.selectedQuizIndex.subscribe(index => {
     //   const val = this.quizStoreSvc.getQuiz(index)
@@ -227,6 +237,8 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
   }
   ngOnDestroy() {
     this.cdr.detach()
+    ;(this.serviceSubscriptions || []).forEach(sub => sub.unsubscribe())
+    this.serviceSubscriptions = []
     if (this.activeIndexSubscription) {
       this.activeIndexSubscription.unsubscribe()
     }

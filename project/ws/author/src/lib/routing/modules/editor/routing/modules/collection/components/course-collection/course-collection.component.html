@@ -3,6 +3,7 @@
   [clickedNext]="clickedNext"
   [isModelHeaderView]="isModelHeaderView"
   [isSelfAssessment]="isSelfAssessment"
+  [inQuestionBuilder]="viewMode === 'assessment'"
   [buttonConfig]="actionButton"
   (action)="action($event)"
   (subAction)="subAction($event)"
@@ -14,9 +15,6 @@
 
   <!-- <div class="sticky"> -->
   <!-- (closeEvent)="sidenav.toggle(); leftArrow = !leftArrow" check on this -->
-
-  <!-- <ws-author-auth-toc (action)="subAction($event)" [createdFromCourse]="couseCreated">
-      </ws-author-auth-toc> -->
 
   <!-- <div class="margin-left-l margin-top-m ">
         <a class="flex flex-middle margin-left-l cursor-pointer" (click)="showAddchapter = true"><span
@@ -38,7 +36,7 @@
         *ngIf="allowAuthorContentCreate"
         (sendSteps)="receiveSteps($event)"
         [steps]="steps"
-        [header]="header"
+        [header]="stepperHeader"
         [nextDisabled]="isNextDisabled"
         [hideNext]="viewMode === 'assessment'"
         (onNext)="handleStepperNext()"

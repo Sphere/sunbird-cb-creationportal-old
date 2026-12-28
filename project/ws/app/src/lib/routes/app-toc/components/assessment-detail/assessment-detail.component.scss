@@ -12,11 +12,11 @@
   font-size: 14px;
   font-weight: 400;
   line-height: 1.4;
-  color: #1D2B36;
+  color: #1d2b36;
   margin-bottom: 8px;
 
   a {
-    color: #1C5D95;
+    color: #1c5d95;
     text-decoration: none;
 
     &:hover {
@@ -37,7 +37,7 @@
 .stat-circle {
   width: 72px;
   height: 72px;
-  background: #E7F2FA;
+  background: #e7f2fa;
   border-radius: 50%;
   display: flex;
   flex-direction: column;
@@ -70,4 +70,58 @@
   color: #154976;
   text-align: center;
   margin: 0;
+}
+
+// Loading: the three circles, faint and pulsing, so the row keeps its height while the file loads.
+.stat-circle.is-loading {
+  background: #eef3f7;
+  animation: ad-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes ad-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-circle.is-loading {
+    animation: none;
+  }
+}
+
+// No questions yet, or the file could not be read: one quiet line instead of empty circles.
+.ad-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0 0;
+  font-family: Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #5a7184;
+
+  &.is-error {
+    color: #b3261e;
+  }
+}
+
+.ad-retry {
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  background: transparent;
+  color: #1c5d95;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #1c5d95;
+    outline-offset: 2px;
+  }
 }

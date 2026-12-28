@@ -1,19 +1,31 @@
-<div class="quiz-layout" *ngIf="quizData">
-  <div id="fullScreenContainer" class="quiz-container">
-    <ng-container *ngIf="isFetchingDataComplete">
-      <viewer-plugin-quiz
-        [identifier]="quizData?.identifier"
-        [artifactUrl]="quizData?.artifactUrl"
-        [name]="quizData?.name"
-        [learningObjective]="quizData?.learningObjective"
-        [complexityLevel]="quizData?.complexityLevel"
-        [duration]="quizData?.duration"
-        [quizJson]="quizJson"
-        [collectionId]="collectionId">
-      </viewer-plugin-quiz>
-    </ng-container>
-  </div>
-  <div class="player-nav-links">
-    <app-player-navigation-widget></app-player-navigation-widget>
+<!-- Same player box as PDF, video, audio and HTML (_player-layout): the quiz fills the box and
+     Previous / Next sit on its bottom edge, not halfway down the page. -->
+<div class="player-layout quiz-layout" *ngIf="quizData">
+  <div class="player-box">
+    <div id="fullScreenContainer" class="player-stage quiz-stage">
+      @if (isErrorOccured) {
+        <div class="quiz-load-error" role="alert">
+          <p class="quiz-load-error__title">Could not load the questions</p>
+          <p class="quiz-load-error__text">Check your connection and try again.</p>
+          <button type="button" class="quiz-load-error__btn" (click)="reload()">Try again</button>
+        </div>
+      }
+      <ng-container *ngIf="isFetchingDataComplete && !isErrorOccured">
+        <viewer-plugin-quiz
+          [identifier]="quizData?.identifier"
+          [artifactUrl]="quizData?.artifactUrl"
+          [name]="quizData?.name"
+          [learningObjective]="quizData?.learningObjective"
+          [complexityLevel]="quizData?.complexityLevel"
+          [duration]="quizData?.duration"
+          [quizJson]="quizJson"
+          [collectionId]="collectionId"
+        >
+        </viewer-plugin-quiz>
+      </ng-container>
+    </div>
+    <div class="player-nav-links">
+      <app-player-navigation-widget></app-player-navigation-widget>
+    </div>
   </div>
 </div>

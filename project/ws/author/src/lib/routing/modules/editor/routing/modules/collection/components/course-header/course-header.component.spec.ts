@@ -254,6 +254,19 @@ describe('CourseHeaderComponent', () => {
 
       expect(c.backNavLabel).toBe('Back to Self Assessment Builder')
     })
+
+    // In the question builder, back returns to the level list, not the dashboard.
+    it('names the self-assessment builder from the question builder', () => {
+      const c = build({ isSelfAssessment: true, inQuestionBuilder: true })
+
+      expect(c.backNavLabel).toBe('Back to Self Assessment Builder')
+    })
+
+    it('names the course builder from the question builder', () => {
+      const c = build({ inQuestionBuilder: true })
+
+      expect(c.backNavLabel).toBe('Back to Course Builder')
+    })
   })
 
   describe('backNavigation', () => {

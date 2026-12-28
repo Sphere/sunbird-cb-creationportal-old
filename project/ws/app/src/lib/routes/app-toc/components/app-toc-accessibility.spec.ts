@@ -16,26 +16,14 @@ import { AppLearnerBannerComponent } from './app-learner-banner/app-learner-bann
 describe('app-toc accessibility', () => {
   const read = (...p: string[]) => fs.readFileSync(path.join(__dirname, ...p), 'utf8')
 
-  describe('learner banner: the organisation link', () => {
+  describe('learner banner: the content source', () => {
     const template = read('app-learner-banner', 'app-learner-banner.component.html')
 
-    // A native <button> now (Sonar: tabindex only on interactive elements). It is
-    // focusable, announced as a button and fires its click on Enter/Space by itself,
-    // which the old span needed tabindex, role and a keydown handler to imitate.
-    it('is a native button, so keyboard and screen readers get it for free', () => {
-      expect(template).toMatch(/<button\s+type="button"[^>]*\(click\)="showOrgprofile\(content\?\.sourceName\)"/)
-    })
-
-    it('needs no tabindex, role or duplicate keydown', () => {
-      const button = template.slice(
-        template.indexOf('(click)="showOrgprofile'),
-        template.indexOf('</button>', template.indexOf('(click)="showOrgprofile')),
-      )
-      expect(button).not.toMatch(/tabindex|role="button"|\(keydown\)/)
-    })
-
-    it('still opens the org profile on click', () => {
-      expect(template).toContain('(click)="showOrgprofile(content?.sourceName)"')
+    // The org details page is gone, so the source name is plain text: nothing that
+    // looks clickable without doing anything.
+    it('shows the source as plain text, not a link to the retired org page', () => {
+      expect(template).toContain('<span>{{ content?.sourceName }}</span>')
+      expect(template).not.toContain('showOrgprofile')
     })
 
     it('exposes the activation-key helper the template calls', () => {

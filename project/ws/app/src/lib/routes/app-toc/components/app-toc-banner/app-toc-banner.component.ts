@@ -537,8 +537,4 @@ export class AppTocBannerComponent implements OnInit, OnChanges, OnDestroy {
       return true
     }
   }
-
-  showOrgprofile(orgId: string) {
-    this.router.navigate(['/app/org-details'], { queryParams: { orgId } })
-  }
 }

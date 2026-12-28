@@ -313,6 +313,33 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       expect(component.showResource).toBe(true)
     })
 
+    it('does not save again after a save outside the settings page', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
+      const actionSpy = jest.spyOn(component, 'action')
+      component.isSettingsPage = false
+      await component.saves('save')
+      expect(actionSpy).not.toHaveBeenCalled()
+      expect(component.showResource).toBe(true)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: Notify.SAVE_SUCCESS },
+        duration: expect.any(Number),
+      })
+    })
+
+    it('says it is up to date, instead of calling itself for ever, when Save has nothing to save', async () => {
+      const savesSpy = jest.spyOn(component, 'saves')
+      component.isSettingsPage = false
+      component.action('save')
+      await Promise.resolve()
+      expect(savesSpy).toHaveBeenCalledTimes(1)
+      expect(component.showResource).toBe(true)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: Notify.UP_TO_DATE },
+        duration: expect.any(Number),
+      })
+    })
+
     it('still runs the next action after a save elsewhere', async () => {
       contentService.upDatedContent = { do_course: { name: 'changed' } }
       jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
@@ -399,6 +426,39 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
   // ---------------------------------------------------------- triggerSaves() --
 
   describe('triggerSaves', () => {
+    it('only refreshes the course after a resource save outside the settings page', async () => {
+      const course = { identifier: 'do_course', versionKey: 'vk2', children: [] }
+      editorService.readcontentV3.mockReturnValue(of(course))
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = false
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'r' } }
+      await component.triggerSaves().toPromise()
+      expect(loader.setLabel).not.toHaveBeenCalledWith('Opening the review')
+      expect(loader.hold).not.toHaveBeenCalled()
+      expect(loader.changeLoad.next).not.toHaveBeenCalled()
+      expect(component.courseData).toBe(course)
+      expect(contentService.resetOriginalMetaWithHierarchy).toHaveBeenCalledWith(course)
+      expect(actionSpy).not.toHaveBeenCalled()
+    })
+
+    it('keeps the saved course when the refresh after a resource save fails', async () => {
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      component.isSettingsPage = false
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'r' } }
+      await component.triggerSaves().toPromise()
+      expect(contentService.upDatedContent).toEqual({})
+      expect(snackBar.openFromComponent).not.toHaveBeenCalled()
+    })
+
+    it('opens the review after a resource save on the settings page', async () => {
+      jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = true
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'r' } }
+      await component.triggerSaves().toPromise()
+      expect(loader.setLabel).toHaveBeenCalledWith('Opening the review')
+      expect(component.action).toHaveBeenCalledWith('push')
+    })
+
     it('adds a synthetic root node when no changed node is the root', async () => {
       // The selected content itself has no pending edits, so the save falls through
       // to the hierarchy endpoint.
