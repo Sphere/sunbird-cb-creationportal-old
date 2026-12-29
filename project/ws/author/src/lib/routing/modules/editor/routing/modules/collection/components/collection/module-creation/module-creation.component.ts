@@ -2790,7 +2790,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     // tslint:disable-next-line:no-console
     console.log(type)
     this.resourceType = name
-    this.clearFilePreview()
+    // A new resource starts with no file, whatever was uploaded to the one before it.
+    this.resetFileView()
     this.independentResourceCount = this.independentResourceCount + 1
     this.independentResourceNames.push({ name: 'Resource ' + this.independentResourceCount })
     this.loader.setLabel('Adding the resource')
@@ -5644,11 +5645,24 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
 
   clearUploadedFile() {
     this.contentService.removeListOfFilesAndUpdatedIPR(this.currentContent)
-    this.uploadFileName = ''
-    //this.fileUploadForm.controls.artifactUrl.setValue(null)
-    this.file = null
+    this.resetFileView()
     this.duration = '0'
     this.mimeType = ''
+  }
+
+  /**
+   * Forgets the file of the resource that was on screen: its name, the video and its questions,
+   * and the preview. Without it the next resource showed the previous one's video as its own
+   * uploaded file (the card appears when a file name OR a video URL is set). Touches only what is
+   * shown; the resource's saved data is untouched.
+   */
+  resetFileView(): void {
+    this.uploadFileName = ''
+    this.file = null
+    this.uploadVideoUrl = ''
+    this.videoQuestions = []
+    this.videoActualDuration = null
+    this.clearFilePreview()
   }
   /*PDF/audio/vedio functionality end*/
   takeActions(action: string, node: IContentTreeNode) {

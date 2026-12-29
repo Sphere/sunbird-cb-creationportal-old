@@ -1,4 +1,4 @@
-import { isPlaceholderResourceName, nameAfterUpload, resourceNameFromFile, RESOURCE_NAME_MAX } from './resource-name'
+import { isPlaceholderResourceName, nameAfterUpload, resourceNameFromFile, RESOURCE_NAME_MAX, withoutStoredPrefix } from './resource-name'
 
 describe('resource name from an uploaded file', () => {
   describe('isPlaceholderResourceName', () => {
@@ -32,6 +32,20 @@ describe('resource name from an uploaded file', () => {
     it('fits the name field', () => {
       const name = resourceNameFromFile(`${'a'.repeat(150)}.zip`)
       expect(name.length).toBe(RESOURCE_NAME_MAX)
+    })
+  })
+
+  describe('a copy of a stored file', () => {
+    it('drops the storage prefix from the name', () => {
+      expect(resourceNameFromFile('do_2146938473789030401756_1793683374646_module131793683290410 copy.mp4')).toBe(
+        'module131793683290410 copy',
+      )
+      expect(resourceNameFromFile('do_2147_1797912806383_notes1797912805061.pdf')).toBe('notes')
+    })
+
+    it('leaves any other name as it is', () => {
+      expect(withoutStoredPrefix('do_notes.pdf')).toBe('do_notes.pdf')
+      expect(withoutStoredPrefix(undefined)).toBe('')
     })
   })
 

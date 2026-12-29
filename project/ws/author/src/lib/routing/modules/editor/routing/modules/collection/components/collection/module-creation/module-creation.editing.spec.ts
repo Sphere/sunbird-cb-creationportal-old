@@ -424,6 +424,27 @@ describe('ModuleCreationComponent (resource authoring)', () => {
       expect(component.independentResourceNames).toEqual([{ name: 'Resource 1' }, { name: 'Resource 2' }])
     })
 
+    it.each(['PDF', 'Audio', 'Video', 'SCORM v1.1/1.2', 'Link'])(
+      'starts a new %s resource with no file, even after a video was uploaded to the last one',
+      name => {
+        component.uploadFileName = 'clip.mp4'
+        component.uploadVideoUrl = 'https://bucket/content/clip.mp4'
+        component.videoQuestions = [{ q: 1 }] as any
+        component.videoActualDuration = 96
+        component.previewSrc = 'blob:old'
+        component.file = { name: 'clip.mp4' } as any
+        component.createResourseContent(name, name.toLowerCase())
+        expect(component.uploadFileName).toBe('')
+        expect(component.uploadVideoUrl).toBe('')
+        expect(component.videoQuestions).toEqual([])
+        expect(component.videoActualDuration).toBeNull()
+        expect(component.previewSrc).toBe('')
+        expect(component.file).toBeNull()
+        // The previous resource's pending files are left alone.
+        expect(contentService.removeListOfFilesAndUpdatedIPR).not.toHaveBeenCalled()
+      },
+    )
+
     it('configures a PDF resource', () => {
       component.createResourseContent('PDF', 'pdf')
       expect(component.uploadText).toBe('PDF')
