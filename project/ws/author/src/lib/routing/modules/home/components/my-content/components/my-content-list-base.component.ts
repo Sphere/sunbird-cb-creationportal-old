@@ -170,6 +170,7 @@ export abstract class MyContentListBaseComponent {
   count: any = {}
 
   createContent(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Creating the copy in another language')
     this.loadService.changeLoad.next(true)
     this.myContSvc.createInAnotherLanguage(request.identifier, request.locale).subscribe(
       (id: string) => {
@@ -214,6 +215,7 @@ export abstract class MyContentListBaseComponent {
   protected defaultSideNavBarOpenedSubscription: any
 
   deleteContent(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Deleting')
     this.loadService.changeLoad.next(true)
     this.myContSvc.deleteContent(request.identifier, request.contentType === 'Knowledge Board').subscribe(
       () => {
@@ -274,6 +276,7 @@ export abstract class MyContentListBaseComponent {
         comment: commentsForm.controls.comments.value,
         operation: operationValue,
       }
+      this.loadService.setLabel('Updating the status')
       this.loadService.changeLoad.next(true)
       this.myContSvc.forwardBackward(body, content.data.identifier, content.data.status).subscribe(
         () => {
@@ -334,7 +337,6 @@ export abstract class MyContentListBaseComponent {
           key: 'name',
           isList: false,
           prop: '',
-          link: { path: '/author/content-detail/', dParams: 'identifier' },
           defaultValue: 'Untitled Content',
           image: 'appIcon',
         },
@@ -386,6 +388,7 @@ export abstract class MyContentListBaseComponent {
   resourses: any
 
   restoreContent(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Restoring the content')
     this.loadService.changeLoad.next(true)
     this.myContSvc.restoreContent(request.identifier).subscribe(
       () => {
@@ -468,6 +471,7 @@ export abstract class MyContentListBaseComponent {
   totalContent!: number
 
   unPublishOrDraft(request: NSContent.IContentMeta) {
+    this.loadService.setLabel('Updating the status')
     this.loadService.changeLoad.next(true)
     this.myContSvc.upPublishOrDraft(request.identifier, request.status !== 'Unpublished').subscribe(
       () => {

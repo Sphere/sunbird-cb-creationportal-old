@@ -17,12 +17,8 @@ describe('PipeContentRoutePipe', () => {
     expect(result.url).toBe('/author/toc/kb1/overview')
   })
 
-  it('routes a Channel to the page route', () => {
-    expect(pipe.transform({ contentType: 'Channel', identifier: 'c1' } as any).url).toBe('/page/c1')
-  })
-
-  it('routes a Channel to the author viewer when previewing', () => {
-    expect(pipe.transform({ contentType: 'Channel', identifier: 'c1' } as any, true).url).toBe('/author/viewer/channel/c1')
+  it('routes a Channel like any other content, now that the channel page is gone', () => {
+    expect(pipe.transform({ contentType: 'Channel', identifier: 'c1' } as any, true).url).toBe('/author/toc/c1/overview')
   })
 
   it('routes a Dynamic Learning Path journey to the dlp route', () => {

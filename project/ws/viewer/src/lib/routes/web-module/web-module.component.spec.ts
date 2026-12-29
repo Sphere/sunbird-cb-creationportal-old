@@ -44,21 +44,6 @@ describe('WebModuleComponent (routes/web-module)', () => {
     expect(c.isErrorOccured).toBe(false)
   })
 
-  it('formDiscussionForumWidget builds a widget config from content', () => {
-    const c = build()
-    c.forPreview = false
-    c.formDiscussionForumWidget({
-      description: 'desc',
-      identifier: 'id-1',
-      name: 'My Module',
-    } as any)
-    expect(c.discussionForumWidget).toBeTruthy()
-    expect(c.discussionForumWidget!.widgetType).toBe('discussionForum')
-    expect(c.discussionForumWidget!.widgetData.id).toBe('id-1')
-    expect(c.discussionForumWidget!.widgetData.title).toBe('My Module')
-    expect(c.discussionForumWidget!.widgetData.isDisabled).toBe(false)
-  })
-
   it('raiseEvent returns early and dispatches nothing in preview mode', () => {
     const c = build()
     c.forPreview = true

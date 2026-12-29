@@ -7,26 +7,15 @@ import { NsContent } from '../../_services/widget-content.model'
   name: 'pipeContentRoute',
 })
 export class PipeContentRoutePipe implements PipeTransform {
-  constructor() { }
+  constructor() {}
 
-  transform(
-    content: NsContent.IContent,
-    forPreview = false,
-  ): { url: string; queryParams: { [key: string]: any } } {
+  transform(content: NsContent.IContent, forPreview = false): { url: string; queryParams: { [key: string]: any } } {
     // commercial_begin
     const location = forPreview ? '/author' : '/app'
     // commercial_end
     if (content.contentType === 'Knowledge Board') {
       return {
-        url: forPreview
-          ? `${location}/toc/${content.identifier}/overview`
-          : `${location}/knowledge-board/${content.identifier}`,
-        queryParams: this.getQueryParams(),
-      }
-    }
-    if (content.contentType === 'Channel') {
-      return {
-        url: `/${forPreview ? 'author/viewer/channel' : 'page'}/${content.identifier}`,
+        url: forPreview ? `${location}/toc/${content.identifier}/overview` : `${location}/knowledge-board/${content.identifier}`,
         queryParams: this.getQueryParams(),
       }
     }
@@ -42,9 +31,11 @@ export class PipeContentRoutePipe implements PipeTransform {
         queryParams: this.getQueryParams(),
       }
     }
-    if (content.continueLearningData
-      && content.continueLearningData.contextType === 'playlist'
-      && content.continueLearningData.contextPathId) {
+    if (
+      content.continueLearningData &&
+      content.continueLearningData.contextType === 'playlist' &&
+      content.continueLearningData.contextPathId
+    ) {
       return {
         url: `/app/playlist/me/${content.continueLearningData.contextPathId}`,
         queryParams: this.getQueryParams(),

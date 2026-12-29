@@ -6,13 +6,10 @@ import { Subscription } from 'rxjs'
 
 import {
   NsContent,
-  NsDiscussionForum,
   // WidgetContentService
 } from '@ws-widget/collection'
 
 import { WsEvents, EventService } from '@ws-widget/utils'
-
-import { NsWidgetResolver } from '@ws-widget/resolver'
 
 import { ActivatedRoute } from '@angular/router'
 
@@ -46,7 +43,6 @@ export class PdfComponent implements OnInit, OnDestroy {
   }
   isPreviewMode = false
   forPreview = window.location.href.includes('/author/')
-  discussionForumWidget: NsWidgetResolver.IRenderConfigWithTypedData<NsDiscussionForum.IDiscussionForumInput> | null = null
   constructor(
     private activatedRoute: ActivatedRoute,
     // private contentSvc: WidgetContentService,
@@ -62,12 +58,6 @@ export class PdfComponent implements OnInit, OnDestroy {
         .getContent(this.activatedRoute.snapshot.paramMap.get('resourceId') || '')
         .subscribe(data => {
           this.pdfData = data
-          if (this.pdfData) {
-            this.formDiscussionForumWidget(this.pdfData)
-            if (this.discussionForumWidget) {
-              this.discussionForumWidget.widgetData.isDisabled = true
-            }
-          }
           // this.widgetResolverPdfData.widgetData.pdfUrl = this.pdfData
           //   ? `/apis/authContent/${encodeURIComponent(this.pdfData.artifactUrl)}`
           //   : ''
@@ -81,9 +71,6 @@ export class PdfComponent implements OnInit, OnDestroy {
           this.pdfData = data.content.data
           if (this.alreadyRaised && this.oldData) {
             this.raiseEvent(WsEvents.EnumTelemetrySubType.Unloaded, this.oldData)
-          }
-          if (this.pdfData) {
-            this.formDiscussionForumWidget(this.pdfData)
           }
 
           // if (this.pdfData && this.pdfData.artifactUrl.indexOf('content-store') >= 0) {
@@ -142,21 +129,6 @@ export class PdfComponent implements OnInit, OnDestroy {
     // fails silently. Environments whose content bucket differs from that
     // setting hit this for every artifact.
     return oldUrl
-  }
-
-  formDiscussionForumWidget(content: NsContent.IContent) {
-    this.discussionForumWidget = {
-      widgetData: {
-        description: content.description,
-        id: content.identifier,
-        name: NsDiscussionForum.EDiscussionType.LEARNING,
-        title: content.name,
-        initialPostCount: 2,
-        isDisabled: this.forPreview,
-      },
-      widgetSubType: 'discussionForum',
-      widgetType: 'discussionForum',
-    }
   }
 
   raiseEvent(state: WsEvents.EnumTelemetrySubType, data: NsContent.IContent) {

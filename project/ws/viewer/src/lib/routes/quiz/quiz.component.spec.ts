@@ -140,6 +140,39 @@ describe('QuizComponent', () => {
       expect(cdr.detectChanges).toHaveBeenCalled()
     })
 
+    // A self assessment level saved before its questions has no artifactUrl. Reading .indexOf
+    // on it threw, the page never finished loading and stayed blank.
+    it('finishes loading a quiz with no question file, without fetching anything', async () => {
+      component.ngOnInit()
+      data$.next({ content: { data: { identifier: 'do_level2', artifactUrl: null } } })
+      for (let i = 0; i < 4; i++) {
+        await Promise.resolve()
+      }
+
+      expect(component.isFetchingDataComplete).toBe(true)
+      expect(component.isErrorOccured).toBe(false)
+      expect(http.get).not.toHaveBeenCalled()
+      expect(contentSvc.setS3Cookie).not.toHaveBeenCalled()
+      expect(component.quizJson).toEqual({ timeLimit: 0, questions: [], isAssessment: false })
+    })
+
+    it('flags a question file that could not be read, and clears the flag on the next resource', async () => {
+      http.get.mockReturnValueOnce(throwError(() => new Error('network')))
+      component.ngOnInit()
+      data$.next({ content: { data: { identifier: 'do_a', artifactUrl: 'http://x/a.json' } } })
+      for (let i = 0; i < 4; i++) {
+        await Promise.resolve()
+      }
+      expect(component.isErrorOccured).toBe(true)
+
+      http.get.mockReturnValueOnce(of({ timeLimit: 0, questions: [{}], isAssessment: true }))
+      data$.next({ content: { data: { identifier: 'do_b', artifactUrl: 'http://x/b.json' } } })
+      for (let i = 0; i < 4; i++) {
+        await Promise.resolve()
+      }
+      expect(component.isErrorOccured).toBe(false)
+    })
+
     it('sets the S3 cookie for content-store artifacts', async () => {
       component.forPreview = false
 

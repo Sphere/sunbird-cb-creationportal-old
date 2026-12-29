@@ -36,14 +36,42 @@ describe('SuccessDialogComponent', () => {
     expect(dialogRef.disableClose).toBe(true)
   })
 
-  describe('ngOnInit', () => {
-    it('reads the content after the 500ms delay', () => {
-      jest.useFakeTimers()
+  it('makes no request on open: the course is read only when the button is pressed', () => {
+    jest.useFakeTimers()
+    build()
+    jest.advanceTimersByTime(1000)
+    expect(editorService.readcontentV3).not.toHaveBeenCalled()
+  })
+
+  describe('what it shows', () => {
+    it('uses the title, detail and tone a caller sends', () => {
+      data = { id: 'do_1', tone: 'info', title: 'Sent back to the creator', detail: 'Back in Draft.' }
       const component = build()
-      component.ngOnInit()
-      expect(editorService.readcontentV3).not.toHaveBeenCalled()
-      jest.advanceTimersByTime(500)
-      expect(editorService.readcontentV3).toHaveBeenCalledWith('do_123')
+      expect(component.tone).toBe('info')
+      expect(component.title).toBe('Sent back to the creator')
+      expect(component.detail).toBe('Back in Draft.')
+    })
+
+    it('falls back to the message, with no detail, for a caller that sends only a message', () => {
+      data = { id: 'do_1', message: 'Course is Live', icon: 'check_circle' }
+      const component = build()
+      expect(component.title).toBe('Course is Live')
+      expect(component.detail).toBe('')
+      expect(component.tone).toBe('success')
+    })
+
+    it.each([
+      ['check_circle', 'success'],
+      ['cached', 'info'],
+      ['error', 'error'],
+      [undefined, 'success'],
+    ])('reads the old icon %s as the %s tone', (icon, tone) => {
+      expect(SuccessDialogComponent.toneFor(icon as any)).toBe(tone)
+    })
+
+    it('prefers an explicit tone over the icon', () => {
+      data = { id: 'do_1', title: 'x', icon: 'check_circle', tone: 'error' }
+      expect(build().tone).toBe('error')
     })
   })
 

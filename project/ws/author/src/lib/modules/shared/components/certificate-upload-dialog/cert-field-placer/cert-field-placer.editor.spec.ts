@@ -1,7 +1,7 @@
 import { NO_ERRORS_SCHEMA } from '@angular/core'
 import { ComponentFixture, TestBed } from '@angular/core/testing'
 import { parseCertificateSvg, readDecorations } from '../certificate-svg'
-import { CERT_IMAGE_MAX_BYTES, CertFieldPlacerComponent } from './cert-field-placer.component'
+import { CERT_IMAGE_MAX_BYTES, CERT_WARNINGS_ROOM_PX, CertFieldPlacerComponent } from './cert-field-placer.component'
 
 /** The editing side of the certificate editor: text, lines and pictures. */
 describe('CertFieldPlacerComponent editing', () => {
@@ -364,6 +364,14 @@ describe('CertFieldPlacerComponent editing', () => {
     it('fits the whole certificate in the dialog', () => {
       build(template)
       expect(component.stageMaxWidth()).toBe('max(360px, calc((100vh - 330px) * 1.6708))')
+    })
+
+    it('leaves room for the warnings under the canvas so they are not cut off', () => {
+      build(template)
+      component.selectedKey.set('cert-line-1')
+      component.updateDecorationNumber('length', '2000')
+      expect(component.warnings().length).toBeGreaterThan(0)
+      expect(component.stageMaxWidth()).toBe(`max(360px, calc((100vh - ${330 + CERT_WARNINGS_ROOM_PX}px) * 1.6708))`)
     })
   })
 

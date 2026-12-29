@@ -63,6 +63,9 @@
 
 // ── Source / "By" line: helper text level ───────────────────────────────────
 .banner-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   font-family: Roboto, sans-serif;
   font-size: 14px;
   font-weight: 400;
@@ -90,11 +93,17 @@
   color: #898989;
 }
 
+.rating-star {
+  width: 16px;
+  height: 16px;
+}
+
 .total-rating {
+  margin-left: 4px;
   font-family: Roboto, sans-serif;
   font-size: 13px;
   font-weight: 400;
-  color: #898989;
+  color: #64748b;
 }
 
 // ── Progress row ─────────────────────────────────────────────────────────────
@@ -146,7 +155,18 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  min-width: 64px;
+}
+
+// The share widget is smaller than the other icon buttons; give it the same
+// 44px circle so every label sits on one baseline.
+.action-icon-item--share ws-widget-btn-content-share {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
 }
 
 .action-icon-item--share {

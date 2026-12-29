@@ -16,6 +16,8 @@ import { MatToolbarModule } from '@angular/material/toolbar'
 import { MatTooltipModule } from '@angular/material/tooltip'
 import { MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS } from '@angular/material/progress-spinner'
 import { MAT_SNACK_BAR_DEFAULT_OPTIONS } from '@angular/material/snack-bar'
+import { MAT_SELECT_CONFIG } from '@angular/material/select'
+import { MAT_AUTOCOMPLETE_DEFAULT_OPTIONS } from '@angular/material/autocomplete'
 import { MatInputModule } from '@angular/material/input'
 import { MatFormFieldModule } from '@angular/material/form-field'
 import { MatListModule } from '@angular/material/list'
@@ -29,10 +31,8 @@ import {
   WIDGET_REGISTRATION_CONFIG,
   PipeContentRoutePipe,
 } from '@ws-widget/collection'
-import { StickyHeaderModule } from '@ws-widget/collection/src/lib/_common/sticky-header/sticky-header.module'
 import { WidgetResolverModule } from '@ws-widget/resolver'
 import { LoggerService, PipeSafeSanitizerModule } from '@ws-widget/utils'
-import { SearchModule } from '@ws/app/src/public-api'
 import { KeycloakService } from 'keycloak-angular'
 import { AppRoutingModule } from './app-routing.module'
 import { InitService } from './services/init.service'
@@ -51,16 +51,13 @@ import { InvalidUserComponent } from './component/invalid-user/invalid-user.comp
 import { LoginRootComponent } from './component/login-root/login-root.component'
 import { LoginRootDirective } from './component/login-root/login-root.directive'
 import { TncRendererComponent } from './component/tnc-renderer/tnc-renderer.component'
-import { PublicFaqModule } from './routes/public/public-faq/public-faq.module'
 import { TncComponent } from './routes/tnc/tnc.component'
 import { AppInterceptorService } from './services/app-interceptor.service'
 import { AppRetryInterceptorService } from './services/app-retry-interceptor.service'
 import { TncAppResolverService } from './services/tnc-app-resolver.service'
 import { TncPublicResolverService } from './services/tnc-public-resolver.service'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
-import { AppTocResolverService } from '@ws/author'
 import { AuthInitService } from '../../project/ws/author/src/lib/services/init.service'
-import { OrgComponent } from '../../project/ws/app/src/lib/routes/org/components/org/org.component'
 import { PlayerVideoPopupComponent } from '../../library/ws-widget/collection/src/lib/player-video-popup/player-video-popup-component'
 import { SharedModule } from '../../project/ws/author/src/lib/modules/shared/shared.module'
 
@@ -80,7 +77,6 @@ const getBaseHref = (platformLocation: PlatformLocation): string => {
     InvalidUserComponent,
     LoginRootComponent,
     LoginRootDirective,
-    OrgComponent,
     PlayerVideoPopupComponent,
     DowntimeFullComponent,
     DowntimeBannerComponent,
@@ -94,7 +90,6 @@ const getBaseHref = (platformLocation: PlatformLocation): string => {
     AppRoutingModule,
     ...WIDGET_REGISTERED_MODULES,
     WidgetResolverModule.forRoot(WIDGET_REGISTRATION_CONFIG),
-    StickyHeaderModule,
     ErrorResolverModule,
     // Material Imports
     MatListModule,
@@ -112,9 +107,7 @@ const getBaseHref = (platformLocation: PlatformLocation): string => {
     MatInputModule,
     MatFormFieldModule,
     MatTooltipModule,
-    SearchModule,
     BtnFeatureModule,
-    PublicFaqModule,
     PipeSafeSanitizerModule,
     TourModule,
   ],
@@ -131,6 +124,23 @@ const getBaseHref = (platformLocation: PlatformLocation): string => {
       provide: MAT_SNACK_BAR_DEFAULT_OPTIONS,
       useValue: { duration: 5000 },
     },
+    // Every dropdown and autocomplete list opens in the same white panel
+    // (.ws-select-panel in src/styles/_ws-forms.scss).
+    {
+      provide: MAT_SELECT_CONFIG,
+      useValue: { overlayPanelClass: 'ws-select-panel' },
+    },
+    {
+      provide: MAT_AUTOCOMPLETE_DEFAULT_OPTIONS,
+      useValue: {
+        autoActiveFirstOption: false,
+        autoSelectActiveOption: false,
+        hideSingleSelectionIndicator: false,
+        requireSelection: false,
+        hasBackdrop: false,
+        overlayPanelClass: 'ws-select-panel',
+      },
+    },
     {
       provide: MAT_PROGRESS_SPINNER_DEFAULT_OPTIONS,
       useValue: {
@@ -145,7 +155,6 @@ const getBaseHref = (platformLocation: PlatformLocation): string => {
     TncAppResolverService,
     TncPublicResolverService,
     PipeContentRoutePipe,
-    AppTocResolverService,
     {
       provide: APP_BASE_HREF,
       useFactory: getBaseHref,

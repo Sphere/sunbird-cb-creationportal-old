@@ -57,14 +57,13 @@ describe('WebModuleComponent (loading a module)', () => {
   // -------------------------------------------------------------- ngOnInit --
 
   describe('ngOnInit', () => {
-    it('loads the module, its manifest and the discussion widget', async () => {
+    it('loads the module and its manifest', async () => {
       const c = build()
       c.ngOnInit()
       await flush()
       expect(viewSvc.getContent).toHaveBeenCalledWith('res-1')
       expect(c.webmoduleData).toBeTruthy()
       expect(c.webmoduleManifest).toEqual({ pages: [] })
-      expect(c.discussionForumWidget).toBeTruthy()
       expect(c.isFetchingDataComplete).toBe(true)
       expect(c.alreadyRaised).toBe(true)
     })

@@ -2,9 +2,9 @@ import { NgModule } from '@angular/core'
 
 import { RouterModule, Routes } from '@angular/router'
 
-import { ErrorResolverComponent, PageComponent, PageModule } from '@ws-widget/collection'
+import { ErrorResolverComponent } from '@ws-widget/collection'
 
-import { ExploreDetailResolve, PageResolve } from '@ws-widget/utils'
+import { PageResolve } from '@ws-widget/utils'
 
 // import { LearningGuard } from '../../project/ws/app/src/lib/routes/my-learning/guards/my-learning.guard'
 
@@ -24,12 +24,6 @@ import { GeneralGuard } from './guards/general.guard'
 
 import { LoginGuard } from './guards/login.guard'
 
-import { FeaturesComponent } from './routes/features/features.component'
-
-import { FeaturesModule } from './routes/features/features.module'
-
-import { PublicFaqComponent } from './routes/public/public-faq/public-faq.component'
-
 import { TncComponent } from './routes/tnc/tnc.component'
 
 import { TncAppResolverService } from './services/tnc-app-resolver.service'
@@ -47,9 +41,6 @@ import { InitResolver } from '@ws/author/src/lib/services/init-resolve.service'
 // 💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥💥
 // Please declare routes in alphabetical order
 // 😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵😵
-import { OrgComponent } from '../../project/ws/app/src/lib/routes/org/components/org/org.component'
-
-import { OrgServiceService } from '../../project/ws/app/src/lib/routes/org/org-service.service'
 
 const routes: Routes = [
   {
@@ -57,29 +48,6 @@ const routes: Routes = [
     pathMatch: 'full',
     canActivate: [EmptyRouteGuard],
     component: LoginRootComponent,
-  },
-  {
-    path: 'practice/behavioral',
-    pathMatch: 'full',
-    redirectTo: 'page/embed-behavioural-skills',
-    canActivate: [GeneralGuard],
-  },
-  {
-    path: 'app/features',
-    component: FeaturesComponent,
-    data: {
-      // requiredRoles: [
-      //   'content-creator',
-      //   'ka-creator',
-      //   'kb-creator',
-      //   'channel-creator',
-      //   'reviewer',
-      //   'publisher',
-      //   'editor',
-      //   'admin',
-      // ],
-    },
-    canActivate: [GeneralGuard],
   },
   {
     path: 'app/invalid-user',
@@ -91,60 +59,6 @@ const routes: Routes = [
     resolve: {
       pageData: PageResolve,
     },
-  },
-  {
-    path: 'app/profile',
-    loadChildren: () => import('./routes/route-profile-app.module').then(u => u.RouteProfileAppModule),
-    data: {
-      // requiredRoles: [
-      //   'content-creator',
-      //   'ka-creator',
-      //   'kb-creator',
-      //   'channel-creator',
-      //   'reviewer',
-      //   'publisher',
-      //   'editor',
-      //   'admin',
-      // ],
-    },
-    canActivate: [GeneralGuard],
-  },
-  {
-    path: 'app/org-details',
-    component: OrgComponent,
-    resolve: {
-      orgData: OrgServiceService,
-    },
-  },
-  {
-    path: 'app/search',
-    loadChildren: () => import('./routes/route-search-app.module').then(u => u.RouteSearchAppModule),
-    data: {
-      pageType: 'feature',
-      pageKey: 'search',
-      // requiredRoles: [
-      //   'content-creator',
-      //   'ka-creator',
-      //   'kb-creator',
-      //   'channel-creator',
-      //   'reviewer',
-      //   'publisher',
-      //   'editor',
-      //   'admin',
-      // ],
-    },
-    resolve: {
-      searchPageData: PageResolve,
-    },
-    canActivate: [GeneralGuard],
-  },
-  {
-    path: 'app/signup',
-    loadChildren: () => import('./routes/signup/signup.module').then(u => u.SignupModule),
-  },
-  {
-    path: 'app/auto-signup/:id',
-    loadChildren: () => import('./routes/signup-auto/signup-auto.module').then(u => u.SignupAutoModule),
   },
   {
     path: 'app/tnc',
@@ -224,7 +138,7 @@ const routes: Routes = [
     canActivate: [ExternalUrlResolverService],
     component: ErrorResolverComponent,
   },
-  { path: 'home', redirectTo: 'page/home', pathMatch: 'full' },
+  { path: 'home', redirectTo: '/author/cbp/me', pathMatch: 'full' },
   {
     path: 'login',
     canActivate: [LoginGuard],
@@ -241,40 +155,6 @@ const routes: Routes = [
     path: 'page/toc',
     redirectTo: '/',
     pathMatch: 'full',
-  },
-  {
-    path: 'page/:id',
-    component: PageComponent,
-    data: {
-      pageType: 'page',
-      pageKey: 'id',
-      // requiredRoles: [
-      //   'content-creator',
-      //   'ka-creator',
-      //   'kb-creator',
-      //   'channel-creator',
-      //   'reviewer',
-      //   'publisher',
-      //   'editor',
-      //   'admin',
-      // ],
-    },
-    resolve: {
-      pageData: PageResolve,
-    },
-    canActivate: [GeneralGuard],
-  },
-  {
-    path: 'page/explore/:tags',
-    data: {
-      pageType: 'page',
-      pageKey: 'catalog-details',
-    },
-    resolve: {
-      pageData: ExploreDetailResolve,
-    },
-    component: PageComponent,
-    canActivate: [GeneralGuard],
   },
   {
     path: 'author/toc',
@@ -302,10 +182,6 @@ const routes: Routes = [
     resolve: {
       tnc: TncPublicResolverService,
     },
-  },
-  {
-    path: 'public/faq/:tab',
-    component: PublicFaqComponent,
   },
   {
     path: 'viewer',
@@ -374,8 +250,6 @@ const routes: Routes = [
 ]
 @NgModule({
   imports: [
-    PageModule,
-    FeaturesModule,
     RouterModule.forRoot(routes, {
       anchorScrolling: 'enabled',
       scrollPositionRestoration: 'top',
@@ -385,6 +259,6 @@ const routes: Routes = [
     }),
   ],
   exports: [RouterModule],
-  providers: [ExploreDetailResolve, QualityJSONResolver],
+  providers: [QualityJSONResolver],
 })
 export class AppRoutingModule {}

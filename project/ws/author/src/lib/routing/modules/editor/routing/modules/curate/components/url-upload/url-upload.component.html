@@ -16,17 +16,22 @@
         <p class="font-weight-bold margin-remove-bottom">
           <label for="url-upload-artifact-url" i18n>Link</label>
         </p>
-        <mat-form-field appearance="outline" class="margin-top-xs" style="width: 80%">
+        @let urlInvalid = showError(urlUploadForm.controls.artifactUrl);
+        <div class="ws-field margin-top-xs url-field">
           <input
             id="url-upload-artifact-url"
             type="url"
-            matInput
+            class="ws-input"
+            [class.is-invalid]="urlInvalid"
             formControlName="artifactUrl"
             i18n-placeholder
             placeholder="Enter or paste URL here"
+            [attr.aria-invalid]="urlInvalid ? true : null"
           />
-          <mat-error *ngIf="showError(urlUploadForm.controls.artifactUrl)" i18n> URL is mandatory </mat-error>
-        </mat-form-field>
+          @if (urlInvalid) {
+            <p class="ws-error" role="alert" i18n>URL is mandatory</p>
+          }
+        </div>
       </div>
       <!-- <div class="margin-top-xs">
         <p class="font-weight-bold margin-remove-bottom" i18n>
@@ -40,13 +45,23 @@
         </mat-form-field>
       </div> -->
       <div class="margin-top-xs" [ngClass]="{ disable: !isCreatorEnable }">
-        <p class="font-weight-bold margin-remove-bottom" i18n>Opens in a new tab?</p>
-        <mat-form-field appearance="outline" class="margin-top-xs">
-          <mat-select formControlName="isIframeSupported" placeholder="e.g. Yes" (selectionChange)="isIframeSupportedClicked()">
-            <mat-option [value]="'Yes'" i18n>Yes</mat-option>
-            <mat-option [value]="'No'" i18n>No</mat-option>
+        <p class="font-weight-bold margin-remove-bottom">
+          <label id="url-upload-new-tab-label" for="url-upload-new-tab" i18n>Opens in a new tab?</label>
+        </p>
+        <div class="margin-top-xs url-select">
+          <mat-select
+            id="url-upload-new-tab"
+            class="ws-input ws-dropdown"
+            formControlName="isIframeSupported"
+            (selectionChange)="isIframeSupportedClicked()"
+            aria-labelledby="url-upload-new-tab-label"
+            placeholder="e.g. Yes"
+            i18n-placeholder
+          >
+            <mat-option value="Yes" i18n>Yes</mat-option>
+            <mat-option value="No" i18n>No</mat-option>
           </mat-select>
-        </mat-form-field>
+        </div>
       </div>
       <!-- <div class="flex flex-middle margin-top-xs padding-top-l">
         <mat-checkbox [checked]="iprAccepted" (change)="iprChecked()"></mat-checkbox>

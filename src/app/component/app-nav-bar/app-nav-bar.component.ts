@@ -27,7 +27,7 @@ export class AppNavBarComponent implements OnInit, OnChanges {
   basicBtnAppsConfig: NsWidgetResolver.IRenderConfigWithTypedData<IBtnAppsConfig> = {
     widgetType: 'actionButton',
     widgetSubType: 'actionButtonApps',
-    widgetData: { allListingUrl: '/app/features' },
+    widgetData: {},
   }
   instanceVal = ''
   btnAppsConfig!: NsWidgetResolver.IRenderConfigWithTypedData<IBtnAppsConfig>

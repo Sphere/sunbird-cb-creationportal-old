@@ -102,6 +102,8 @@ export class ViewerTocComponent implements OnInit, OnDestroy {
   }
   resourceId: string | null = null
   collection: IViewerTocCard | null = null
+  /** The open collection is a self assessment root (competency: true), not a course. */
+  isSelfAssessment = false
   queue: IViewerTocCard[] = []
   tocMode: 'FLAT' | 'TREE' = 'TREE'
   nestedTreeControl: NestedTreeControl<IViewerTocCard>
@@ -122,6 +124,11 @@ export class ViewerTocComponent implements OnInit, OnDestroy {
   isErrorOccurred = false
   private paramSubscription: Subscription | null = null
   private viewerDataServiceSubscription: Subscription | null = null
+  /** Where the open resource sits among the course's resources, 1-based; 0 when it is not one of them. */
+  get currentPosition(): number {
+    return this.resourceId ? this.queue.findIndex(item => item.identifier === this.resourceId) + 1 : 0
+  }
+
   hasNestedChild = (_: number, nodeData: IViewerTocCard) => nodeData && nodeData.children && nodeData.children.length
   private _getChildren = (node: IViewerTocCard) => {
     return node && node.children ? node.children : []
@@ -211,6 +218,7 @@ export class ViewerTocComponent implements OnInit, OnDestroy {
           : this.contentSvc.fetchContent(collectionId, 'detail')
       ).toPromise()
       content = content.result.content
+      this.isSelfAssessment = (content as { competency?: unknown }).competency === true
       this.collectionCard = this.createCollectionCard(content)
       const viewerTocCardContent = this.convertContentToIViewerTocCard(content)
       this.ngZone.run(() => {

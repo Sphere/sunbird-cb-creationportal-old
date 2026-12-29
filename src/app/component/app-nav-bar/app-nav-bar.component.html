@@ -2,7 +2,7 @@
   <nav class="fix-ww" id="root-tool-bar" aria-label="Main navigation" i18n-aria-label>
     <ng-container *ngIf="mode === 'top'">
       <a routerLink="/author/cbp" class="logo-dim cursor-pointer" role="link" title="Home" i18n-aria-title i18n-aria-label>
-        <img [src]="appIcon" alt="Application Logo" class="app-logo" />
+        <img [src]="appIcon" alt="Application Logo" class="ws-header-logo" />
       </a>
       <span class="spacer"></span>
       <ng-container *ngIf="primaryNavbarConfig?.mediumScreen">
@@ -14,24 +14,7 @@
         </ng-container>
         <!-- <ws-auth-page-track *ngIf="showStepper" class="stepper-block"></ws-auth-page-track> -->
 
-        <!-- <ws-app-search-input-home placeHolder="Search" class="my-search flex-1" [ref]="'home'">
-        </ws-app-search-input-home> -->
         <span class="spacer"></span>
-        <div ngClass="search-small-logo">
-          <ng-container
-            [wsResolverWidget]="{
-              widgetType: 'actionButton',
-              widgetSubType: 'buttonFeature',
-              widgetData: {
-                toolTop: 'Search',
-                actionBtnId: 'feature_search',
-                config: {
-                  type: 'mat-icon-button',
-                },
-              },
-            }"
-          ></ng-container>
-        </div>
         <!-- <button class="home-help" mat-icon-button id='helper' [matMenuTriggerFor]="helpMenu" *ngIf="!isHelpMenuRestricted"
         >
         <mat-icon>help_outline</mat-icon>

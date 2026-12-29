@@ -1,4 +1,4 @@
-button:focus {
+button:focus:not(:focus-visible) {
   outline: none;
 }
 
@@ -25,6 +25,10 @@ button:focus {
   justify-content: center;
   align-items: center;
 }
-.isGray{
-    border: 1px solid #898989;
+// Used only by the learner preview banner, where it sits beside 44px icon buttons.
+.isGray {
+  border: 1px solid #898989;
+  width: 44px;
+  height: 44px;
+  padding: 0;
 }

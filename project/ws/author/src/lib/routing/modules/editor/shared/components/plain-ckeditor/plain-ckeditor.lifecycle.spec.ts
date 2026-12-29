@@ -39,7 +39,16 @@ describe('PlainCKEditorComponent (lifecycle + content)', () => {
     uploadService = { upload: jest.fn() }
     configurationSvc = { prefChangeNotifier }
     accessControlSvc = { locale: 'en', rootOrg: 'root', org: 'org', userId: 'u1', userName: 'user' }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     cdr = { detach: jest.fn(), detectChanges: jest.fn() }
     http = { get: jest.fn(), post: jest.fn() }
     stubCkeditor()

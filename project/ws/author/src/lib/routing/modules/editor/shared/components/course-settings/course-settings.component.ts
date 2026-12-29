@@ -1,3 +1,4 @@
+import { hasChip, uniqueChips } from '@ws/author/src/lib/modules/shared/utils/chips'
 import { COMMA, ENTER } from '@angular/cdk/keycodes'
 
 import {
@@ -46,7 +47,26 @@ import { EditorContentService } from '@ws/author/src/lib/routing/modules/editor/
 
 import { EditorService } from '@ws/author/src/lib/routing/modules/editor/services/editor.service'
 
-import { Observable, of, Subscription } from 'rxjs'
+import { lastValueFrom, Observable, of, Subscription } from 'rxjs'
+
+import {
+  CompetencyLevelSpec,
+  levelChildName,
+  levelChangeMessage,
+  levelsOfCompetency,
+  orderByLevel,
+  planCompetencyChange,
+  levelFromName,
+  levelLinksFromChildren,
+} from '@ws/author/src/lib/utils/competency-levels'
+
+import {
+  competencyLanguage,
+  CompetencyRef,
+  levelChildCompetencyInfo,
+  selfAssessmentCompetencyInfo,
+  storedLevelLinks,
+} from '@ws/author/src/lib/utils/competency-info'
 
 // import { InterestService } from '../../../../../../../../../app/src/lib/routes/profile/routes/interest/services/interest.service'
 
@@ -89,6 +109,12 @@ import { isNumber } from 'lodash'
 
 import { EditMetaBaseComponent } from '../edit-meta/edit-meta-base.component'
 import { NO_CONFIG_DEFAULT, configDefault, emptiedFieldValue, isBooleanConfigField } from '@ws/author/src/lib/utils/config-default'
+
+/** Fields shown as chips; a saved list with repeats loads once each. */
+const CHIP_FIELDS = ['rolesMapped', 'creatorDetails', 'trackContacts', 'publisherDetails']
+
+/** The last step of a competency or language change, carried on by the builder's startup screen. */
+const OPEN_UPDATED_LABEL = 'Opening the updated self assessment'
 
 /**
  * Every course is published by the Aastrika publisher account, so the publisher
@@ -201,12 +227,44 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
       this.userId = this.configSvc.userProfile.userId
       this.givenName = this.configSvc.userProfile.givenName
     }
-    const lang = (this.contentMeta as any)?.lang || 'en'
-    this.getAllEntities = this.editorService.getAllEntities(lang).subscribe((res: any) => {
-      this.proficiencyList = res.result.entity
-      this.searchComp = this.proficiencyList
-      if (this.isSelfAssessment) this.initializeForm()
+    // The content is not known yet, so this is the English list; once a self assessment in
+    // another language is set (see `content`), its own language's list replaces it.
+    this.loadCompetencyList((this.contentMeta as any)?.lang)
+  }
+
+  /** The language the competency list on screen is in. */
+  private competencyListLanguage = ''
+
+  /**
+   * Load the competency list the search offers, in a language. Only the latest request counts,
+   * so a slower earlier list can not replace it; a failed load keeps the list on screen.
+   */
+  private loadCompetencyList(lang: unknown): void {
+    const language = competencyLanguage(lang) || 'en'
+    if (language === this.competencyListLanguage) {
+      return
+    }
+    this.competencyListLanguage = language
+    this.getAllEntities?.unsubscribe?.()
+    this.getAllEntities = this.editorService.getAllEntities(language).subscribe({
+      next: (res: any) => {
+        if (language !== this.competencyListLanguage) {
+          return
+        }
+        this.proficiencyList = Array.isArray(res?.result?.entity) ? res.result.entity : []
+        this.searchComp = this.proficiencyList
+        if (this.isSelfAssessment) this.initializeForm()
+      },
+      error: (_error: unknown) => undefined,
     })
+  }
+
+  /** Show a list already loaded for a language (the language switch loads it itself). */
+  private useCompetencyList(language: string, list: any[]): void {
+    this.getAllEntities?.unsubscribe?.()
+    this.competencyListLanguage = language
+    this.proficiencyList = list
+    this.searchComp = list
   }
 
   ngAfterViewInit(): void {
@@ -478,98 +536,300 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
     // )
   }
 
+  /**
+   * The author picked a competency (or switched language) for a self assessment: rename its
+   * level children after the new competency's levels, add the levels it has no child for, and
+   * record which child is which level. See planCompetencyChange for how children are matched.
+   */
   async eventSelection(event: any, comp: any) {
+    if (!this.isEditEnabled) {
+      return
+    }
     // this.contentForm.controls.name.setValue(event.name)
     // this.contentForm.controls.description.setValue(event.description)
     // this.competencies_v1 = event
     const entityLevels: any[] = comp.levels || []
-    if (entityLevels.length > 0) {
-      let children: any = this.contentMeta.children
-      const identifiers = children.map((val: any) => ({
-        identifier: val.identifier,
-        versionKey: val.versionKey,
-      }))
-      const mergedArray = entityLevels.map((item: any, index: number) => ({
-        ...item,
-        identifier: identifiers[index]?.identifier,
-        versionKey: identifiers[index]?.versionKey,
-      }))
-      if (mergedArray.length > 0) {
-        this.loader.changeLoad.next(true)
-        for (const level of mergedArray) {
-          if (level) {
-            const levelName = level.levelName || level.name || 'Resource'
-            const levelNum = level.levelNumber ?? level.level
-            const newData = {
-              name: 'Level ' + levelNum + ' : ' + levelName,
-              description: level.description || '',
-              versionKey: level.versionKey,
-            }
-            let requestBody = {
-              request: {
-                content: newData,
-              },
-            }
-            await this.editorService
-              .updateNewContentV3(requestBody, level.identifier)
-              .toPromise()
-              .catch((_error: any) => {})
-          }
-        }
+    if (entityLevels.length === 0) {
+      // Nothing to rename or add. A language switch has already put the step card up
+      // (onLanguageSelected): take it down, or it would stay over the page for good.
+      if (this.loader.progress.value) {
+        this.loader.changeLoad.next(false)
+      }
+      return
+    }
+    // Shown step by step: a language switch has already started the list (onLanguageSelected).
+    if (!this.loader.progress.value) {
+      this.loader.startProgress('Changing the competency', [], event == 'hi' ? comp['lang-hi-name'] || comp.name : comp.name)
+    }
+    this.loader.addSteps([{ id: 'read', label: 'Reading the self assessment' }])
+    this.loader.setStep('read', 'active')
+    this.loader.changeLoad.next(true)
+    const rootId: string = this.contentMeta.identifier
+    // The competency as competencies_v1 names it below; competencyInfo on the root and on each
+    // level child repeats it.
+    const competency: CompetencyRef = {
+      id: comp.entityId.toString(),
+      name: event == 'hi' ? comp['lang-hi-name'] || comp.name : comp.name,
+    }
 
-        let competencies_obj = [
-          {
-            competencyName: comp.name,
-            competencyId: comp.entityId.toString(),
-          },
-        ]
-        let courseData = {
-          name: comp.name,
-          description: comp.description,
-          versionKey: this.contentMeta.identifier,
-          competencies_v1: competencies_obj,
-          lang: event,
-        }
-        if (event == 'hi') {
-          this.courseData.name = comp['lang-hi-name'] || comp.name
-          this.courseData.description = comp['lang-hi-description'] || comp.description
-          let competencies_obj = [
-            {
-              competencyName: comp['lang-hi-name'] || comp.name,
-              competencyId: comp.entityId.toString(),
-            },
-          ]
-          courseData = {
-            name: comp['lang-hi-name'] || comp.name,
-            description: comp['lang-hi-description'] || comp.description,
-            versionKey: this.contentMeta.identifier,
-            competencies_v1: competencies_obj,
-            lang: event,
-          }
-        }
+    // Work from a fresh read of the children. Adding a level saves the hierarchy, which must
+    // list every child -- any left out would be dropped -- so levels are only added when this
+    // read succeeded.
+    const fresh = await this.readSelfAssessment(rootId)
+    const children: any[] = fresh ? fresh.children : this.contentMeta.children || []
+    const versionKeys = new Map<string, unknown>(
+      [...(this.contentMeta.children || []), ...children].map((child: any) => [child.identifier, child.versionKey]),
+    )
+    const plan = planCompetencyChange(
+      children,
+      storedLevelLinks(fresh ? fresh.competencyInfo : this.contentMeta.competencyInfo),
+      levelsOfCompetency(entityLevels),
+    )
+    this.loader.setStep('read', fresh ? 'done' : 'failed')
+    this.loader.addSteps([
+      ...plan.renames.map(rename => ({ id: `rename-${rename.identifier}`, label: levelChildName(rename) })),
+      ...plan.toCreate.map(spec => ({ id: `add-${spec.level}`, label: `Adding ${levelChildName(spec)}` })),
+      { id: 'save', label: 'Saving the competency' },
+      { id: 'open', label: OPEN_UPDATED_LABEL },
+    ])
 
-        let requestBody = {
-          request: {
-            content: courseData,
+    // The name each child ends up with, so competencyInfo matches what the author sees.
+    const finalNames = new Map<string, unknown>(children.map((child: any) => [child.identifier, child.name]))
+    const failed: number[] = []
+    for (const rename of plan.renames) {
+      const name = levelChildName(rename)
+      this.loader.setStep(`rename-${rename.identifier}`, 'active')
+      const requestBody = {
+        request: {
+          content: {
+            name,
+            description: rename.description,
+            versionKey: versionKeys.get(rename.identifier),
+            // The child's own record of its competency and level, in the same write as its name.
+            competencyInfo: levelChildCompetencyInfo(competency, levelFromName(name) ?? rename),
           },
-        }
-        await this.editorService
-          .updateNewContentV3(requestBody, this.contentMeta.identifier)
-          .toPromise()
-          .catch((_error: any) => {})
-        await this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-          this.courseData = await data
-          this.loader.changeLoad.next(false)
-          // Reflect the newly selected language by reloading the collection view once.
-          // NOTE: do NOT subscribe to router.events to trigger the reload — that handler
-          // fired on every subsequent NavigationEnd (e.g. the back button) and was never
-          // unsubscribed, causing an endless reload loop on the course settings page.
-          this.router.navigate([`/author/editor/${this.contentMeta.identifier}/collection`]).then(() => window.location.reload())
-        })
+        },
+      }
+      const renamed = await lastValueFrom(this.editorService.updateNewContentV3(requestBody, rename.identifier))
+        .then(() => true)
+        .catch((_error: unknown) => false)
+      this.loader.setStep(`rename-${rename.identifier}`, renamed ? 'done' : 'failed')
+      if (renamed) {
+        finalNames.set(rename.identifier, name)
+      } else {
+        // The child keeps its old name, and so its old level.
+        failed.push(rename.level)
       }
     }
 
+    plan.toCreate.forEach(spec => this.loader.setStep(`add-${spec.level}`, 'active'))
+    const additions = fresh
+      ? await this.addMissingLevels(rootId, competency, children, finalNames, plan.toCreate)
+      : { added: [] as Array<{ identifier: string; level: number }>, failed: plan.toCreate.map(spec => spec.level) }
+    failed.push(...additions.failed)
+    plan.toCreate.forEach(spec => this.loader.setStep(`add-${spec.level}`, additions.failed.includes(spec.level) ? 'failed' : 'done'))
+    this.loader.setStep('save', 'active')
+
+    const allIds = [...children.map((child: any) => child.identifier), ...additions.added.map(child => child.identifier)]
+    const competencyInfo = selfAssessmentCompetencyInfo(
+      competency,
+      levelLinksFromChildren(allIds.map(identifier => ({ identifier, name: finalNames.get(identifier) }))),
+    )
+    // Read after the hierarchy save, which moves the root's versionKey on.
+    const rootVersionKey = await this.readRootVersionKey()
+
+    let competencies_obj = [
+      {
+        competencyName: comp.name,
+        competencyId: comp.entityId.toString(),
+      },
+    ]
+    let courseData = {
+      name: comp.name,
+      description: comp.description,
+      versionKey: rootVersionKey,
+      competencies_v1: competencies_obj,
+      lang: event,
+    }
+    if (event == 'hi') {
+      this.courseData.name = comp['lang-hi-name'] || comp.name
+      this.courseData.description = comp['lang-hi-description'] || comp.description
+      let competencies_obj = [
+        {
+          competencyName: comp['lang-hi-name'] || comp.name,
+          competencyId: comp.entityId.toString(),
+        },
+      ]
+      courseData = {
+        name: comp['lang-hi-name'] || comp.name,
+        description: comp['lang-hi-description'] || comp.description,
+        versionKey: rootVersionKey,
+        competencies_v1: competencies_obj,
+        lang: event,
+      }
+    }
+
+    let requestBody = {
+      request: {
+        content: { ...courseData, competencyInfo },
+      },
+    }
+    const saved = await lastValueFrom(this.editorService.updateNewContentV3(requestBody, rootId))
+      .then(() => true)
+      .catch((_error: unknown) => false)
+    this.loader.setStep('save', saved ? 'done' : 'failed')
+
+    const message = levelChangeMessage(
+      additions.added.map(child => child.level),
+      failed,
+      plan.unmatched.map(child => child.name),
+    )
+    // The reload reads everything again, so a failed read here still ends in it -- it used to
+    // leave the loader spinning with no reload. The card stays up into the reload (last step).
+    this.loader.setStep('open', 'active')
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+      next: (data: any) => {
+        this.courseData = data
+        this.reloadCollection(message)
+      },
+      error: (_error: unknown) => {
+        this.reloadCollection(message)
+      },
+    })
+
     // this.contentForm.controls.competencies_v1.setValue(competencies_obj)
+  }
+
+  /** The self assessment's current children and stored competencyInfo, or undefined when the read fails. */
+  private async readSelfAssessment(rootId: string): Promise<{ children: any[]; competencyInfo: unknown } | undefined> {
+    const root = (await lastValueFrom(this.editorService.readcontentV3(rootId)).catch((_error: unknown) => undefined)) as any
+    if (!root || typeof root !== 'object') {
+      return undefined
+    }
+    return { children: Array.isArray(root.children) ? root.children : [], competencyInfo: root.competencyInfo }
+  }
+
+  /**
+   * Creates a level child for each level the self assessment has none for -- the same content
+   * create the self assessment creation uses -- and links them in one hierarchy save, with every
+   * level child in level order and competencyInfo on the root. Each new child carries its own
+   * competencyInfo from creation. A created child whose link fails is reported as not added and
+   * left out of the root's competencyInfo.
+   */
+  private async addMissingLevels(
+    rootId: string,
+    competency: CompetencyRef,
+    children: any[],
+    finalNames: Map<string, unknown>,
+    toCreate: CompetencyLevelSpec[],
+  ): Promise<{ added: Array<{ identifier: string; level: number }>; failed: number[] }> {
+    if (toCreate.length === 0) {
+      return { added: [], failed: [] }
+    }
+    const meta = this.authInitService.creationEntity.get('assessment')
+    // A self assessment's level children never have children of their own. If one does, a
+    // hierarchy save built here would not carry them, so add nothing rather than risk it.
+    const nested = children.some((child: any) => Array.isArray(child.children) && child.children.length > 0)
+    if (!meta || nested) {
+      return { added: [], failed: toCreate.map(spec => spec.level) }
+    }
+
+    const created: Array<{ identifier: string; level: number; name: string }> = []
+    const failed: number[] = []
+    for (const spec of toCreate) {
+      const name = levelChildName(spec)
+      const identifier = await lastValueFrom(
+        this.editorService.createV2({
+          name,
+          description: spec.description,
+          mimeType: meta.mimeType,
+          contentType: meta.contentType,
+          primaryCategory: meta.primaryCategory || 'Learning Resource',
+          isAssessment: true,
+          competencyInfo: levelChildCompetencyInfo(competency, levelFromName(name) ?? spec),
+        }),
+      ).catch((_error: unknown) => undefined)
+      if (typeof identifier === 'string' && identifier !== '') {
+        created.push({ identifier, level: spec.level, name })
+      } else {
+        failed.push(spec.level)
+      }
+    }
+    if (created.length === 0) {
+      return { added: [], failed }
+    }
+
+    const names = new Map<string, unknown>(finalNames)
+    created.forEach(child => names.set(child.identifier, child.name))
+    const ordered = orderByLevel([...children.map((child: any) => child.identifier), ...created.map(child => child.identifier)], names)
+    const hierarchy: Record<string, unknown> = { [rootId]: { root: true, children: ordered } }
+    ordered.forEach(identifier => {
+      hierarchy[identifier] = { root: false, name: names.get(identifier), children: [] }
+    })
+    const competencyInfo = selfAssessmentCompetencyInfo(
+      competency,
+      levelLinksFromChildren(ordered.map(identifier => ({ identifier, name: names.get(identifier) }))),
+    )
+    const requestBody = {
+      request: {
+        data: {
+          nodesModified: { [rootId]: { isNew: false, root: true, metadata: { competencyInfo } } },
+          hierarchy,
+        },
+      },
+    }
+    // IContentUpdateV3 types each node's metadata as a full IContentMeta; hierarchy/update takes
+    // only the fields that change, which is all this sends.
+    const linked = await lastValueFrom(this.editorService.updateContentV4(requestBody as unknown as NSApiRequest.IContentUpdateV3))
+      .then(() => true)
+      .catch((_error: unknown) => false)
+    if (!linked) {
+      return { added: [], failed: [...failed, ...created.map(child => child.level)] }
+    }
+    created.forEach(child => finalNames.set(child.identifier, child.name))
+    return { added: created.map(({ identifier, level }) => ({ identifier, level })), failed }
+  }
+
+  /**
+   * Reloads the collection view to show the new competency. When there is something to tell the
+   * author, the reload waits until they dismiss the message -- reloading at once would wipe it.
+   */
+  private reloadCollection(message: string): void {
+    // NOTE: do NOT subscribe to router.events to trigger the reload — that handler
+    // fired on every subsequent NavigationEnd (e.g. the back button) and was never
+    // unsubscribed, causing an endless reload loop on the course settings page.
+    //
+    // One wait from start to end: the step card stays up into a full page load of the builder,
+    // whose startup screen repeats its last step (LoaderService.reloadTo). It used to close the
+    // card, navigate in the app (a different loader), then reload (the startup screen).
+    const reload = () => this.loader.reloadTo(`/author/editor/${this.contentMeta.identifier}/collection`, OPEN_UPDATED_LABEL)
+    if (!message) {
+      reload()
+      return
+    }
+    // Some levels could not be changed: close the card (its failed steps stay visible as it
+    // fades) so the author can read the message, then open the builder the same way.
+    this.loader.changeLoad.next(false)
+    this.snackBar
+      .open(message, 'OK', { duration: NOTIFICATION_TIME * 6000 })
+      .afterDismissed()
+      .subscribe(() => {
+        this.loader.setLabel(OPEN_UPDATED_LABEL)
+        this.loader.changeLoad.next(true)
+        reload()
+      })
+  }
+
+  /**
+   * The self assessment root's current versionKey. content/v3/update checks it
+   * (versionCheckMode ON in the content schema config), and the root update above used to
+   * send the content's identifier instead. Falls back to that old value when the read
+   * fails, so nothing gets worse.
+   */
+  private async readRootVersionKey(): Promise<string> {
+    const root = await lastValueFrom(this.editorService.readcontentV3(this.contentMeta.identifier)).catch((_error: unknown) => undefined)
+    const versionKey = (root as { versionKey?: unknown } | undefined)?.versionKey
+    return typeof versionKey === 'string' && versionKey !== '' ? versionKey : this.contentMeta.identifier
   }
 
   // displayWith for mat-autocomplete — shows "CODE - Name" in the input after selection
@@ -577,6 +837,60 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
     if (!option) return ''
     if (typeof option === 'string') return ''
     return option.code ? `${option.code} - ${option.name}` : option.name || ''
+  }
+
+  /**
+   * The author switched a self assessment's language. The competency list on screen is in the
+   * language the page opened in, and its entries carry no other language's text, so the same
+   * competency is taken from the new language's list (matched on entityId, which is the same in
+   * every language): its name, description and level names are then written in that language.
+   * A competency with no version in the new language -- or a list that fails to load -- keeps
+   * the current language, with a note: saving it would leave the competency blank on reload.
+   */
+  async onLanguageSelected(lang: string): Promise<void> {
+    const current = this.competencies_v1
+    if (!current || current.entityId === undefined || current.entityId === null) {
+      // No competency picked yet: the language changes through the form as before, and the
+      // search now offers that language's competencies.
+      this.loadCompetencyList(lang)
+      return
+    }
+    // The stored value goes back into the form as it is (an older content may hold "English").
+    const previous: string = (this.courseData as any)?.lang || (this.contentMeta as any)?.lang || 'en'
+    const languageName = (value: string): string =>
+      this.languageList.find(item => item.value === (competencyLanguage(value) || 'en'))?.name || value
+    const keepLanguage = (message: string) => {
+      this.loader.changeLoad.next(false)
+      this.contentForm.controls['lang'].setValue(previous)
+      this.snackBar.open(message, 'OK', { duration: NOTIFICATION_TIME * 6000 })
+    }
+
+    this.loader.startProgress(
+      `Switching to ${languageName(lang)}`,
+      [{ id: 'list', label: `Loading the ${languageName(lang)} competency list` }],
+      current.name,
+    )
+    this.loader.setStep('list', 'active')
+    const response = (await lastValueFrom(this.editorService.getAllEntities(lang)).catch((_error: unknown) => undefined)) as any
+    const list: any[] | undefined = Array.isArray(response?.result?.entity) ? response.result.entity : undefined
+    if (!list || list.length === 0) {
+      keepLanguage(`The competency list in ${languageName(lang)} could not be loaded, so the language was not changed. Try again.`)
+      return
+    }
+    const match = list.find((item: any) => String(item.entityId) === String(current.entityId))
+    if (!match) {
+      keepLanguage(
+        `"${current.name}" has no ${languageName(lang)} version in the competency list, so the language stays ${languageName(previous)}.`,
+      )
+      return
+    }
+
+    this.loader.setStep('list', 'done')
+    this.useCompetencyList(lang, list)
+    this.competencies_v1 = match
+    this.competencySearchCtrl.setValue(match, { emitEvent: false })
+    this.contentForm.controls['competencies_v1'].setValue(match, { emitEvent: false })
+    await this.eventSelection(lang, match)
   }
 
   // Called when the user picks an option — keeps competencies_v1 in sync and triggers the save
@@ -695,6 +1009,10 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
 
     this.filterOrdinals()
     this.changeResourceType()
+    if (this.isSelfAssessment) {
+      // The search offers competencies in the self assessment's own language.
+      this.loadCompetencyList((contentMeta as any)?.lang)
+    }
   }
 
   assignFields() {
@@ -709,7 +1027,12 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
           this.contentMeta[v as keyof NSContent.IContentMeta] ||
           (isBooleanConfigField(this.authInitService.authConfig, v) && this.contentMeta[v as keyof NSContent.IContentMeta] === false)
         ) {
-          this.contentForm.controls[v].setValue(this.contentMeta[v as keyof NSContent.IContentMeta])
+          // A chip list saved with repeats (e.g. the same audience twice) loads once each.
+          this.contentForm.controls[v].setValue(
+            CHIP_FIELDS.includes(v)
+              ? uniqueChips(this.contentMeta[v as keyof NSContent.IContentMeta])
+              : this.contentMeta[v as keyof NSContent.IContentMeta],
+          )
         } else {
           if (v === 'expiryDate') {
             this.contentForm.controls[v].setValue(new Date(new Date().setMonth(new Date().getMonth() + 60)))
@@ -792,15 +1115,42 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
       // Match on entityId (numeric string) — never on id (compound "C2_en")
       const match = this.proficiencyList.find((c: any) => String(c.entityId) === String(savedId))
       if (match) {
-        this.competencies_v1 = match
-        // Sync both the display ctrl (search input) and the form ctrl (validation/state)
-        this.competencySearchCtrl.setValue(match, { emitEvent: false })
-        if (this.contentForm?.controls['competencies_v1']) {
-          this.contentForm.controls['competencies_v1'].setValue(match, { emitEvent: false })
-        }
+        this.showSavedCompetency(match)
+      } else {
+        // Not in this language's list (some competencies exist in English only): show it from
+        // another language's list rather than leaving the mandatory field blank.
+        void this.restoreCompetencyFromOtherLanguage(savedId)
       }
     } catch (e) {
       console.error('Failed to parse competencies_v1', e)
+    }
+  }
+
+  private showSavedCompetency(match: any): void {
+    this.competencies_v1 = match
+    // Sync both the display ctrl (search input) and the form ctrl (validation/state)
+    this.competencySearchCtrl.setValue(match, { emitEvent: false })
+    if (this.contentForm?.controls['competencies_v1']) {
+      this.contentForm.controls['competencies_v1'].setValue(match, { emitEvent: false })
+    }
+  }
+
+  /**
+   * The saved competency from the first other language's list that has it. The page's own list
+   * stays the one offered in the search; a competency the author picks meanwhile is kept.
+   */
+  private async restoreCompetencyFromOtherLanguage(savedId: unknown): Promise<void> {
+    const pageLanguage: string = this.competencyListLanguage || competencyLanguage((this.contentMeta as any)?.lang) || 'en'
+    for (const { value } of this.languageList.filter(language => language.value !== pageLanguage)) {
+      const response = (await lastValueFrom(this.editorService.getAllEntities(value)).catch((_error: unknown) => undefined)) as any
+      const entities: unknown = response?.result?.entity
+      const match = Array.isArray(entities) ? entities.find((c: any) => String(c?.entityId) === String(savedId)) : undefined
+      if (match) {
+        if (!this.competencies_v1) {
+          this.showSavedCompetency(match)
+        }
+        return
+      }
     }
   }
 
@@ -1068,7 +1418,7 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
       console.log('name: ', name)
     }
     const value = (event.value || '').trim()
-    if (value) {
+    if (value && !hasChip(this.contentForm.controls.creatorDetails.value, value)) {
       this.contentForm.controls.creatorDetails.value.push({ id: '', name: value })
       this.contentForm.controls.creatorDetails.setValue(this.contentForm.controls.creatorDetails.value)
     }
@@ -1081,6 +1431,11 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
     }
   }
 
+  /** True when this option is already a chip in the field, so the list does not offer it again. */
+  isChosen(fieldName: string, option: string): boolean {
+    return hasChip(this.contentForm?.controls[fieldName]?.value, option)
+  }
+
   addToFormControl(event: MatAutocompleteSelectedEvent, fieldName: string): void {
     const value = (event.option.value || '').trim()
     // if (this.contentForm.controls['rolesMapped'] == null) {
@@ -1088,7 +1443,7 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
     // }
     // console.log("addToFormControl", this.contentForm.controls['rolesMapped'], this.contentForm.controls[fieldName], this.contentForm.controls[fieldName].value)
 
-    if (value) {
+    if (value && !hasChip(this.contentForm.controls[fieldName].value, value)) {
       this.contentForm.controls[fieldName].value.push(value)
       this.contentForm.controls[fieldName].setValue(this.contentForm.controls[fieldName].value)
     }
@@ -1347,12 +1702,19 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
       next: (result: File) => {
         if (result) {
           formdata.append('content', result, fileName)
+          this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)
           this.uploadService
-            .upload(formdata, {
-              contentId: this.contentMeta.identifier,
-              contentType: CONTENT_BASE_STATIC,
-            })
+            .upload(
+              formdata,
+              {
+                contentId: this.contentMeta.identifier,
+                contentType: CONTENT_BASE_STATIC,
+              },
+              undefined,
+              false,
+              (percent, sent) => this.loader.uploadProgress(percent, sent),
+            )
             .subscribe(
               data => {
                 if (data.result) {
@@ -1367,6 +1729,12 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
                     data: {
                       type: Notify.UPLOAD_SUCCESS,
                     },
+                    duration: NOTIFICATION_TIME * 1000,
+                  })
+                } else {
+                  this.loader.changeLoad.next(false)
+                  this.snackBar.openFromComponent(NotificationComponent, {
+                    data: { type: Notify.UPLOAD_FAIL },
                     duration: NOTIFICATION_TIME * 1000,
                   })
                 }
@@ -1420,6 +1788,17 @@ export class CourseSettingsComponent extends EditMetaBaseComponent implements On
   addEmployee(event: MatAutocompleteSelectedEvent, field: string) {
     console.log('event', event, field)
     if (event.option.value && event.option.value.id) {
+      if (hasChip(this.contentForm.controls[field].value, { id: event.option.value.id, name: event.option.value.displayName })) {
+        // Already on the list: say so instead of adding the same person twice.
+        this[`${field}View` as keyof CourseSettingsComponent].nativeElement.value = ''
+        this[`${field}Ctrl` as keyof CourseSettingsComponent].setValue(null)
+        this.snackBar.openFromComponent(NotificationComponent, {
+          data: { type: Notify.DATA_PRESENT },
+          duration: NOTIFICATION_TIME * 1000,
+        })
+        return
+      }
+      this.loader.setLabel('Adding the person')
       this.loader.changeLoad.next(true)
       const observable =
         ['trackContacts', 'publisherDetails'].includes(field) && this.accessService.authoringConfig.doUniqueCheck

@@ -293,10 +293,11 @@
     border-color: #8aaac8;
   }
 
+  // Focus ring as a shadow, like .ws-input: the border never thickens, so nothing shifts.
   &:focus {
     outline: none;
-    border: 2px solid #1c5d95;
-    padding: 7px 11px;
+    border-color: #1c5d95;
+    box-shadow: 0 0 0 1px #1c5d95;
   }
 }
 

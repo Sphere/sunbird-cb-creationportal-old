@@ -289,6 +289,7 @@ export class AllContentComponent extends MyContentListBaseComponent implements O
     //   requestData.request.filters.publisherDetails.push(this.userId)
     // }
 
+    this.loadService.setLabel('Loading your content')
     this.loadService.changeLoad.next(true)
     const observable =
       this.status === 'expiry' || this.newDesign
@@ -302,6 +303,7 @@ export class AllContentComponent extends MyContentListBaseComponent implements O
             }),
           )
         : this.myContSvc.fetchContent(requestData)
+    this.loadService.setLabel('Loading your content')
     this.loadService.changeLoad.next(true)
     observable.subscribe(
       data => {

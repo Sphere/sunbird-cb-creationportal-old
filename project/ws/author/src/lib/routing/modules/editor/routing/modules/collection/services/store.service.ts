@@ -414,6 +414,8 @@ export class CollectionStoreService {
         // An HTML package resource carries its marker and fixed entry point from creation.
         ...(topicObj.entryPoint ? { entryPoint: topicObj.entryPoint } : {}),
         ...(topicObj.packageType ? { packageType: topicObj.packageType } : {}),
+        // A self assessment level child carries its competency and level from creation.
+        ...(topicObj.competencyInfo ? { competencyInfo: topicObj.competencyInfo } : {}),
       }
 
       // requestBody.posterImage = parentData.posterImage

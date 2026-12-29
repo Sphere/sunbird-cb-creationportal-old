@@ -36,6 +36,9 @@ export class CourseHeaderComponent implements OnInit {
   @Input() backToDashboard: boolean = false
   @Input() clickedNext: boolean = false
   @Input() isSelfAssessment: boolean = false
+  // True while the question builder is open. Back then returns to the builder's list,
+  // not the dashboard, so the label has to say so.
+  @Input() inQuestionBuilder: boolean = false
 
   activeSubscription?: Subscription
   isEditMetaPage: boolean = false
@@ -122,6 +125,9 @@ export class CourseHeaderComponent implements OnInit {
   // always names the real destination. Self-assessment uses its own step names.
   get backNavLabel(): string {
     const onSettings = sessionStorage.getItem('isSettingsPage') === '1'
+    if (this.inQuestionBuilder && !onSettings) {
+      return this.isSelfAssessment ? 'Back to Self Assessment Builder' : 'Back to Course Builder'
+    }
     if (this.isSelfAssessment) {
       // Self-assessment Builder (step 2) back goes to the dashboard; Settings
       // (step 3) back goes to the Builder.

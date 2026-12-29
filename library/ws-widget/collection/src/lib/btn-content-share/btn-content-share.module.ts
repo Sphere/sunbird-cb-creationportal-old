@@ -10,7 +10,6 @@ import { MatChipsModule } from '@angular/material/chips'
 import { MatDialogModule } from '@angular/material/dialog'
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
 import { MatInputModule } from '@angular/material/input'
-import { UserAutocompleteModule } from '../_common/user-autocomplete/user-autocomplete.module'
 
 import { BtnContentShareComponent } from './btn-content-share.component'
 
@@ -32,7 +31,6 @@ import { QRCodeComponent } from 'angularx-qrcode'
     MatChipsModule,
     MatDialogModule,
     MatProgressSpinnerModule,
-    UserAutocompleteModule,
     BtnLinkedinShareModule,
     QRCodeComponent,
   ],

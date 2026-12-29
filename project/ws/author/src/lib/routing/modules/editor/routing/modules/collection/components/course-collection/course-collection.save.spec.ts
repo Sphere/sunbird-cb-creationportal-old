@@ -113,7 +113,16 @@ describe('CourseCollectionComponent (save path)', () => {
       updateResources: jest.fn(),
       isBackButtonClickedFromAssessmentAction: jest.fn(),
     }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     dialog = {
       open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }),
       closeAll: jest.fn(),
@@ -145,7 +154,7 @@ describe('CourseCollectionComponent (save path)', () => {
       snackBar,
       editorService,
       router,
-      { userId: 'u1', hasRole: jest.fn().mockReturnValue(false) } as any,
+      { canEditCourse: jest.fn().mockReturnValue(true), userId: 'u1', hasRole: jest.fn().mockReturnValue(false) } as any,
       { observe: jest.fn().mockReturnValue(of({ matches: false })) } as any,
       new FormBuilder(),
       { isSavePressed: false, headerSaveData: new Subject<any>(), showCreatorHeader: jest.fn() } as any,
@@ -275,6 +284,49 @@ describe('CourseCollectionComponent (save path)', () => {
 
   // ------------------------------------------------------------------ save --
 
+  describe('save when the course is view only', () => {
+    let canEditCourse: jest.Mock
+
+    beforeEach(() => {
+      jest.spyOn(component, 'action').mockImplementation(() => {})
+      jest.spyOn(component, 'update').mockResolvedValue(undefined)
+      jest.spyOn(component, 'triggerSave')
+      canEditCourse = (component as any).accessControlSvc.canEditCourse
+      canEditCourse.mockReturnValue(false)
+      contentService.upDatedContent = { do_course: { name: 'Typed by a reviewer' } }
+      storeService.changedHierarchy = { do_course: { children: [] } }
+    })
+
+    it('knows the course is view only, and that its creator can edit a draft', () => {
+      expect(component.isReadOnlyCourse()).toBe(true)
+      canEditCourse.mockReturnValue(true)
+      expect(component.isReadOnlyCourse()).toBe(false)
+    })
+
+    it('is not view only before the course has loaded', () => {
+      contentService.getUpdatedMeta.mockReturnValue(undefined)
+      expect(component.isReadOnlyCourse()).toBe(false)
+    })
+
+    it('writes nothing and still moves on', async () => {
+      component.resourseSelected = 'do_res'
+      await component.save('push')
+      expect(component.update).not.toHaveBeenCalled()
+      expect(component.triggerSave).not.toHaveBeenCalled()
+      expect(editorService.readcontentV3).not.toHaveBeenCalled()
+      expect(component.action).toHaveBeenCalledWith('push')
+    })
+
+    it('does not arm the quiz or upload save', async () => {
+      component.viewMode = 'assessment'
+      await component.save()
+      expect(component.triggerQuizSave).toBe(false)
+      component.viewMode = 'upload'
+      await component.save()
+      expect(component.triggerUploadSave).toBe(false)
+    })
+  })
+
   describe('save', () => {
     beforeEach(() => {
       jest.spyOn(component, 'action').mockImplementation(() => {})
@@ -313,6 +365,15 @@ describe('CourseCollectionComponent (save path)', () => {
     it('runs the next action straight away when nothing changed', async () => {
       await component.save('push')
       expect(component.action).toHaveBeenCalledWith('push')
+    })
+
+    it('names the wait on the module page, so it is not a bare "Please wait..."', async () => {
+      component.isModulePageEnabled = true
+      component.viewMode = 'meta'
+      await component.save()
+      const loader = (component as any).loaderService
+      expect(loader.setLabel).toHaveBeenCalledWith('Saving your changes')
+      expect(loader.setLabel.mock.invocationCallOrder[0]).toBeLessThan(loader.changeLoad.next.mock.invocationCallOrder[0])
     })
 
     it('advances the stepper when an up-to-date course is on the module page', async () => {

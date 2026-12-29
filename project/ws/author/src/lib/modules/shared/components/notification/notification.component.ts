@@ -1,15 +1,21 @@
 import { Notify } from '@ws/author/src/lib/constants/notificationMessage'
 
-import { Component, Inject } from '@angular/core'
+import { Component, Inject, Optional } from '@angular/core'
 
-import { MAT_SNACK_BAR_DATA } from '@angular/material/snack-bar'
+import { MAT_SNACK_BAR_DATA, MatSnackBarRef } from '@angular/material/snack-bar'
 
+import { NotificationTone, notificationMessage } from './notification-messages'
 
 interface IData {
-  type: keyof typeof Notify,
+  type: keyof typeof Notify
   data: any
 }
 
+/**
+ * The body of every authoring snackbar (snackBar.openFromComponent(NotificationComponent, ...)):
+ * an icon for how it went (success, error, warning, info), what happened in words, and a close
+ * button. The text comes from NOTIFICATION_MESSAGES, which covers every Notify type.
+ */
 @Component({
   standalone: false,
   selector: 'ws-auth-root-notification',
@@ -17,17 +23,28 @@ interface IData {
   styleUrls: ['./notification.component.scss'],
 })
 export class NotificationComponent {
-
   type: any = ''
   notify: any = Notify
   otherData: any
+  readonly tone: NotificationTone
+  readonly message: string
 
   constructor(
     @Inject(MAT_SNACK_BAR_DATA) data: IData,
+    @Optional() private snackBarRef?: MatSnackBarRef<NotificationComponent>,
   ) {
     this.type = data.type
     this.otherData = data.data
+    const message = notificationMessage(this.type)
+    this.tone = message.tone
+    this.message = message.text(this.otherData)
   }
+
+  dismiss(): void {
+    this.snackBarRef?.dismiss()
+  }
+
+  /** Kept for callers and tests that ask which group a type belongs to. */
   canShow(msg: string) {
     switch (this.type) {
       case Notify.SAVE_SUCCESS:
@@ -37,10 +54,7 @@ export class NotificationComponent {
       case Notify.EMAIL_SUCCESS:
       case Notify.SUCCESS:
       case Notify.SEND_FOR_REVIEW_SUCCESS:
-        if (msg === 'success') {
-          return true
-        }
-        return false
+        return msg === 'success'
 
       case Notify.SAVE_FAIL:
       case Notify.UPLOAD_FAIL:
@@ -50,10 +64,7 @@ export class NotificationComponent {
       case Notify.EMAIL_FAIL:
       case Notify.FAIL:
       case Notify.CONTENT_FAIL:
-        if (msg === 'failure') {
-          return true
-        }
-        return false
+        return msg === 'failure'
 
       default:
         return false

@@ -366,15 +366,6 @@ describe('AppLearnerBannerComponent', () => {
       expect(tocSvc.changeMessage).toHaveBeenCalledWith('backFromPreview')
     })
 
-    it('opens the org profile and remembers where it came from', () => {
-      component.showOrgprofile('org-1')
-
-      expect(sessionStorage.getItem('currentURL')).toBeTruthy()
-      expect(router.navigate).toHaveBeenCalledWith(['/app/org-details'], {
-        queryParams: { orgId: 'org-1' },
-      })
-    })
-
     it('records the confirmation percentage on the content service', () => {
       component.setConfirmDialogStatus(80)
 

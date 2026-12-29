@@ -269,4 +269,44 @@ describe('ConfirmDialogComponent', () => {
       expect(() => component.ngOnDestroy()).not.toThrow()
     })
   })
+
+  describe('the confirm button', () => {
+    const forData = (data: any) => {
+      component.data = data
+      return component
+    }
+
+    it.each([
+      ['delete', 'Delete', true],
+      ['deleteAudio', 'Delete', true],
+      ['deleteTreeNode', 'Remove', true],
+      ['unpublish', 'Unpublish', true],
+      ['discardCertificate', 'Discard', true],
+      ['restoreDeleted', 'Restore', false],
+      ['retrieveParent', 'Retrieve', false],
+      ['uploadFile', 'Upload', false],
+      ['changeCertificateDesign', 'Choose another', false],
+      ['skip', 'Skip', false],
+      ['dialog', 'Continue', false],
+    ])('for "%s" reads %s (destructive: %s)', (kind, label, destructive) => {
+      const c = forData(kind)
+      expect(c.confirmLabel).toBe(label)
+      expect(c.isDestructive).toBe(destructive)
+    })
+
+    it.each(['deleteQues', 'deleteModulepg', 'deleteVideoQuestion'])('reads the type of an object (%s)', type => {
+      const c = forData({ type, index: 2 })
+      expect(c.kind).toBe(type)
+      expect(c.confirmLabel).toBe('Delete')
+      expect(c.isDestructive).toBe(true)
+    })
+
+    it('falls back to Continue, not destructive, for anything else', () => {
+      for (const data of ['somethingNew', null, undefined, {}]) {
+        const c = forData(data)
+        expect(c.confirmLabel).toBe('Continue')
+        expect(c.isDestructive).toBe(false)
+      }
+    })
+  })
 })

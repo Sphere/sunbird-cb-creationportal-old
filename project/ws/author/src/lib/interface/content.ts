@@ -1,13 +1,6 @@
 export namespace NSContent {
   export type IContentType =
-    | 'Learning Path'
-    | 'CourseUnit'
-    | 'Collection'
-    | 'Course'
-    | 'Resource'
-    | 'Knowledge Artifact'
-    | 'Knowledge Board'
-    | 'Channel'
+    'Learning Path' | 'CourseUnit' | 'Collection' | 'Course' | 'Resource' | 'Knowledge Artifact' | 'Knowledge Board' | 'Channel'
   // export interface IContentMeta {
   //   accessPaths: string[]
   //   identifier: string
@@ -167,6 +160,8 @@ export namespace NSContent {
 
   export interface IContentMeta {
     competencies_v1: any
+    /** The competency and its levels, next to competencies_v1 -- read with parseCompetencyInfo (utils/competency-info.ts). */
+    competencyInfo?: unknown
     competency: any
     issueCertification: any
     cneName: string

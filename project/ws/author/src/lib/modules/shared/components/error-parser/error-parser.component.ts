@@ -3,7 +3,6 @@ import { Component, Inject, OnInit } from '@angular/core'
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog'
 import { NSContent } from '@ws/author/src/lib/interface/content'
 
-
 interface IMessage {
   [key: string]: string[]
 }
@@ -37,7 +36,13 @@ export class ErrorParserComponent implements OnInit {
   constructor(
     public dialogRef: MatDialogRef<ErrorParserComponent>,
     @Inject(MAT_DIALOG_DATA) public data: IErrorParser,
-  ) {}
+  ) {
+    // Callers open this at fixed heights (90vh, 450px) and widths (80vw, 750px), which left a
+    // short list floating in a tall empty box. Size it here, once, to fit what it shows.
+    dialogRef.updateSize(ErrorParserComponent.WIDTH, '')
+  }
+
+  static readonly WIDTH = '560px'
 
   ngOnInit() {
     if (

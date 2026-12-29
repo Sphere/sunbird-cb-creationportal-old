@@ -65,13 +65,11 @@ import {
   PipePartialContentModule,
   HorizontalScrollerModule,
   DefaultThumbnailModule,
-  PipeNameTransformModule,
   PipeCountTransformModule,
-  PipeAssessmentDurationTransformModule,
+  SkeletonModule,
 } from '@ws-widget/utils'
 
 import {
-  BtnCallModule,
   BtnContentDownloadModule,
   BtnContentShareModule,
   BtnContentLikeModule,
@@ -81,7 +79,6 @@ import {
   BtnPageBackModule,
   UserImageModule,
   DisplayContentTypeModule,
-  DisplayContentTypeIconModule,
   ContentProgressModule,
   PipeContentRouteModule,
   PipeContentRoutePipe,
@@ -89,7 +86,6 @@ import {
   // MarkAsCompleteModule,
   // PlayerBriefModule,
   CardContentModule,
-  UserAutocompleteModule,
 } from '@ws-widget/collection'
 
 import { AppTocDialogIntroVideoComponent } from './components/app-toc-dialog-intro-video/app-toc-dialog-intro-video.component'
@@ -144,6 +140,7 @@ import { AssessmentDetailComponent } from './components/assessment-detail/assess
   imports: [
     CommonModule,
     SharedModule,
+    SkeletonModule,
     RouterModule,
     AppTocRoutingModule,
     MatToolbarModule,
@@ -167,16 +164,12 @@ import { AssessmentDetailComponent } from './components/assessment-detail/assess
     MatDialogModule,
     MatExpansionModule,
     DisplayContentTypeModule,
-    DisplayContentTypeIconModule,
     PipeDurationTransformModule,
-    PipeAssessmentDurationTransformModule,
     PipeSafeSanitizerModule,
     PipeLimitToModule,
-    PipeNameTransformModule,
     PipeCountTransformModule,
     PipePartialContentModule,
     PipeContentRouteModule,
-    BtnCallModule,
     BtnContentDownloadModule,
     BtnContentShareModule,
     BtnContentLikeModule,
@@ -194,7 +187,6 @@ import { AssessmentDetailComponent } from './components/assessment-detail/assess
     MatProgressSpinnerModule,
     CardContentModule,
     // BtnContentShareModule,
-    UserAutocompleteModule,
   ],
   providers: [
     AppTocResolverService,

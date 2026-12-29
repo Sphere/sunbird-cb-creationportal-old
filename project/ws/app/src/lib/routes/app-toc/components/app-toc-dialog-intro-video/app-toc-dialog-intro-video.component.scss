@@ -1,13 +1,25 @@
-@import 'ws-vars';
-
-$toolbar-height: 44px;
-
+// The dialog is opened at the video's own size (620 x 350), so the player fills it edge to
+// edge. The MDC dialog has no padding of its own: the old `margin: -24px` (for the pre-MDC
+// 24px padding) now pushed the player out of the dialog, so it is gone.
 :host {
-  margin: -24px;
   display: block;
+  height: 100%;
 }
 
-.mat-dialog-container,
-.mat-mdc-dialog-container {
-  padding: 0 !important;
+.intro-video {
+  position: relative;
+  height: 100%;
+  max-height: none;
+  overflow: hidden;
+  background: #000000;
+}
+
+// Floats over the top corner of the player, clear of its control bar at the bottom.
+.intro-video__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  background: rgba(15, 23, 42, 0.64);
+  color: #ffffff;
 }

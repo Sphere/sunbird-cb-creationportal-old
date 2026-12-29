@@ -1,16 +1,34 @@
-<h2 mat-dialog-title i18n>Submit Quiz</h2>
-<mat-dialog-content>
-  <ng-container i18n *ngIf="submissionState === 'answered'">
-    Do you want to submit?
-  </ng-container>
-  <ng-container i18n *ngIf="submissionState === 'unanswered'">
-    You have not answered all the questions! Do you still want to submit?
-  </ng-container>
-  <ng-container i18n *ngIf="submissionState === 'marked'">
-    You still have some questions marked for later! Do you still want to submit?
-  </ng-container>
-</mat-dialog-content>
-<mat-dialog-actions class="flex-row-reverse">
-  <button mat-button mat-dialog-close i18n>No</button>
-  <button mat-button [mat-dialog-close]="true" i18n>Yes</button>
-</mat-dialog-actions>
+<div class="ws-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 11l3 3 8-8" />
+        <path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Submit Quiz</h2>
+    </div>
+  </header>
+
+  <div class="ws-dialog__body">
+    <p class="ws-dialog__text">
+      @switch (submissionState) {
+        @case ('unanswered') {
+          You have not answered all the questions! Do you still want to submit?
+        }
+        @case ('marked') {
+          You still have some questions marked for later! Do you still want to submit?
+        }
+        @default {
+          Do you want to submit?
+        }
+      }
+    </p>
+  </div>
+
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" mat-dialog-close cdkFocusInitial>No</button>
+    <button type="button" class="ws-btn ws-btn--primary" [mat-dialog-close]="true">Yes, submit</button>
+  </footer>
+</div>

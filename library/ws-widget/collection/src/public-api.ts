@@ -5,15 +5,9 @@ export * from './lib/btn-apps/btn-apps.model'
 
 export * from './lib/at-glance/at-glance.model'
 
-export * from './lib/author-card/author-card.module'
-
 export * from './lib/author-card/author-card.model'
 
 export * from './lib/btn-apps/btn-apps.module'
-
-export * from './lib/btn-call/btn-call.module'
-
-export * from './lib/btn-catalog/btn-catalog.module'
 
 export * from './lib/btn-content-download/btn-content-download.module'
 
@@ -31,40 +25,19 @@ export * from './lib/btn-page-back/btn-page-back.module'
 
 export * from './lib/btn-page-back/btn-page-back.service'
 
-export * from './lib/btn-page-back-nav/btn-page-back-nav.module'
-
-export * from './lib/btn-page-back-nav/btn-page-back-nav.service'
-
 export * from './lib/btn-playlist/btn-playlist.model'
-
-export * from './lib/btn-playlist/btn-playlist.service'
 
 export * from './lib/btn-settings/btn-settings.service'
 
 export * from './lib/card-table/card-table.module'
 
 // widget models
-export * from './lib/card-breadcrumb/card-breadcrumb.model'
-
-export * from './lib/card-breadcrumb/card-breadcrumb.module'
 
 export * from './lib/card-content/card-content.module'
 
 export * from './lib/collection.config'
 
-export * from './lib/content-assign/content-assign.service'
-
 export * from './lib/content-strip-multiple/content-strip-multiple.model'
-
-export * from './lib/content-strip-multiple/content-strip-multiple.module'
-
-export * from './lib/content-strip-multiple/content-strip-multiple.service'
-
-export * from './lib/content-strip-single/content-strip-single.model'
-
-export * from './lib/content-strip-single/content-strip-single.module'
-
-export * from './lib/content-strip-single/content-strip-single.service'
 
 export * from './lib/error-resolver/error-resolver.component'
 
@@ -72,87 +45,27 @@ export * from './lib/error-resolver/error-resolver.model'
 
 export * from './lib/error-resolver/error-resolver.module'
 
-export * from './lib/graph-general/graph-general-color-palette'
-
-export * from './lib/graph-general/graph-general.model'
-
-export * from './lib/graph-general/graph-general.service'
-
-export * from './lib/grid-layout/grid-layout.model'
-
-export * from './lib/grid-layout/grid-layout.module'
-
-export * from './lib/image-map-responsive/image-map-responsive.model'
-
-export * from './lib/image-map-responsive/image-map-responsive.module'
-
-export * from './lib/intranet-selector/intranet-selector.module'
-
 export * from './lib/left-menu/left-menu.model'
 
 export * from './lib/left-menu/left-menu.module'
 
 export * from './lib/card-table/card-table.model'
 
-export * from './lib/discussion-forum/actionBtn/btn-social-like/btn-social-like.module'
-
-export * from './lib/discussion-forum/actionBtn/btn-social-vote/btn-social-vote.module'
-
-export * from './lib/discussion-forum/dialog/dialog-social-activity-user/dialog-social-activity-user.component'
-
-export * from './lib/discussion-forum/dialog/dialog-social-activity-user/dialog-social-activity-user.module'
-
-export * from './lib/discussion-forum/dialog/dialog-social-delete-post/dialog-social-delete-post.component'
-
-export * from './lib/discussion-forum/dialog/dialog-social-delete-post/dialog-social-delete-post.module'
-
-// discussion forum
-export * from './lib/discussion-forum/discussion-forum.module'
-
-export * from './lib/discussion-forum/editor-quill/editor-quill.component'
-
-export * from './lib/discussion-forum/editor-quill/editor-quill.module'
-
-export * from './lib/discussion-forum/ws-discussion-forum.model'
-
-export * from './lib/discussion-forum/ws-discussion-forum.services'
-
 // Components
-export * from './lib/page/page.component'
-
-export * from './lib/page/page.module'
-
-export * from './lib/picker-content/picker-content.model'
-
-export * from './lib/picker-content/picker-content.module'
-
-export * from './lib/picker-content/picker-content.service'
 
 export * from './lib/player-audio/player-audio.module'
 
 export * from './lib/player-pdf/player-pdf.module'
 
-export * from './lib/player-slides/player-slides.module'
-
 export * from './lib/player-video/player-video.module'
-
-export * from './lib/player-web-pages/player-web-pages.module'
 
 export * from './lib/player-youtube/player-youtube.module'
 
 export * from './lib/registration.config'
 
-export * from './lib/selector-responsive/selector-responsive.model'
-
-export * from './lib/selector-responsive/selector-responsive.module'
-
-export * from './lib/tree-catalog/tree-catalog.service'
-
 export * from './lib/_common/content-progress/content-progress.module'
 
 export * from './lib/_common/content-progress/content-progress.service'
-
-export * from './lib/_common/display-content-type-icon/display-content-type-icon.module'
 
 export * from './lib/_common/display-content-type/display-content-type.module'
 
@@ -162,15 +75,11 @@ export * from './lib/_common/pipe-content-route/pipe-content-route.pipe'
 
 // export * from './lib/_common/player-brief/player-brief.module'
 
-export * from './lib/_common/sticky-header/sticky-header.module'
-
 export * from './lib/_common/tour-guide/tour-guide.module'
 
 export * from './lib/_common/tour-guide/tour-guide.service'
 
 export * from './lib/_common/user-autocomplete/user-autocomplete.model'
-
-export * from './lib/_common/user-autocomplete/user-autocomplete.module'
 
 export * from './lib/_common/user-autocomplete/user-autocomplete.service'
 
@@ -180,8 +89,6 @@ export * from './lib/_common/user-image/user-image.module'
 
 // constants
 export * from './lib/_constants/widget-content.constants'
-
-export * from './lib/_models/error.model'
 
 export * from './lib/_models/player-media.model'
 
@@ -196,12 +103,9 @@ export * from './lib/_services/widget-content.service'
 
 export * from './lib/_services/widget-search.model'
 
-export * from './lib/graph-general/graph-general.service'
-
 // export * from './lib/ui-table/ui-table.module'
 
 // Modules required by Ivy — must be explicitly exported (were missing from public-api)
 export * from './lib/btn-profile/btn-profile.module'
 
-export * from './lib/activity-strip-multiple/activity-strip-multiple.module'
 export * from './lib/btn-goals/btn-goals.model'

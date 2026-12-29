@@ -1,5 +1,6 @@
 import { DeleteDialogComponent } from '@ws/author/src/lib/modules/shared/components/delete-dialog/delete-dialog.component'
 
+import { COURSE_STEP, notSentMessage, startResourceSteps } from '@ws/author/src/lib/utils/resource-steps'
 import { ChangeDetectorRef, Component, OnDestroy, OnInit } from '@angular/core'
 
 import { FormGroup, FormBuilder, FormControl, Validators } from '@angular/forms'
@@ -22,7 +23,10 @@ import { IAuthSteps } from '@ws/author/src/lib/interface/auth-stepper'
 
 import { NSContent } from '@ws/author/src/lib/interface/content'
 
-import { CommentsDialogComponent } from '@ws/author/src/lib/modules/shared/components/comments-dialog/comments-dialog.component'
+import {
+  CommentsDialogComponent,
+  PUBLISH_CALLS_ENDED,
+} from '@ws/author/src/lib/modules/shared/components/comments-dialog/comments-dialog.component'
 
 import { ConfirmDialogComponent } from '@ws/author/src/lib/modules/shared/components/confirm-dialog/confirm-dialog.component'
 
@@ -86,6 +90,22 @@ import { SuccessDialogComponent } from '../../../../../../../../modules/shared/c
 // import { VariableAst } from '@angular/compiler'
 
 import { ContentProgressService } from '@ws-widget/collection'
+
+/**
+ * Records, under sessionStorage 'assessment', the id the quiz builder should open.
+ *
+ * Editing sends the assessment itself (it has an artifactUrl or is JSON); adding sends
+ * { type: 'assessment', identifier } for a resource that has no questions yet. Both
+ * name the content to open. Anything else clears the key so a stale id from an earlier
+ * assessment is not reopened.
+ */
+export function storeAssessmentToOpen(data: { identifier?: string; artifactUrl?: string; mimeType?: string; type?: string }): void {
+  sessionStorage.removeItem('assessment')
+  const opensAssessment = !!data.artifactUrl || data.mimeType === 'application/json' || data.type === 'assessment'
+  if (data.identifier && opensAssessment) {
+    sessionStorage.setItem('assessment', JSON.stringify(data.identifier))
+  }
+}
 
 @Component({
   standalone: false,
@@ -153,6 +173,16 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   isCourseBuilderValid = false
   isCourseSettingsValid = false
   isSelfAssessment: boolean = false
+
+  /**
+   * What is being built, for messages: a self assessment is not called a course. Also read from
+   * the course data, since isSelfAssessment is only set on some routes (publishing a self
+   * assessment said "The course is live").
+   */
+  get itemNoun(): string {
+    const meta = this.contentService?.getOriginalMeta(this.contentService.parentContent)
+    return this.isSelfAssessment || meta?.competency === true ? 'self assessment' : 'course'
+  }
   isMoveCourseToDraft: boolean = false
   createModule: any
   isLoading: boolean = false
@@ -161,6 +191,9 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   // shared the `backToCourse` field with isBackButtonClickedMessage and was leaked
   // (overwritten without unsubscribe). Tracked so ngOnDestroy can clean it up.
   navigationMessageSub?: Subscription
+  // updateAssessmentMessage is a plain Subject on a service that outlives this
+  // component; without a handle every visit to the editor added another handler.
+  updateAssessmentSub?: Subscription
   isModulePageEnabled: boolean = false
   isReviewChecklistEnabled: boolean = false
   // isReviewChecklistSkipEnabled: boolean = false;
@@ -173,6 +206,16 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   ]
   allowAuthorContentCreate = false
   header: any = 'Course Details'
+  /**
+   * The stepper title: the active step's name ("Self Assessment Builder"), so it no longer
+   * reads "Details" while the author is on the builder or settings step. Falls back to
+   * `header` when no step is active.
+   */
+  get stepperHeader(): string {
+    const active = (this.steps || []).find(step => step && step.activeStep)
+    const name = active && typeof active.label === 'string' ? active.label.replace(/^\s*\d+\.\s*/, '').trim() : ''
+    return name || this.header
+  }
   constructor(
     private contentService: EditorContentService,
     private activateRoute: ActivatedRoute,
@@ -429,29 +472,21 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         ]
       }
     }
-    this.initService.updateAssessmentMessage.subscribe((data: any) => {
+    if (this.updateAssessmentSub) {
+      this.updateAssessmentSub.unsubscribe()
+    }
+    this.updateAssessmentSub = this.initService.updateAssessmentMessage.subscribe((data: any) => {
       if (data) {
-        // tslint:disable-next-line:no-console
-        console.log(data)
         this.createModule = data
-        //this.setContentType(data['type'])
         this.showAddchapter = true
-        this.viewMode = 'assessment'
         this.clickedNext = false
+        // The quiz builder reads this key in its ngOnInit, which runs inside the
+        // detectChanges below. It used to be written after that call, so the builder
+        // found it empty, fell back to whatever id the editor last emitted (often the
+        // course) and rendered blank until a reload. Write it first.
+        storeAssessmentToOpen(data)
+        this.viewMode = 'assessment'
         this.cdr.detectChanges()
-        sessionStorage.removeItem('assessment')
-        // if (data['type'] === "assessment" || data.artifactUrl) {
-        //   this.clickedNext = false
-        // }
-
-        if (data.artifactUrl || data.mimeType === 'application/json') {
-          sessionStorage.setItem('assessment', JSON.stringify(data.identifier))
-          //this.clickedNext = false
-          //this.redirectUser(data)
-          //this.initService.editAssessmentAction(data)
-          //this.clickedNext = false
-        }
-        //this.editPublishCourse()
       }
     })
 
@@ -517,6 +552,13 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       }
     }
   }
+  /** View only: the signed-in user may not change this course (see AccessControlService.canEditCourse). */
+  isReadOnlyCourse(): boolean {
+    const id = this.currentCourseId || this.courseId || this.router.url.split('/')[3]
+    const course = id ? this.contentService.getUpdatedMeta(id) : undefined
+    return !!course && !this.accessControlSvc.canEditCourse(course)
+  }
+
   canShow(role: string): boolean {
     switch (role) {
       case 'review':
@@ -549,7 +591,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
     const content = this.contentService.getUpdatedMeta(this.courseId)
     const isCreator =
       this._configurationsService.userProfile && this._configurationsService.userProfile.userId === content.createdBy ? true : false
-    this.checkCreator = isCreator
+    this.checkCreator = isCreator && !this.isReadOnlyCourse()
     // console.log("this.parentNodeId = " + this.courseId)
     // this.expandNodesById([this.parentNodeId])
     this.createTopicForm = this.fb.group({
@@ -750,6 +792,9 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
     if (this.navigationMessageSub) {
       this.navigationMessageSub.unsubscribe()
     }
+    if (this.updateAssessmentSub) {
+      this.updateAssessmentSub.unsubscribe()
+    }
   }
 
   addChapterName() {
@@ -780,6 +825,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         topicName: this.createModule.name,
       }
       const parentNode = node
+      this.loaderService.setLabel('Adding the resource')
       this.loaderService.changeLoad.next(true)
       const isDone = await this.storeService.createChildOrSibling(
         this.couseCreated,
@@ -827,6 +873,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       this.versionKey = await this.editorService.readcontentV3(this.editorService.newCreatedLexid || this.currentCourseId).toPromise()
     }
 
+    this.loaderService.setLabel('Saving your changes')
     this.loaderService.changeLoad.next(true)
     this.triggerSave().subscribe(
       () => {
@@ -846,9 +893,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   }
 
   async save(nextAction?: string) {
-    if (this.isModulePageEnabled && this.viewMode !== 'assessment') this.loaderService.changeLoad.next(true)
+    if (this.isModulePageEnabled && this.viewMode !== 'assessment') {
+      this.loaderService.setLabel('Saving your changes')
+      this.loaderService.changeLoad.next(true)
+    }
 
-    if (this.resourseSelected !== '') {
+    if (this.resourseSelected !== '' && !this.isReadOnlyCourse()) {
       this.update()
     }
     const url = this.router.url
@@ -861,22 +911,27 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       this.currentCourseId = this.courseID
     }
     console.log('this.currentCourseId', this.currentCourseId)
-    const updatedContent = this.contentService.upDatedContent || {}
+    // View only (a reviewer, a publisher, or the creator while it is in review): nothing is
+    // written, so the "nothing to save" path below moves to the next step as before.
+    const readOnly = this.isReadOnlyCourse()
+    const updatedContent = readOnly ? {} : this.contentService.upDatedContent || {}
+    const changedHierarchy = readOnly ? {} : this.storeService.changedHierarchy
     // console.log(updatedContent)
     if (this.viewMode === 'assessment') {
-      this.triggerQuizSave = true
+      this.triggerQuizSave = !readOnly
     } else if (this.viewMode === 'upload') {
       // TODO  console.log('viewmode', this.viewMode)
-      this.triggerUploadSave = true
+      this.triggerUploadSave = !readOnly
     }
 
     if (
       (Object.keys(updatedContent).length &&
         Object.values(updatedContent).length &&
         JSON.stringify(Object.values(updatedContent)[0]) !== '{}') ||
-      Object.keys(this.storeService.changedHierarchy).length
+      Object.keys(changedHierarchy).length
     ) {
       this.isChanged = true
+      this.loaderService.setLabel('Saving your changes')
       this.loaderService.changeLoad.next(true)
       if (this.currentCourseId && this.contentService.getUpdatedMeta(this.currentCourseId).contentType !== 'CourseUnit') {
         this.versionID = await this.editorService.readcontentV3(this.currentCourseId).toPromise()
@@ -1431,8 +1486,17 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           //this.contentPublish(originalData, resourceListToReview)
           this.contentPublish(resourceListToReview)
         } else if (resourceListToReview.length > 0) {
+          this.loaderService.setLabel('Sending for review')
           this.loaderService.changeLoad.next(true)
+          const steps = startResourceSteps(this.loaderService, {
+            title: 'Sending for review',
+            detail: updatedMeta.name,
+            resources: resourceListToReview,
+            tree: originalData,
+            courseStep: `Sending the ${this.itemNoun} for review`,
+          })
           for await (const element of resourceListToReview) {
+            steps.next(element.identifier, flag)
             if ((element.status === 'Live' || element.status === 'Review') && updatedMeta.status === 'Draft') {
               flag += 1
             } else if (element.status === 'Live' && updatedMeta.status === 'Review') {
@@ -1466,6 +1530,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
               }
             }
           }
+          steps.finish(flag)
           if (resourceListToReview.length === flag && moduleListToReview.length > 0) {
             this.storeService.parentData = originalData
             const tempRequset: NSApiRequest.IContentUpdateV3 = {
@@ -1478,9 +1543,20 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
               },
             }
             if (updatedMeta.status === 'Draft') {
-              this.editorService.updateContentV4(tempRequset).subscribe(() => {
-                this.finalSaveAndRedirect(updatedMeta)
-                // this.sendModuleToReviewOrPublish(moduleListToReview, updatedMeta)
+              this.editorService.updateContentV4(tempRequset).subscribe({
+                next: () => {
+                  this.finalSaveAndRedirect(updatedMeta)
+                  // this.sendModuleToReviewOrPublish(moduleListToReview, updatedMeta)
+                },
+                // A failed save of the course structure used to leave the loader up for good.
+                error: () => {
+                  this.loaderService.setStep(COURSE_STEP, 'failed')
+                  this.loaderService.changeLoad.next(false)
+                  this.snackBar.openFromComponent(NotificationComponent, {
+                    data: { type: this.getMessage('failure') },
+                    duration: NOTIFICATION_TIME * 1000,
+                  })
+                },
               })
             } else {
               this.finalSaveAndRedirect(updatedMeta)
@@ -1489,6 +1565,8 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
             this.finalSaveAndRedirect(updatedMeta)
           } else {
             this.loaderService.changeLoad.next(false)
+            // Some resource could not be sent: the course is not sent either. This used to end with no word at all.
+            this.snackBar.open(notSentMessage(steps.failed), 'OK', { duration: NOTIFICATION_TIME * 3000 })
           }
         }
       }
@@ -1499,11 +1577,23 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
 
   //async contentPublish(metaData: NSContent.IContentMeta, resourceList: any) {
   async contentPublish(resourceList: any) {
+    // This step publishes the resources; the course itself is published later, by Publish Course.
+    this.loaderService.setLabel('Publishing the resources')
     this.loaderService.changeLoad.next(true)
     let flag = 0
     if (resourceList && resourceList.length > 0) {
+      const steps = startResourceSteps(this.loaderService, {
+        title: 'Publishing the resources',
+        detail: this.contentService.getOriginalMeta(this.contentService.parentContent)?.name,
+        resources: resourceList,
+        tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
+      })
       for await (const element of resourceList) {
-        if (element.status === 'Live' && element.parentStatus === 'Review') {
+        steps.next(element.identifier, flag)
+        if ((element.status === 'Live' || element.status === 'Processing') && element.parentStatus === 'Review') {
+          // Live is done; Processing was accepted by an earlier publish and is on its way to Live.
+          // knowlg refuses to publish a Processing resource again, and counting it as a failure
+          // told the publisher it "could not be published" while it was publishing.
           flag += 1
           // A resource left in Failed by an earlier publish attempt is retried rather than
           // counted as a blocker. knowlg only refuses to publish content that is Processing,
@@ -1514,10 +1604,9 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           const publishRes = await this.editorService
             .publishContent(element.identifier)
             .toPromise()
-            .catch(_error => {
-              this.dialog.closeAll()
-              this.snackBar.open(_error.statusText, undefined, { duration: 1000 })
-            })
+            // The publishing dialog stays open: it shows which resource did not go and offers
+            // Publish Resources again. Closing every dialog here lost that, behind a one-second message.
+            .catch((_error: unknown) => undefined)
           if (publishRes && publishRes.params && publishRes.params.status === 'successful') {
             flag += 1
           } else {
@@ -1525,6 +1614,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           }
         }
       }
+      steps.finish(flag)
       if (flag === resourceList.length) {
         // const publishParentRes = await this.editorService.publishContent(metaData.identifier).toPromise().catch(_error => { })
         // if (publishParentRes && publishParentRes.params && publishParentRes.params.status === 'successful') {
@@ -1557,21 +1647,25 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         // let result = await this.editorService.updateHierarchyForReviwer(tempRequset).toPromise().catch(_error => { })
 
         //if (result.params.status === 'successful') {
-        this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-          // tslint:disable-next-line:no-console
-          this.contentService.resetOriginalMetaWithHierarchy(data)
-          this.initService.publishData(data)
-          // tslint:disable-next-line: align
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+          next: (data: any) => {
+            this.contentService.resetOriginalMetaWithHierarchy(data)
+            this.initService.publishData(data)
+          },
+          // The dialog still has to hear that the calls ended, or it waits on them for good.
+          error: (_error: unknown) => this.initService.publishData(PUBLISH_CALLS_ENDED),
         })
         //}
         this.loaderService.changeLoad.next(false)
       } else {
         this.loaderService.changeLoad.next(false)
-        this.snackBar.open(
-          'The status of the resources present in the course is not correct, please retire the course and start over again',
-          undefined,
-          { duration: 3000 },
-        )
+        this.snackBar.open('Some resources could not be published. Use Publish Resources to try them again.', undefined, { duration: 3000 })
+        // The publishing dialog shows each resource's state: send it the course as it now is,
+        // so it stops waiting and offers Publish Resources again for the ones that did not go.
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+          next: (data: any) => this.initService.publishData(data),
+          error: (_error: unknown) => this.initService.publishData(PUBLISH_CALLS_ENDED),
+        })
         // this.snackBar.openFromComponent(NotificationComponent, {
         //   data: {
         //     type: Notify.SAVE_FAIL,
@@ -1579,10 +1673,16 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         //   duration: NOTIFICATION_TIME * 1000,
         // })
       }
+    } else {
+      // Nothing to go through: this used to leave the loader up for good.
+      this.loaderService.changeLoad.next(false)
+      this.snackBar.open('This course has no resources to publish.', 'OK', { duration: NOTIFICATION_TIME * 3000 })
+      this.initService.publishData(PUBLISH_CALLS_ENDED)
     }
   }
 
   async PublishCBP() {
+    this.loaderService.setLabel(`Publishing the ${this.itemNoun}`)
     this.loaderService.changeLoad.next(true)
     const url = this.router.url
     const id = url.split('/')
@@ -1654,14 +1754,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       }, 700)
       await this.sendEmailNotification('publishCompleted')
       this.dialog.open(SuccessDialogComponent, {
-        width: '450px',
-        height: '300x',
+        width: '420px',
+        maxWidth: '92vw',
         data: {
-          message: 'Course is Live',
-          icon: 'check_circle',
-          color: '#2CB93A',
-          backgroundColor: '#FFFFFF',
-          padding: '6px 11px 10px 6px !important',
+          tone: 'success',
+          title: `The ${this.itemNoun} is live`,
+          detail: 'It can take 5 to 30 minutes to appear for learners.',
           id: this.contentService.parentContent,
         },
       })
@@ -1677,6 +1775,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   }
 
   async reviewerApproved(metaData: NSContent.IContentMeta, resourceList: any) {
+    this.loaderService.setLabel('Sending to the publisher')
     this.loaderService.changeLoad.next(true)
     let flag = 0
     if (resourceList && resourceList.length > 0) {
@@ -1688,7 +1787,15 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           },
         },
       }
+      const steps = startResourceSteps(this.loaderService, {
+        title: 'Sending to the publisher',
+        detail: metaData?.name,
+        resources: resourceList,
+        tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
+        courseStep: `Marking the ${this.itemNoun} as reviewed`,
+      })
       for await (const element of resourceList) {
+        steps.next(element.identifier, flag)
         requestPayload.request.content.versionKey = element.versionKey
         if (element.status === 'Live' && element.parentStatus === 'Review') {
           flag += 1
@@ -1710,6 +1817,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       }
       console.log('here', flag, resourceList)
 
+      steps.finish(flag)
       if (flag === resourceList.length) {
         requestPayload.request.content.versionKey = metaData.versionKey
         // const tempRequset: NSApiRequest.IContentUpdateV3 = {
@@ -1722,11 +1830,13 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         // }
         // const updateHierarchyRes = await this.editorService.updateHierarchyForReviwer(tempRequset).toPromise().catch(_error => { })
         // if (updateHierarchyRes && updateHierarchyRes.params && updateHierarchyRes.params.status === 'successful') {
+        this.loaderService.setStep(COURSE_STEP, 'active')
         const parentMetaRes = await this.editorService
           .updateContentForReviwer(requestPayload, metaData.identifier)
           .toPromise()
           .catch(_error => {})
         if (parentMetaRes && parentMetaRes.params && parentMetaRes.params.status === 'successful') {
+          this.loaderService.setStep(COURSE_STEP, 'done')
           this.loaderService.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -1736,14 +1846,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           })
           // await this.sendEmailNotification('sendForPublish')
           this.dialog.open(SuccessDialogComponent, {
-            width: '550px',
-            height: '300x',
+            width: '420px',
+            maxWidth: '92vw',
             data: {
-              message: 'The course has been sent to the Aastrika publisher. Please contact the Aastrika team for course publication.',
-              icon: 'check_circle',
-              color: 'rgb(44, 185, 58)',
-              backgroundColor: '#FFFFFF',
-              padding: '6px 11px 10px 6px !important',
+              tone: 'success',
+              title: 'Sent for publishing',
+              detail: 'The course is with the Aastrika publisher. Please contact the Aastrika team to get it published.',
               id: this.contentService.parentContent,
             },
           })
@@ -1758,6 +1866,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           //   })
           // }
         } else {
+          this.loaderService.setStep(COURSE_STEP, 'failed')
           this.loaderService.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -1775,6 +1884,10 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           duration: NOTIFICATION_TIME * 1000,
         })
       }
+    } else {
+      // Nothing to go through: this used to leave the loader up for good.
+      this.loaderService.changeLoad.next(false)
+      this.snackBar.open('This course has no resources to send to the publisher.', 'OK', { duration: NOTIFICATION_TIME * 3000 })
     }
   }
 
@@ -1874,6 +1987,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
     }
     if (resourceListToReview.length > 0) {
       for await (const element of resourceListToReview) {
+        this.loaderService.setLabel(`Opening the ${this.itemNoun} for editing`)
         this.loaderService.changeLoad.next(true)
         updateContentReq.request.content.versionKey = element.versionKey
         const updateContentRes = await this.editorService
@@ -1966,6 +2080,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
       }
 
       for await (const element of resourceListToReview) {
+        this.loaderService.setLabel(`Moving the ${this.itemNoun} back to draft`)
         this.loaderService.changeLoad.next(true)
         updateContentReq.request.content.versionKey = element.versionKey
         const updateContentRes = await this.editorService
@@ -2024,14 +2139,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
                 await this.sendEmailNotification('publishFailed')
               }
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
                   id: this.contentService.parentContent,
                 },
               })
@@ -2107,14 +2220,12 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
                 duration: NOTIFICATION_TIME * 1000,
               })
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: 'The course is back in Draft so the creator can make the changes in your comments.',
                   id: this.contentService.parentContent,
                 },
               })
@@ -2304,7 +2415,9 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           ),
       ),
     )
+    this.loaderService.setLabel(`Sending the ${this.itemNoun} for review`)
     this.loaderService.changeLoad.next(true)
+    this.loaderService.setStep(COURSE_STEP, 'active')
     saveCall.subscribe(
       async () => {
         const requestPayload = {
@@ -2320,6 +2433,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           .toPromise()
           .catch(_error => {})
         if (updateConentRes && updateConentRes.params && updateConentRes.params.status === 'successful') {
+          this.loaderService.setStep(COURSE_STEP, 'done')
           this.loaderService.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -2334,20 +2448,19 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
           } else {
             this.loaderService.changeLoad.next(false)
             this.dialog.open(SuccessDialogComponent, {
-              width: '450px',
-              height: '300x',
+              width: '420px',
+              maxWidth: '92vw',
               data: {
-                message: 'Course Sent For Review',
-                icon: 'check_circle',
-                color: 'rgb(44, 185, 58)',
-                backgroundColor: '#FFFFFF',
-                padding: '6px 11px 10px 6px !important',
+                tone: 'success',
+                title: 'Sent for review',
+                detail: `The reviewer has been notified. You can follow the ${this.itemNoun} under Sent for review.`,
                 id: this.contentService.parentContent,
               },
             })
             // this.router.navigate(['author', 'cbp'])
           }
         } else {
+          this.loaderService.setStep(COURSE_STEP, 'failed')
           this.loaderService.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -2358,6 +2471,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         }
       },
       (error: any) => {
+        this.loaderService.setStep(COURSE_STEP, 'failed')
         if (error.status === 409) {
           const errorMap = new Map<string, NSContent.IContentMeta>()
           Object.keys(this.contentService.originalContent).forEach(v => errorMap.set(v, this.contentService.originalContent[v]))
@@ -2412,6 +2526,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         ? this.triggerSave()
         : of({} as any)
 
+    this.loaderService.setLabel('Opening the preview')
     this.loaderService.changeLoad.next(true)
     saveCall.subscribe(
       () => {
@@ -3273,7 +3388,8 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
         }
         const isCreator =
           this._configurationsService.userProfile && this._configurationsService.userProfile.userId === content.createdBy ? true : false
-        this.checkCreator = isCreator
+        // The quiz, link and file editors lock their forms on this: also when the course is view only.
+        this.checkCreator = isCreator && !this.isReadOnlyCourse()
         if (this.isSelfAssessment) {
           this.header = 'Self Assessment Details'
           this.steps = [
@@ -3475,6 +3591,7 @@ export class CourseCollectionComponent implements OnInit, OnDestroy {
   }
 
   delete() {
+    this.loaderService.setLabel('Deleting')
     this.loaderService.changeLoad.next(true)
     this.editorService.deleteContent(this.currentParentId).subscribe(
       () => {

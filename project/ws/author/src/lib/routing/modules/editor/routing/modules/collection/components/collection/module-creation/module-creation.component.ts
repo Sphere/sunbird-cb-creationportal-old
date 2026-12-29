@@ -15,6 +15,7 @@ import {
 
 declare const zip: any
 
+import { COURSE_STEP, notSentMessage, startResourceSteps } from '@ws/author/src/lib/utils/resource-steps'
 import { FormBuilder, FormControl, FormGroup, Validators } from '@angular/forms'
 
 import { MatDialog } from '@angular/material/dialog'
@@ -31,7 +32,7 @@ import { Notify } from '@ws/author/src/lib/constants/notificationMessage'
 
 import { NOTIFICATION_TIME } from '@ws/author/src/lib/constants/constant'
 
-import { LoaderService } from '../../../../../../../../../services/loader.service'
+import { LoaderService, OPENING_REVIEW_LABEL, PREPARING_UPLOAD_LABEL } from '../../../../../../../../../services/loader.service'
 
 import { NSApiRequest } from '../../../../../../../../../interface/apiRequest'
 
@@ -49,7 +50,7 @@ import { EditorService } from '@ws/author/src/lib/routing/modules/editor/service
 
 import { EditorContentService } from 'project/ws/author/src/lib/routing/modules/editor/services/editor-content.service'
 
-import { of, Subscription } from 'rxjs'
+import { lastValueFrom, of, Subscription } from 'rxjs'
 
 import { HeaderServiceService } from './../../../../../.././.././../.././../../../../.././src/app/services/header-service.service'
 
@@ -128,7 +129,24 @@ import {
   snapshotFolderUrl,
   zipPackageMessage,
 } from '@ws/author/src/lib/modules/shared/components/zip-upload-dialogs/zip-package.util'
+import { IHtmlPackageReport, inspectHtmlPackage } from '@ws/author/src/lib/modules/shared/components/zip-upload-dialogs/html-package-check'
+import {
+  HtmlPackageCheckDialogComponent,
+  IHtmlPackageCheckDialogData,
+} from '@ws/author/src/lib/modules/shared/components/zip-upload-dialogs/html-package-check-dialog.component'
 import { NO_CONFIG_DEFAULT, configDefault, emptiedFieldValue, isBooleanConfigField } from '@ws/author/src/lib/utils/config-default'
+import { levelFromName, mergeLevelLinks } from '@ws/author/src/lib/utils/competency-levels'
+import { nameAfterUpload } from '@ws/author/src/lib/modules/shared/utils/resource-name'
+import { packageProxyUrl } from '@ws/viewer/src/lib/plugins/html/html-package-url'
+import { ResourceFileKind } from '../resource-file-preview/resource-file-preview.component'
+import {
+  CompetencyInfo,
+  competencyRefs,
+  parseCompetencyInfo,
+  sameCompetencyInfo,
+  selfAssessmentCompetencyInfo,
+  storedLevelLinks,
+} from '@ws/author/src/lib/utils/competency-info'
 @Component({
   standalone: false,
   selector: 'ws-author-module-creation',
@@ -190,10 +208,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       icon: 'cbp-assets/icons/scrom_icon.svg',
       type: 'upload',
     },
-    // The HTML learning format is not approved for production yet. Its code stays dormant:
-    // nothing can create a packageType 'html' resource without this entry, so every zip is
-    // treated as SCORM. Re-add { name: 'HTML', icon: 'cbp-assets/icons/html_icon.svg',
-    // type: 'upload' } here to enable it.
+    // The HTML learning format (packageType 'html'). Without this entry nothing can create an
+    // HTML resource and every zip is treated as SCORM.
+    {
+      name: 'HTML',
+      icon: 'cbp-assets/icons/html_icon.svg',
+      type: 'upload',
+    },
   ]
 
   accessList: any[] = [
@@ -321,8 +342,21 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   uploadText!: string
   uploadFileName: string = ''
   uploadVideoUrl: string = ''
+  /** What the uploaded-file card previews for PDF and audio: the saved file, or the picked one while it uploads. */
+  previewSrc = ''
+  /** The uploaded HTML or SCORM package's entry page, through the content proxy. */
+  previewPackageUrl = ''
+  /** The picked file's local URL, released when the preview moves on. */
+  private localPreviewUrl = ''
+  /** The open assessment's saved "Show correct answer popup" value, to tell whether the author changed it. */
+  savedCorrectAnswerPopUp: boolean | undefined = undefined
   uploadIcon!: string
   isSelfAssessment: boolean = false
+
+  /** What is being built, for messages: a self assessment root is not called a course. */
+  get itemNoun(): string {
+    return this.isSelfAssessment ? 'self assessment' : 'course'
+  }
   hideModule: boolean = false
   hideResource: boolean = false
   questionType:
@@ -358,6 +392,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   updatedVersionKey: any
   isError: boolean = false
   saveTriggerSub?: Subscription
+  /** Resolves when the save saves() started has ended; already resolved when it saved nothing. */
+  private saveFinished: Promise<void> = Promise.resolve()
   isVisibleReviewDialog: boolean = false
   editItem: string = ''
   resourceDurat: any = []
@@ -378,9 +414,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         // A course must contain at least 2 resources before it can move to the
         // Course Settings step. Block the stepper Next and tell the user otherwise.
         if (this.getTotalResourceCount() < 2) {
-          this.snackBar.open('Please add at least 2 resources before proceeding to Course Settings.', 'X', {
-            duration: NOTIFICATION_TIME * 1000,
-          })
+          this.snackBar.open(
+            `Please add at least 2 resources before proceeding to ${this.isSelfAssessment ? 'Self Assessment' : 'Course'} Settings.`,
+            'X',
+            {
+              duration: NOTIFICATION_TIME * 1000,
+            },
+          )
           return
         }
         this.setSettingsPage()
@@ -402,6 +442,87 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.router.navigateByUrl(
       `/author/viewer/${route}/${target.identifier}?collectionId=${this.courseData.identifier}&collectionType=Course`,
     )
+  }
+
+  /** The format of the open resource's file, from the file types its upload accepts. */
+  get resourceFileKind(): ResourceFileKind | null {
+    switch (this.acceptType) {
+      case '.pdf':
+        return 'pdf'
+      case '.mp3':
+        return 'audio'
+      case '.mp4, .m4v':
+        return 'video'
+      case '.zip':
+        return this.zipPackageType === 'html' ? 'html' : 'scorm'
+      default:
+        return null
+    }
+  }
+
+  /** A package that is uploaded and saved can be opened in the course player (SCORM is not previewed inline). */
+  get canOpenFileInPlayer(): boolean {
+    return !!this.previewPackageUrl && this.isPlayableResource(this.content)
+  }
+
+  openFileInPlayer(): void {
+    if (!this.canOpenFileInPlayer || !this.courseData) {
+      return
+    }
+    const route = VIEWER_ROUTE_FROM_MIME(this.content.mimeType)
+    this.router.navigateByUrl(
+      `/author/viewer/${route}/${this.content.identifier}?collectionId=${this.courseData.identifier}&collectionType=Course`,
+    )
+  }
+
+  /** Points the uploaded-file preview at a saved resource's file. */
+  showSavedFilePreview(content: any): void {
+    this.clearFilePreview()
+    if (!content || !content.artifactUrl) {
+      return
+    }
+    if (content.mimeType === 'application/vnd.ekstep.html-archive') {
+      this.previewPackageUrl = content.streamingUrl ? packageProxyUrl(content.streamingUrl, content.entryPoint || '') : ''
+    } else if (content.mimeType === 'application/pdf' || content.mimeType === 'audio/mpeg') {
+      this.previewSrc = this.generateUrl(content.artifactUrl) || content.artifactUrl
+    }
+  }
+
+  /** Shows a picked PDF or audio file straight away, while it uploads. */
+  showPickedFilePreview(file: File): void {
+    this.clearFilePreview()
+    if ((this.mimeType === 'application/pdf' || this.mimeType === 'audio/mpeg') && typeof URL.createObjectURL === 'function') {
+      this.localPreviewUrl = URL.createObjectURL(file)
+      this.previewSrc = this.localPreviewUrl
+    }
+  }
+
+  clearFilePreview(): void {
+    if (this.localPreviewUrl && typeof URL.revokeObjectURL === 'function') {
+      URL.revokeObjectURL(this.localPreviewUrl)
+    }
+    this.localPreviewUrl = ''
+    this.previewSrc = ''
+    this.previewPackageUrl = ''
+  }
+
+  /**
+   * After an upload the resource is named after its file when it still has the placeholder name
+   * ("Resource"); a name the author typed is kept. Only the form that is on screen changes.
+   */
+  nameResourceFromFile(fileName: string): void {
+    if (this.isOnClickOfResourceTypeEnabled) {
+      const control = this.resourcePdfForm && this.resourcePdfForm.get('name')
+      if (control) {
+        const next = nameAfterUpload(control.value, fileName)
+        if (next !== control.value) {
+          control.setValue(next)
+          control.markAsDirty()
+        }
+      }
+    } else {
+      this.moduleName = nameAfterUpload(this.moduleName, fileName)
+    }
   }
 
   private isPlayableResource(node: any): boolean {
@@ -457,6 +578,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     if (!resource || (!resource.artifactUrl && !resource.downloadUrl)) {
       return
     }
+    this.loader.setLabel('Downloading the resource')
     this.loader.changeLoad.next(true)
     try {
       await this.resourceDownloadSvc.downloadResource(resource)
@@ -477,6 +599,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     if (!this.resourceDownloadSvc.hasDownloadableResources(this.courseData)) {
       return
     }
+    this.loader.setLabel('Downloading all resources')
     this.loader.changeLoad.next(true)
     try {
       await this.resourceDownloadSvc.downloadAllAsZip(this.courseData)
@@ -572,6 +695,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         // reveal the builder and clear the loader (guaranteed, so it can never
         // get stuck).
         this.isLoading = false
+        this.loader.setLabel(`Opening the ${this.itemNoun} builder`)
         this.loader.changeLoad.next(true)
         setTimeout(() => {
           this.isSettingsPage = false
@@ -606,6 +730,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   ngOnDestroy() {
+    this.clearFilePreview()
     if (this.activeIndexSubscription) {
       this.activeIndexSubscription.unsubscribe()
     }
@@ -844,7 +969,19 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
 
+  /**
+   * View only: the signed-in user may not change this course or self assessment (a reviewer, a
+   * publisher, or its creator while it is in review). Every edit control is hidden or locked and
+   * every change below refuses to run. Unknown while the course is still loading.
+   */
+  get readOnly(): boolean {
+    return !!this.courseData && !this.accessService.canEditCourse(this.courseData)
+  }
+
   addVideoQuestion(): void {
+    if (this.readOnly) {
+      return
+    }
     console.log('Add Video Question button clicked')
 
     this.showQuizForm = true
@@ -864,6 +1001,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.cdr.detectChanges()
   }
   deleteQuestion(index: number) {
+    if (this.readOnly) {
+      return
+    }
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '350px',
       data: {
@@ -891,11 +1031,17 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     })
   }
   deleteOption(questionIndex: number, subQuestionIndex: number, optionIndex: number) {
+    if (this.readOnly) {
+      return
+    }
     console.log(`Deleting option at questionIndex: ${questionIndex}, subQuestionIndex: ${subQuestionIndex}, optionIndex: ${optionIndex}`)
     this.videoQuestions[questionIndex].question[subQuestionIndex].options.splice(optionIndex, 1)
     console.log(this.videoQuestions)
   }
   setCorrectOption(i: number, j: number, k: number): void {
+    if (this.readOnly) {
+      return
+    }
     this.videoQuestions[i].question[j].options.forEach((option, index) => {
       option.isCorrect = index === k
     })
@@ -933,6 +1079,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     return this.videoQuestions.some((q: any) => q.timestampInSeconds > this.videoActualDuration!)
   }
   addOption(questionIndex: number, subQuestionIndex: number) {
+    if (this.readOnly) {
+      return
+    }
     this.videoQuestions[questionIndex].question[subQuestionIndex].options.push({
       optionId: this.generateOptionId(),
       text: '',
@@ -953,10 +1102,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async saves(nextAction?: string) {
-    if (this.resourseSelected !== '') {
+    this.saveFinished = Promise.resolve()
+    if (this.resourseSelected !== '' && !this.readOnly) {
       this.update()
     }
-    const updatedContent = this.contentService.upDatedContent || {}
+    // View only: nothing is written, so the "nothing to save" path below moves on as before.
+    const updatedContent = this.readOnly ? {} : this.contentService.upDatedContent || {}
+    const changedHierarchy = this.readOnly ? {} : this.storeService.changedHierarchy
     if (this.viewMode === 'assessment') {
       this.triggerQuizSave = true
     } else if (this.viewMode === 'upload') {
@@ -968,18 +1120,33 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       (Object.keys(updatedContent).length &&
         Object.values(updatedContent).length &&
         JSON.stringify(Object.values(updatedContent)[0]) !== '{}') ||
-      Object.keys(this.storeService.changedHierarchy).length
+      Object.keys(changedHierarchy).length
     ) {
       this.isChanged = true
+      this.loader.setLabel(`Saving the ${this.itemNoun}`)
       this.loader.changeLoad.next(true)
       if (this.contentService.getUpdatedMeta(this.currentCourseId).contentType !== 'CourseUnit') {
-        this.versionID = await this.editorService.readcontentV3(this.currentCourseId).toPromise()
+        try {
+          this.versionID = await lastValueFrom(this.editorService.readcontentV3(this.currentCourseId))
+        } catch {
+          // The course could not be read, so nothing can be saved: say so instead of spinning on.
+          this.endWithFailure()
+          return
+        }
         this.versionKey = this.contentService.getUpdatedMeta(this.currentCourseId)
       }
 
+      let saveEnded: () => void = () => {}
+      this.saveFinished = new Promise<void>(resolve => (saveEnded = resolve))
       this.saveTriggerSub = this.triggerSaves().subscribe(
         () => {
-          if (nextAction) {
+          if (nextAction === 'save') {
+            // The save has just run. action('save') would only start it again: on the settings
+            // page the save above already re-reads the course and opens the review
+            // (openReviewAfterRead), and elsewhere it saved nothing new and, with nothing left
+            // to save, kept calling itself.
+            this.showResource = true
+          } else if (nextAction) {
             this.action(nextAction)
           }
           this.loader.changeLoad.next(false)
@@ -1018,26 +1185,19 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           })
         },
       )
+      // Saved, failed or cut short (the builder closed): whoever waits on saveFinished goes on.
+      this.saveTriggerSub.add(() => saveEnded())
     } else {
-      if (nextAction) {
-        // tslint:disable-next-line:no-console
-        // console.log("nextAction")
-        if (this.isSettingsPage) {
-          this.loader.changeLoad.next(true)
-          this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-            this.courseData = await data
-            this.contentService.resetOriginalMetaWithHierarchy(data)
-            if (this.isSettingsPage && !this.isError) {
-              this.action('push')
-              this.loader.changeLoad.next(false)
-            }
-            // tslint:disable-next-line: align
-          })
-          // this.action("push")
-        } else {
-          this.action(nextAction)
-        }
+      if (nextAction && this.isSettingsPage) {
+        this.openReviewAfterRead()
+      } else if (nextAction && nextAction !== 'save') {
+        this.action(nextAction)
       } else {
+        if (nextAction === 'save') {
+          // Nothing to save: action('save') would call this again, and again, until the browser
+          // ran out of stack -- and "up to date" was never said.
+          this.showResource = true
+        }
         this.snackBar.openFromComponent(NotificationComponent, {
           data: {
             type: Notify.UP_TO_DATE,
@@ -1047,6 +1207,37 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       }
     }
   }
+  /**
+   * The self assessment root's competencyInfo -- its competency (as competencies_v1 names it,
+   * including one picked in this save) with each level child -- when the root is the content
+   * being saved and the stored value is missing or out of date. Undefined otherwise, and when
+   * the root names no competency.
+   */
+  selfAssessmentCompetencyInfoToSave(competencies_v1: unknown): CompetencyInfo[] | undefined {
+    if (!this.isSelfAssessment || !this.storeService.parentNode.includes(this.currentCourseId)) {
+      return undefined
+    }
+    const [ref] = competencyRefs(competencies_v1 ?? this.courseData?.competencies_v1)
+    if (!ref) {
+      return undefined
+    }
+    const stored = parseCompetencyInfo(this.courseData?.competencyInfo)
+    // The same competency keeps the name it was recorded with (in the content's language; older
+    // content can hold another language's name in competencies_v1).
+    const competency = { ...ref, name: stored.find(info => info.id === ref.id)?.name || ref.name }
+    // A stored level whose child's name shows no level is kept (it was backfilled); levels of
+    // children that are gone are dropped.
+    const links = mergeLevelLinks(this.courseData?.children, storedLevelLinks(this.courseData?.competencyInfo))
+    const next = selfAssessmentCompetencyInfo(competency, links)
+    return sameCompetencyInfo(next, stored) ? undefined : next
+  }
+
+  /** The level shown for a self assessment level child: its name, else the root's competencyInfo, else its position as before. */
+  selfAssessmentLevel(content: { identifier?: unknown; name?: unknown; index?: unknown } | null | undefined): unknown {
+    const stored = storedLevelLinks(this.courseData?.competencyInfo).find(link => link.identifier === content?.identifier)
+    return levelFromName(content?.name)?.level ?? stored?.level ?? content?.index
+  }
+
   triggerSaves() {
     const nodesModified: any = {}
     let isRootPresent = false
@@ -1080,8 +1271,10 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         tempUpdateContent.versionKey = this.versionID === undefined ? this.versionKey.versionKey : this.versionID.versionKey
       }
 
-      if (this.isSelfAssessment) {
-        const entity = tempUpdateContent.competencies_v1
+      // Only a competency picked from the list is an entity object to flatten. A save that does
+      // not touch the competency carries none, and reading entity.entityId threw and failed it.
+      const entity = tempUpdateContent.competencies_v1
+      if (this.isSelfAssessment && entity && entity.entityId !== undefined && entity.entityId !== null) {
         const lang = this.courseData.lang
         const name = lang === 'hi' ? entity['lang-hi-name'] || entity.name : entity.name
         const competencies_obj = [
@@ -1091,6 +1284,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           },
         ]
         tempUpdateContent.competencies_v1 = competencies_obj
+      }
+      // A self assessment saved without (or with a stale) competencyInfo gets it on this root save.
+      const competencyInfo = this.selfAssessmentCompetencyInfoToSave(
+        Array.isArray(tempUpdateContent.competencies_v1) ? tempUpdateContent.competencies_v1 : undefined,
+      )
+      if (competencyInfo) {
+        tempUpdateContent.competencyInfo = competencyInfo
       }
 
       // this.uploadVideoUrl = tempUpdateContent.artifactUrl ? tempUpdateContent.artifactUrl : ''
@@ -1170,17 +1370,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         return this.editorService.updateNewContentV3(_.omit(requestBody, ['resourceType']), this.currentCourseId).pipe(
           tap(() => {
             this.storeService.changedHierarchy = {}
-            this.loader.changeLoad.next(true)
-
-            this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-              this.courseData = await data
-              this.contentService.resetOriginalMetaWithHierarchy(data)
-              if (this.isSettingsPage && !this.isError) {
-                this.action('push')
-                this.loader.changeLoad.next(false)
-              }
-              // tslint:disable-next-line: align
-            })
+            if (this.isSettingsPage) {
+              this.openReviewAfterRead()
+            } else {
+              // Any other save (a resource, or the save after an upload) only refreshes the course:
+              // it used to put up "Opening the review" too, for a review that never opened.
+              this.rereadCourse()
+            }
             Object.keys(this.contentService.upDatedContent).forEach(id => {
               this.contentService.resetOriginalMeta(this.contentService.upDatedContent[id], id)
             })
@@ -1427,8 +1623,17 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           //this.contentPublish(originalData, resourceListToReview)
           // this.contentPublish(resourceListToReview)
         } else if (resourceListToReview.length > 0) {
+          this.loader.setLabel('Sending for review')
           this.loader.changeLoad.next(true)
+          const steps = startResourceSteps(this.loader, {
+            title: 'Sending for review',
+            detail: updatedMeta.name,
+            resources: resourceListToReview,
+            tree: originalData,
+            courseStep: `Sending the ${this.itemNoun} for review`,
+          })
           for await (const element of resourceListToReview) {
+            steps.next(element.identifier, flag)
             if ((element.status === 'Live' || element.status === 'Review') && updatedMeta.status === 'Draft') {
               flag += 1
             } else if (element.status === 'Live' && updatedMeta.status === 'Review') {
@@ -1482,6 +1687,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
               }
             }
           }
+          steps.finish(flag)
           if (resourceListToReview.length === flag && moduleListToReview.length > 0) {
             this.storeService.parentData = this.courseData
             const tempRequset: NSApiRequest.IContentUpdateV3 = {
@@ -1494,10 +1700,21 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
               },
             }
             if (updatedMeta.status === 'Draft') {
-              this.editorService.updateContentV4(tempRequset).subscribe(() => {
-                this.dialog.closeAll()
-                this.finalSaveAndRedirect(updatedMeta)
-                // this.sendModuleToReviewOrPublish(moduleListToReview, updatedMeta)
+              this.editorService.updateContentV4(tempRequset).subscribe({
+                next: () => {
+                  this.dialog.closeAll()
+                  this.finalSaveAndRedirect(updatedMeta)
+                  // this.sendModuleToReviewOrPublish(moduleListToReview, updatedMeta)
+                },
+                // A failed save of the course structure used to leave the loader up for good.
+                error: () => {
+                  this.loader.setStep(COURSE_STEP, 'failed')
+                  this.loader.changeLoad.next(false)
+                  this.snackBar.openFromComponent(NotificationComponent, {
+                    data: { type: this.getMessage('failure') },
+                    duration: NOTIFICATION_TIME * 1000,
+                  })
+                },
               })
             } else {
               this.finalSaveAndRedirect(updatedMeta)
@@ -1508,6 +1725,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             this.finalSaveAndRedirect(updatedMeta)
           } else {
             this.loader.changeLoad.next(false)
+            // Some resource could not be sent: the course is not sent either. This used to end with no word at all.
+            this.snackBar.open(notSentMessage(steps.failed), 'OK', { duration: NOTIFICATION_TIME * 3000 })
           }
         }
       }
@@ -1545,7 +1764,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           ),
       ),
     )
+    this.loader.setLabel(`Sending the ${this.itemNoun} for review`)
     this.loader.changeLoad.next(true)
+    this.loader.setStep(COURSE_STEP, 'active')
     saveCall.subscribe(
       async () => {
         const requestPayload = {
@@ -1561,6 +1782,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           .toPromise()
           .catch(_error => {})
         if (updateConentRes && updateConentRes.params && updateConentRes.params.status === 'successful') {
+          this.loader.setStep(COURSE_STEP, 'done')
           this.loader.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -1575,20 +1797,19 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           } else {
             this.loader.changeLoad.next(false)
             this.dialog.open(SuccessDialogComponent, {
-              width: '450px',
-              height: '300x',
+              width: '420px',
+              maxWidth: '92vw',
               data: {
-                message: 'Course Sent For Review',
-                icon: 'check_circle',
-                color: 'rgb(44, 185, 58)',
-                backgroundColor: '#FFFFFF',
-                padding: '6px 11px 10px 6px !important',
+                tone: 'success',
+                title: 'Sent for review',
+                detail: `The reviewer has been notified. You can follow the ${this.itemNoun} under Sent for review.`,
                 id: this.contentService.parentContent,
               },
             })
             // this.router.navigate(['author', 'cbp'])
           }
         } else {
+          this.loader.setStep(COURSE_STEP, 'failed')
           this.loader.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -1599,6 +1820,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         }
       },
       (error: any) => {
+        this.loader.setStep(COURSE_STEP, 'failed')
         if (error.status === 409) {
           const errorMap = new Map<string, NSContent.IContentMeta>()
           Object.keys(this.contentService.originalContent).forEach(v => errorMap.set(v, this.contentService.originalContent[v]))
@@ -1714,6 +1936,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       }
 
       for await (const element of resourceListToReview) {
+        this.loader.setLabel(`Moving the ${this.itemNoun} back to draft`)
         this.loader.changeLoad.next(true)
         updateContentReq.request.content.versionKey = element.versionKey
         const updateContentRes = await this.editorService
@@ -1772,14 +1995,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 await this.sendEmailNotification('publishFailed')
               }
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: `The ${this.itemNoun} is back in Draft so the creator can make the changes in your comments.`,
                   id: this.contentService.parentContent,
                 },
               })
@@ -1855,14 +2076,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 duration: NOTIFICATION_TIME * 1000,
               })
               this.dialog.open(SuccessDialogComponent, {
-                width: '450px',
-                height: '300x',
+                width: '420px',
+                maxWidth: '92vw',
                 data: {
-                  message: 'Course sent back to Creator’s Draft',
-                  icon: 'cached',
-                  color: 'white',
-                  backgroundColor: '#407BFF',
-                  padding: '5px 9px 8px 6px !important',
+                  tone: 'info',
+                  title: 'Sent back to the creator',
+                  detail: `The ${this.itemNoun} is back in Draft so the creator can make the changes in your comments.`,
                   id: this.contentService.parentContent,
                 },
               })
@@ -1910,11 +2129,20 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async contentPublish(resourceList: any) {
+    this.loader.setLabel(`Publishing the ${this.itemNoun}`)
     this.loader.changeLoad.next(true)
     let flag = 0
     if (resourceList && resourceList.length > 0) {
+      const steps = startResourceSteps(this.loader, {
+        title: `Publishing the ${this.itemNoun}`,
+        detail: this.contentService.getOriginalMeta(this.contentService.parentContent)?.name,
+        resources: resourceList,
+        tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
+      })
       for await (const element of resourceList) {
-        if (element.status === 'Live' && element.parentStatus === 'Review') {
+        steps.next(element.identifier, flag)
+        if ((element.status === 'Live' || element.status === 'Processing') && element.parentStatus === 'Review') {
+          // Live is done; Processing is on its way to Live (knowlg refuses to publish it again).
           flag += 1
           // A resource left in Failed by an earlier publish attempt is retried rather than
           // counted as a blocker. knowlg only refuses to publish content that is Processing,
@@ -1925,10 +2153,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           const publishRes = await this.editorService
             .publishContent(element.identifier)
             .toPromise()
-            .catch(_error => {
-              this.dialog.closeAll()
-              this.snackBar.open(_error.statusText, undefined, { duration: 1000 })
-            })
+            // The publishing dialog stays open and offers Publish Resources again for this one.
+            .catch((_error: unknown) => undefined)
           if (publishRes && publishRes.params && publishRes.params.status === 'successful') {
             flag += 1
           } else {
@@ -1936,6 +2162,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           }
         }
       }
+      steps.finish(flag)
       if (flag === resourceList.length) {
         // const publishParentRes = await this.editorService.publishContent(metaData.identifier).toPromise().catch(_error => { })
         // if (publishParentRes && publishParentRes.params && publishParentRes.params.status === 'successful') {
@@ -1979,11 +2206,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         this.loader.changeLoad.next(false)
       } else {
         this.loader.changeLoad.next(false)
-        this.snackBar.open(
-          'The status of the resources present in the course is not correct, please retire the course and start over again',
-          undefined,
-          { duration: 3000 },
-        )
+        this.snackBar.open('Some resources could not be published. Use Publish Resources to try them again.', undefined, { duration: 3000 })
+        // The publishing dialog shows each resource's state: send it the course as it now is,
+        // so it stops waiting and offers Publish Resources again for the ones that did not go.
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+          next: (data: any) => this.initService.publishData(data),
+          error: (_error: unknown) => undefined,
+        })
         // this.snackBar.openFromComponent(NotificationComponent, {
         //   data: {
         //     type: Notify.SAVE_FAIL,
@@ -1991,9 +2220,14 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         //   duration: NOTIFICATION_TIME * 1000,
         // })
       }
+    } else {
+      // Nothing to go through: this used to leave the loader up for good.
+      this.loader.changeLoad.next(false)
+      this.snackBar.open(`This ${this.itemNoun} has no resources to publish.`, 'OK', { duration: NOTIFICATION_TIME * 3000 })
     }
   }
   async reviewerApproved(metaData: NSContent.IContentMeta, resourceList: any) {
+    this.loader.setLabel('Sending to the publisher')
     this.loader.changeLoad.next(true)
     let flag = 0
     if (resourceList && resourceList.length > 0) {
@@ -2005,7 +2239,15 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           },
         },
       }
+      const steps = startResourceSteps(this.loader, {
+        title: 'Sending to the publisher',
+        detail: metaData?.name,
+        resources: resourceList,
+        tree: this.contentService.getOriginalMeta(this.contentService.parentContent),
+        courseStep: `Marking the ${this.itemNoun} as reviewed`,
+      })
       for await (const element of resourceList) {
+        steps.next(element.identifier, flag)
         requestPayload.request.content.versionKey = element.versionKey
         if (element.status === 'Live' && element.parentStatus === 'Review') {
           flag += 1
@@ -2021,6 +2263,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           }
         }
       }
+      steps.finish(flag)
       if (flag === resourceList.length) {
         requestPayload.request.content.versionKey = metaData.versionKey
         // const tempRequset: NSApiRequest.IContentUpdateV3 = {
@@ -2033,11 +2276,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         // }
         // const updateHierarchyRes = await this.editorService.updateHierarchyForReviwer(tempRequset).toPromise().catch(_error => { })
         // if (updateHierarchyRes && updateHierarchyRes.params && updateHierarchyRes.params.status === 'successful') {
+        this.loader.setStep(COURSE_STEP, 'active')
         const parentMetaRes = await this.editorService
           .updateContentForReviwer(requestPayload, metaData.identifier)
           .toPromise()
           .catch(_error => {})
         if (parentMetaRes && parentMetaRes.params && parentMetaRes.params.status === 'successful') {
+          this.loader.setStep(COURSE_STEP, 'done')
           this.loader.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -2047,14 +2292,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           })
           await this.sendEmailNotification('sendForPublish')
           this.dialog.open(SuccessDialogComponent, {
-            width: '550px',
-            height: '300x',
+            width: '420px',
+            maxWidth: '92vw',
             data: {
-              message: 'The course has been sent to the Aastrika publisher. Please contact the Aastrika team for course publication.',
-              icon: 'check_circle',
-              color: 'rgb(44, 185, 58)',
-              backgroundColor: '#FFFFFF',
-              padding: '6px 11px 10px 6px !important',
+              tone: 'success',
+              title: 'Sent for publishing',
+              detail: `The ${this.itemNoun} is with the Aastrika publisher. Please contact the Aastrika team to get it published.`,
               id: this.contentService.parentContent,
             },
           })
@@ -2069,6 +2312,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           //   })
           // }
         } else {
+          this.loader.setStep(COURSE_STEP, 'failed')
           this.loader.changeLoad.next(false)
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -2086,6 +2330,10 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           duration: NOTIFICATION_TIME * 1000,
         })
       }
+    } else {
+      // Nothing to go through: this used to leave the loader up for good.
+      this.loader.changeLoad.next(false)
+      this.snackBar.open(`This ${this.itemNoun} has no resources to send to the publisher.`, 'OK', { duration: NOTIFICATION_TIME * 3000 })
     }
   }
   getChildrenCount(): any {
@@ -2136,6 +2384,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         //   this.mainCourseDuration = hour + ':' + minute + ':' + seconds
         // }
         if (data.children && data.children.length > 0) {
+          // Named for what it is: after a competency change this carries on from the startup card.
+          this.loader.setLabel(data.competency === true ? 'Loading the self assessment' : 'Loading the course')
           this.loader.changeLoad.next(true)
           // Wrap in try/finally so an exception in the duration math (reduce /
           // setCourseDuration) can never leave the global loader stuck on `true`,
@@ -2157,7 +2407,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             // tslint:disable-next-line:no-console
             console.log(this.resourceDurat)
             if (this.resourceDurat.length > 0) {
-              this.sumDuration = this.resourceDurat.reduce((a: any, b: any) => a + b)
+              this.sumDuration = this.resourceDurat.reduce((a: number, b: number) => a + b, 0)
               // tslint:disable-next-line:no-console
               console.log(this.sumDuration.toString(), this.courseData.duration)
               if (this.sumDuration.toString() !== this.courseData.duration) {
@@ -2236,6 +2486,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     // tslint:disable-next-line:no-console
   }
   moduleCreate(name: string, input1: string, input2: string) {
+    if (this.readOnly) {
+      return
+    }
     // tslint:disable-next-line:no-console
     console.log(input1, input2)
     let obj: any = {}
@@ -2247,6 +2500,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       this.moduleName = name
       this.isSaveModuleFormEnable = true
       this.moduleButtonName = 'Save'
+      this.loader.setLabel('Adding the module')
       this.loader.changeLoad.next(true)
       this.setContentType(obj)
       //this.initService.createModuleUnit(obj)
@@ -2285,6 +2539,11 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async resourceLinkSave() {
+    if (this.readOnly) {
+      return
+    }
+    // Errors show once the author has touched a field or tried to save, not on arrival.
+    this.resourceLinkForm.markAllAsTouched()
     // tslint:disable-next-line:no-console
     console.log(' this.resourceLinkForm', this.resourceLinkForm)
     if (this.resourceLinkForm.status == 'INVALID' && !this.isAssessmentOrQuizEnabled) {
@@ -2387,6 +2646,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async deleteUploadedFile() {
+    if (this.readOnly) {
+      return
+    }
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '350px',
       data: 'delete',
@@ -2396,6 +2658,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       if (confirm) {
         this.contentService.removeListOfFilesAndUpdatedIPR(this.currentContent)
         this.uploadFileName = ''
+        this.clearFilePreview()
         this.videoQuestions = []
         this.uploadVideoUrl = ''
         this.videoActualDuration = null
@@ -2421,6 +2684,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           },
         }
         this.contentService.setUpdatedMeta(meta, this.currentContent)
+        this.loader.setLabel('Removing the file')
         this.loader.changeLoad.next(true)
         await this.editorService.updateNewContentV3(requestBody, this.currentContent).subscribe(async (info: any) => {
           // tslint:disable-next-line:no-console
@@ -2441,6 +2705,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                     },
                   },
                 }
+                this.loader.setLabel('Removing the file')
                 this.loader.changeLoad.next(true)
                 await this.editorService.updateContentV4(requestBodyV2).subscribe(() => {
                   this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
@@ -2494,7 +2759,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       // tslint:disable-next-line:no-console
       console.log(resourceDurat)
       if (resourceDurat.length > 0) {
-        sumDuration = resourceDurat.reduce((a: any, b: any) => a + b)
+        sumDuration = resourceDurat.reduce((a: number, b: number) => a + b, 0)
       }
     }
     let requestBody: any
@@ -2519,11 +2784,16 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   createResourseContent(name: string, type: string) {
+    if (this.readOnly) {
+      return
+    }
     // tslint:disable-next-line:no-console
     console.log(type)
     this.resourceType = name
+    this.clearFilePreview()
     this.independentResourceCount = this.independentResourceCount + 1
     this.independentResourceNames.push({ name: 'Resource ' + this.independentResourceCount })
+    this.loader.setLabel('Adding the resource')
     this.loader.changeLoad.next(true)
     if (name == 'Link') {
       this.isLinkEnabled = true
@@ -2631,6 +2901,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.showAddModuleForm = false
   }
   addModule() {
+    if (this.readOnly) {
+      return
+    }
     this.clearForm()
     this.showAddModuleForm = false
     this.moduleButtonName = 'Create'
@@ -2645,6 +2918,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async addResModule(modID: string, courseID: string) {
+    if (this.readOnly) {
+      return
+    }
     this.clearForm()
     this.addResourceModule['module'] = true
     this.addResourceModule['modID'] = modID
@@ -2660,6 +2936,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async addIndependentResource() {
+    if (this.readOnly) {
+      return
+    }
     const dialogRef = this.dialog.open(UserIndexConfirmComponent, {
       width: '420px',
       data: { message: 'You are adding resource outside the module. Would you like to go ahead?', id: this.contentService.parentContent },
@@ -2668,6 +2947,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       console.log(result)
 
       if (result === 'New') {
+        this.loader.setLabel('Adding the resource')
         this.loader.changeLoad.next(true)
 
         this.clearForm()
@@ -2697,14 +2977,20 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.currentCourseId = content.identifier
     console.log('content', content)
     console.log('this.currentCourseId', this.currentCourseId)
+    this.loader.setLabel('Opening the resource')
     this.loader.changeLoad.next(true)
     if (content.contentType !== 'CourseUnit') {
+      this.loader.setLabel('Opening the resource')
       this.loader.changeLoad.next(true)
-      await this.editorService.readContentV2(this.currentCourseId).subscribe(resData => {
-        this.updatedVersionKey = resData.versionKey
-        content = resData
-        this.moduleName = resData.name
-        this.loader.changeLoad.next(false)
+      await this.editorService.readContentV2(this.currentCourseId).subscribe({
+        next: resData => {
+          this.updatedVersionKey = resData.versionKey
+          content = resData
+          this.moduleName = resData.name
+          this.loader.changeLoad.next(false)
+        },
+        // The details are already shown from the list; a failed read used to leave the loader up for good.
+        error: (_error: unknown) => this.loader.changeLoad.next(false),
       })
     }
 
@@ -2743,6 +3029,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.duration = content.duration
     this.isPdfOrAudioOrVedioEnabled = false
     this.uploadVideoUrl = ''
+    this.showSavedFilePreview(content)
+    this.savedCorrectAnswerPopUp = content.isCorrectAnswerPopUp
     this.videoActualDuration = null
 
     this.videoQuestions = []
@@ -2856,11 +3144,15 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   editAssessmentRes(content?: any) {
+    if (this.readOnly) {
+      return
+    }
     console.log('content module', content, this.moduleName, this.isSelfAssessment)
     // Show the global "Please wait..." loader while the assessment/quiz builder
     // mounts and loads — otherwise there's a blank page during the transition.
     // The quiz component clears this loader once its UI is ready (and has a 3s
     // safety net), so it can never get stuck.
+    this.loader.setLabel('Opening the assessment')
     this.loader.changeLoad.next(true)
     if (this.isSelfAssessment) {
       // Defer quiz mount by one task so Angular gets a render cycle to paint the
@@ -2870,10 +3162,17 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       }, 50)
       return
     }
-    if (content.name !== this.moduleName && this.moduleName && !this.isSelfAssessment) {
+    const nameChanged = content.name !== this.moduleName && !!this.moduleName
+    // The builder opens without the form's Save, so a changed answer popup setting is saved here
+    // with the name; it used to be lost unless the author pressed Save first.
+    const popUpChanged = this.isAssessmentResource && content.isCorrectAnswerPopUp !== this.savedCorrectAnswerPopUp
+    if ((nameChanged || popUpChanged) && !this.isSelfAssessment) {
       const requestBody: any = {
-        name: this.moduleName,
+        name: this.moduleName || content.name,
         versionKey: this.updatedVersionKey,
+      }
+      if (this.isAssessmentResource) {
+        requestBody.isCorrectAnswerPopUp = this.correctAnswerPopUpToSave()
       }
 
       const body = {
@@ -2887,6 +3186,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           console.log('info', info, this.content)
           if (info) {
             this.editItem = ''
+            this.savedCorrectAnswerPopUp = content.isCorrectAnswerPopUp
             this.initService.updateAssessment(content)
           } else {
             // Nothing to mount — don't leave the loader spinning.
@@ -2906,6 +3206,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async addAssessment() {
+    if (this.readOnly) {
+      return
+    }
     this.loader.changeLoadState(true)
 
     this.viewMode = 'assessment'
@@ -2926,27 +3229,38 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         name: this.resourceLinkForm.value.name,
         versionKey: this.updatedVersionKey,
       }
+      if (this.isAssessmentResource) {
+        requestBody.isCorrectAnswerPopUp = this.correctAnswerPopUpToSave()
+      }
 
       const body = {
         request: {
           content: requestBody,
         },
       }
-      this.editorService.updateNewContentV3(body, this.currentContent).subscribe(async (info: any) => {
-        // tslint:disable-next-line:no-console
-        console.log('info', info, this.content)
-        if (info) {
-          this.editItem = ''
-          this.initService.updateAssessment(obj)
+      this.editorService.updateNewContentV3(body, this.currentContent).subscribe(
+        (info: any) => {
+          if (info) {
+            this.editItem = ''
+            this.initService.updateAssessment(obj)
+          }
           this.loader.changeLoadState(false)
-        }
-      })
+        },
+        // A failed save used to leave the loader spinning over the builder forever.
+        () => {
+          this.loader.changeLoadState(false)
+          this.snackBar.open('Could not open the question builder. Please try again.', '', { duration: 3000 })
+        },
+      )
     } else {
       this.initService.updateAssessment(obj)
     }
   }
 
   uploadAppIcon(file: File) {
+    if (this.readOnly) {
+      return
+    }
     const formdata = new FormData()
     const fileName = file.name.replaceAll(/[^A-Za-z0-9.]/g, '')
     if (!(IMAGE_SUPPORT_TYPES.indexOf(`.${fileName.toLowerCase().split('.').pop()}`) > -1)) {
@@ -2984,6 +3298,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       next: (result: File) => {
         if (result) {
           formdata.append('content', result, fileName)
+          this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)
 
           let randomNumber = ''
@@ -3009,63 +3324,76 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             },
           }
 
-          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe((meta: any) => {
-            // return data.result.identifier
-            this.uploadService
-              .upload(formdata, {
-                contentId: meta.result.identifier,
-                contentType: CONTENT_BASE_STATIC,
-              })
+          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe(
+            (meta: any) => {
+              // return data.result.identifier
+              this.uploadService
+                .upload(
+                  formdata,
+                  {
+                    contentId: meta.result.identifier,
+                    contentType: CONTENT_BASE_STATIC,
+                  },
+                  undefined,
+                  false,
+                  (percent, sent) => this.loader.uploadProgress(percent, sent),
+                )
 
-              .subscribe(data => {
-                if (data && data.name !== 'Error') {
-                  this.loader.changeLoad.next(false)
-                  //this.moduleForm.controls.appIcon.setValue(data.artifactUrl)
-                  //this.courseData.thumbnail = data.artifactUrl
-                  let meta: any = {}
-                  let requestBody: any
-                  // this.editorService.readcontentV3(this.courseData.identifier).subscribe((resData: any) => {
-                  //   console.log(resData)
-                  // })
+                .subscribe(data => {
+                  if (data && data.name !== 'Error') {
+                    this.loader.changeLoad.next(false)
+                    //this.moduleForm.controls.appIcon.setValue(data.artifactUrl)
+                    //this.courseData.thumbnail = data.artifactUrl
+                    let meta: any = {}
+                    let requestBody: any
+                    // this.editorService.readcontentV3(this.courseData.identifier).subscribe((resData: any) => {
+                    //   console.log(resData)
+                    // })
 
-                  meta['appIcon'] = data.artifactUrl
-                  // posterImage must follow the new image: without it the old poster survives every
-                  // image change, and child content inherits the stale poster (store.service.ts).
-                  meta['posterImage'] = data.artifactUrl
-                  meta['thumbnail'] = data.content_url
-                  this.thumbnail = data.content_url
-                  meta['versionKey'] = this.courseData.versionKey
-                  this.contentService.currentContentData = meta
+                    meta['appIcon'] = data.artifactUrl
+                    // posterImage must follow the new image: without it the old poster survives every
+                    // image change, and child content inherits the stale poster (store.service.ts).
+                    meta['posterImage'] = data.artifactUrl
+                    meta['thumbnail'] = data.content_url
+                    this.thumbnail = data.content_url
+                    meta['versionKey'] = this.courseData.versionKey
+                    this.contentService.currentContentData = meta
 
-                  this.contentService.currentContentID = this.content.identifier
-                  this.contentService.setUpdatedMeta(meta, this.content.identifier || data.identifier)
-                  // tslint:disable-next-line:no-console
+                    this.contentService.currentContentID = this.content.identifier
+                    this.contentService.setUpdatedMeta(meta, this.content.identifier || data.identifier)
+                    // tslint:disable-next-line:no-console
 
-                  console.log(meta)
-                  requestBody = {
-                    request: {
-                      content: meta,
-                    },
+                    console.log(meta)
+                    requestBody = {
+                      request: {
+                        content: meta,
+                      },
+                    }
+                    this.contentService.setUpdatedMeta(meta, this.content.identifier)
+                    //this.initService.uploadData('thumbnail')
+                    if (this.content.contentType === 'Resource' || this.content.contentType === 'Course') {
+                      this.editorService.updateNewContentV3(requestBody, this.content.identifier).subscribe((info: any) => {
+                        // tslint:disable-next-line:no-console
+                        console.log('info', info)
+                        if (info) {
+                          this.readCourseData()
+                          //this.update()
+                        }
+                      })
+                    } else {
+                      this.update()
+                    }
                   }
-                  this.contentService.setUpdatedMeta(meta, this.content.identifier)
-                  //this.initService.uploadData('thumbnail')
-                  if (this.content.contentType === 'Resource' || this.content.contentType === 'Course') {
-                    this.editorService.updateNewContentV3(requestBody, this.content.identifier).subscribe((info: any) => {
-                      // tslint:disable-next-line:no-console
-                      console.log('info', info)
-                      if (info) {
-                        this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-                          this.courseData = data
-                        })
-                        //this.update()
-                      }
-                    })
-                  } else {
-                    this.update()
-                  }
-                }
+                })
+            },
+            () => {
+              this.loader.changeLoad.next(false)
+              this.snackBar.openFromComponent(NotificationComponent, {
+                data: { type: Notify.UPLOAD_FAIL },
+                duration: NOTIFICATION_TIME * 1000,
               })
-          })
+            },
+          )
         }
       },
     })
@@ -3224,11 +3552,19 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   // Quiz (isAssessment === false), a Self Assessment (isSelfAssessment), or any
   // other resource type (pdf/audio/video/link). Gate on the assessment mimeType so
   // a stale `isAssessment` flag leaking onto a non-assessment resource can't show it.
+  /** The answer popup setting as it is saved: unset means on, the same default as resourceLinkSave. */
+  correctAnswerPopUpToSave(): boolean {
+    return this.content && this.content.isCorrectAnswerPopUp !== undefined ? !!this.content.isCorrectAnswerPopUp : true
+  }
+
   get isAssessmentResource(): boolean {
     return this.content?.mimeType === 'application/json' && !!this.content?.isAssessment && !this.isSelfAssessment
   }
 
   async saveDetails(name: string, topicDescription: string, thumbnail: string, isNewTab: any, isShowBtn: any, content: string) {
+    if (this.readOnly) {
+      return
+    }
     let meta: any = {}
     let requestBody: any
     let invalid: any = this.findInvalidEntriesIndices(this.videoQuestions)
@@ -3417,6 +3753,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.actions.emit({ action, type })
   }
   async save() {
+    if (this.readOnly) {
+      return
+    }
     if (this.resourseSelected !== '') {
       this.update()
     }
@@ -3428,6 +3767,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         JSON.stringify(Object.values(updatedContent)[0]) !== '{}') ||
       Object.keys(this.storeService.changedHierarchy).length
     ) {
+      this.loader.setLabel('Saving your changes')
       this.loader.changeLoad.next(true)
       if (this.contentService.getUpdatedMeta(this.currentCourseId).contentType !== 'CourseUnit') {
         this.versionID = await this.editorService.readcontentV3(this.currentCourseId).toPromise()
@@ -3482,8 +3822,10 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
   async update() {
     this.resourseSelected = ''
-    this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-      this.courseData = data
+    // A failed read is reported by the save below; the cached course is used meanwhile.
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+      next: (data: any) => (this.courseData = data),
+      error: () => {},
     })
     const hierarchyData = this.storeService.getNewTreeHierarchy(this.courseData)
 
@@ -3495,70 +3837,77 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         },
       },
     }
+    this.loader.setLabel('Saving your changes')
     this.loader.changeLoad.next(true)
-    await this.editorService.updateContentV4(requestBodyV2).subscribe(() => {
-      this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-        this.courseData = data
-        let resourceDurat: any = []
-        let sumDuration: any
-        if (data.children.length > 0) {
-          data.children.forEach((element: any) => {
-            if (element.duration) {
-              resourceDurat.push(parseInt(element.duration))
-            }
-            if (element.children && element.children.length > 0) {
-              element.children.forEach((ele: any) => {
-                if (ele.duration) {
-                  resourceDurat.push(parseInt(ele.duration))
+    await this.editorService.updateContentV4(requestBodyV2).subscribe(
+      () => {
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe(
+          (data: any) => {
+            this.courseData = data
+            let resourceDurat: any = []
+            let sumDuration: any
+            if (data.children.length > 0) {
+              data.children.forEach((element: any) => {
+                if (element.duration) {
+                  resourceDurat.push(parseInt(element.duration))
+                }
+                if (element.children && element.children.length > 0) {
+                  element.children.forEach((ele: any) => {
+                    if (ele.duration) {
+                      resourceDurat.push(parseInt(ele.duration))
+                    }
+                  })
                 }
               })
-            }
-          })
-          // tslint:disable-next-line:no-console
-          console.log(resourceDurat)
-          if (resourceDurat.length > 0) {
-            sumDuration = resourceDurat.reduce((a: any, b: any) => a + b)
-          }
-        }
-        let requestBody: any
-        // tslint:disable-next-line:no-console
-        console.log(sumDuration)
-        if (sumDuration) {
-          requestBody = {
-            request: {
-              content: {
-                duration: isNumber(sumDuration) ? sumDuration.toString() : sumDuration,
-                versionKey: data.versionKey,
-              },
-            },
-          }
-          this.editorService
-            .updateNewContentV3(_.omit(requestBody, ['resourceType']), this.contentService.parentContent)
-            .subscribe((response: any) => {
               // tslint:disable-next-line:no-console
-              console.log('duration', response.duration)
-              this.setCourseDuration(isNumber(sumDuration) ? sumDuration.toString() : sumDuration)
+              console.log(resourceDurat)
+              if (resourceDurat.length > 0) {
+                sumDuration = resourceDurat.reduce((a: number, b: number) => a + b, 0)
+              }
+            }
+            let requestBody: any
+            // tslint:disable-next-line:no-console
+            console.log(sumDuration)
+            if (sumDuration) {
+              requestBody = {
+                request: {
+                  content: {
+                    duration: isNumber(sumDuration) ? sumDuration.toString() : sumDuration,
+                    versionKey: data.versionKey,
+                  },
+                },
+              }
+              this.editorService
+                .updateNewContentV3(_.omit(requestBody, ['resourceType']), this.contentService.parentContent)
+                .subscribe((response: any) => {
+                  // tslint:disable-next-line:no-console
+                  console.log('duration', response.duration)
+                  this.setCourseDuration(isNumber(sumDuration) ? sumDuration.toString() : sumDuration)
+                })
+            }
+
+            if (this.courseData && this.courseData.children.length >= 2) {
+              this.showSettingsPage = true
+            } else {
+              this.showSettingsPage = false
+            }
+            this.getChildrenCount()
+
+            this.loader.changeLoad.next(false)
+            this.snackBar.openFromComponent(NotificationComponent, {
+              data: {
+                type: Notify.SUCCESS,
+              },
+              duration: NOTIFICATION_TIME * 500,
             })
-        }
-
-        if (this.courseData && this.courseData.children.length >= 2) {
-          this.showSettingsPage = true
-        } else {
-          this.showSettingsPage = false
-        }
-        this.getChildrenCount()
-
-        this.loader.changeLoad.next(false)
-        this.snackBar.openFromComponent(NotificationComponent, {
-          data: {
-            type: Notify.SUCCESS,
+            this.contentService.resetOriginalMetaWithHierarchy(data)
+            // tslint:disable-next-line: align
           },
-          duration: NOTIFICATION_TIME * 500,
-        })
-        this.contentService.resetOriginalMetaWithHierarchy(data)
-        // tslint:disable-next-line: align
-      })
-    })
+          () => this.endWithFailure(),
+        )
+      },
+      () => this.endWithFailure(),
+    )
   }
 
   triggerSave() {
@@ -3677,7 +4026,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                 // tslint:disable-next-line:no-console
                 console.log(resourceDurat)
                 if (resourceDurat.length > 0) {
-                  sumDuration = resourceDurat.reduce((a: any, b: any) => a + b)
+                  sumDuration = resourceDurat.reduce((a: number, b: number) => a + b, 0)
                 }
               }
               // tslint:disable-next-line:no-console
@@ -3823,126 +4172,69 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
 
     const parentNode = node
-    // Show the global "Please wait..." loader for the whole resource-creation
-    // operation (create + read/update hierarchy). It is cleared only when the
-    // async chain below completes; a safety timeout guarantees it can't get stuck.
-    this.loader.changeLoad.next(true)
-    setTimeout(() => this.loader.changeLoad.next(false), 20000)
-    const isDone = await this.storeService.createChildOrSibling(
-      couseCreated,
-      parentNode,
-      asSibling ? node.id : undefined,
-      'below',
-      newData,
-      couseCreated === 'web' ? 'link' : '',
+    // One step card for the whole job, held on (LoaderService.hold) until the course list shows
+    // the new resource: it used to be cut off by a fixed 20s timer, or by another component
+    // turning the shared loader off, while the calls were still running -- the resource then
+    // appeared later, or not at all when a call failed (they had no error handling).
+    const intoModule = this.addResourceModule['module'] === true
+    this.loader.startProgress(
+      'Adding the resource',
+      [
+        { id: 'create', label: 'Creating the resource' },
+        { id: 'place', label: intoModule ? 'Adding it to the module' : `Adding it to the ${this.itemNoun}` },
+        { id: 'refresh', label: `Showing it in the ${this.itemNoun}` },
+      ],
+      this.resourceType || undefined,
     )
-    // this.snackBar.openFromComponent(NotificationComponent, {
-    //   data: {
-    //     type: isDone ? Notify.SUCCESS : Notify.FAIL,
-    //   },
-    //   duration: NOTIFICATION_TIME * 1000,
-
-    // })
-    if (isDone) {
-      const newCreatedLexid = this.editorService.newCreatedLexid
-      if (this.addResourceModule['module'] === true) {
-        let request: any
-        request = {
-          request: {
-            rootId: this.addResourceModule['courseID'],
-            unitId: this.addResourceModule['modID'],
-            children: [this.editorService.resourseID],
-          },
-        }
-        console.log('yes here module', request, this.addResourceModule['modID'])
-        //if (this.parentNode[0] !== dropNode.identifier) {
-        const result = await this.editorService.resourceToModule(request).toPromise()
-        // tslint:disable-next-line:no-console
-        console.log(result)
-
-        await this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-          this.courseData = await data
-
-          const hierarchyData = this.storeService.getNewTreeHierarchy(this.courseData)
-
-          hierarchyData[this.editorService.resourseID] = {
-            root: false,
-            name: this.resourseSelected !== 'assessment' ? 'Resource 1' : 'Assessment',
-            children: [],
-          }
-
-          Object.keys(hierarchyData).forEach((ele: any) => {
-            if (ele === this.addResourceModule['modID']) {
-              hierarchyData[ele].children.push(this.editorService.resourseID)
-            }
-          })
-
-          const requestBodyV2: NSApiRequest.IContentUpdateV3 = {
-            request: {
-              data: {
-                nodesModified: this.contentService.getNodeModifyData(),
-                hierarchy: hierarchyData,
-              },
-            },
-          }
-          await this.editorService.updateContentV4(requestBodyV2).subscribe(() => {
-            this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-              this.courseData = await data
-              if (this.courseData.children) {
-                this.courseData.children.forEach((module: any) => {
-                  this.showChildrenMap[module.identifier] = true // Set to false to hide children by default
-                })
-              }
-              this.getChildrenCount()
-              this.loader.changeLoad.next(false)
-            })
-          })
-        })
-        //}
-      } else {
-        //const hierarchyData = this.storeService.getTreeHierarchy()
-        //this.courseData = []
-        await this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-          this.courseData = await data
-          console.log('data', data)
-          // this.content.parent = data.identifier
-          const hierarchyData = this.storeService.getNewTreeHierarchy(this.courseData)
-
-          Object.keys(hierarchyData).forEach((ele: any) => {
-            if (ele === this.addResourceModule['courseID']) {
-              hierarchyData[this.editorService.resourseID] = {
-                root: false,
-                name: this.resourseSelected !== 'assessment' ? 'Resource 1' : 'Assessment',
-                children: [],
-              }
-              hierarchyData[ele].children.push(this.editorService.resourseID)
-            }
-          })
-
-          const requestBodyV2: NSApiRequest.IContentUpdateV3 = {
-            request: {
-              data: {
-                nodesModified: this.contentService.getNodeModifyData(),
-                hierarchy: hierarchyData,
-              },
-            },
-          }
-
-          await this.editorService.updateContentV4(requestBodyV2).subscribe(() => {
-            this.editorService.readcontentV3(this.contentService.parentContent).subscribe(async (data: any) => {
-              this.courseData = await data
-              if (this.courseData.children) {
-                this.courseData.children.forEach((module: any) => {
-                  this.showChildrenMap[module.identifier] = true // Set to false to hide children by default
-                })
-              }
-              this.getChildrenCount()
-              this.loader.changeLoad.next(false)
-              this.contentService.setOriginalMeta(data)
-            })
-          })
-        })
+    const release = this.loader.hold()
+    try {
+      this.loader.setStep('create', 'active')
+      const isDone = await this.storeService.createChildOrSibling(
+        couseCreated,
+        parentNode,
+        asSibling ? node.id : undefined,
+        'below',
+        newData,
+        couseCreated === 'web' ? 'link' : '',
+      )
+      if (!isDone) {
+        this.loader.setStep('create', 'failed')
+        this.snackBar.open('The resource could not be created. Try again.', 'OK', { duration: NOTIFICATION_TIME * 1000 })
+        return
       }
+      this.loader.setStep('create', 'done')
+      const newCreatedLexid = this.editorService.newCreatedLexid
+      const resourceId: string = this.editorService.resourseID
+
+      this.loader.setStep('place', 'active')
+      const placed = await this.placeNewResource(resourceId, intoModule)
+
+      this.loader.setStep('refresh', 'active')
+      const data = await this.readCourseForList()
+      if (data) {
+        this.courseData = data
+        if (this.courseData.children) {
+          this.courseData.children.forEach((module: any) => {
+            this.showChildrenMap[module.identifier] = true // Set to false to hide children by default
+          })
+        }
+        this.getChildrenCount()
+        if (!intoModule) {
+          this.contentService.setOriginalMeta(data)
+        }
+      }
+      // A save that timed out can still have landed: what the course now holds decides.
+      const listed = !!data && this.courseHasResource(data, resourceId)
+      this.loader.setStep('place', placed || listed ? 'done' : 'failed')
+      this.loader.setStep('refresh', listed ? 'done' : 'failed')
+      if (!listed) {
+        this.snackBar.open(
+          `The resource was created, but the ${this.itemNoun} did not confirm it was added. Reload the page to check before adding it again.`,
+          'OK',
+          { duration: NOTIFICATION_TIME * 3000 },
+        )
+      }
+
       if (newCreatedLexid) {
         const newCreatedNode = (this.storeService.lexIdMap.get(newCreatedLexid) as number[])[0]
         this.storeService.currentSelectedNode = newCreatedNode
@@ -3951,15 +4243,91 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       this.currentContent = this.editorService.newCreatedLexid
       // update the id
       this.contentService.currentContent = newCreatedLexid
-      // Prepare the resource-details view. The "Please wait..." loader set above
-      // stays visible until the read/update chain clears it, so the form is only
-      // revealed once the resource is actually created — no premature blank UI.
+      // Open the new resource's details once the list shows it, so both appear together.
       this.subAction({ type: 'editContent', identifier: this.editorService.newCreatedLexid, nodeClicked: false })
-    } else {
-      // Creation failed — don't leave the loader spinning.
-      this.loader.changeLoad.next(false)
+    } catch (error: unknown) {
+      // Anything unexpected: the steps reached show where it stopped, and the loader still ends.
+      console.error('Adding the resource failed', error)
+      this.loader.failActiveStep()
+      this.snackBar.open('The resource could not be added. Try again.', 'OK', { duration: NOTIFICATION_TIME * 1000 })
+    } finally {
+      release()
     }
     //this.save()
+  }
+
+  /**
+   * Links a just-created resource into the course, or into the module it was added from: the
+   * same calls as before, in order, now awaited. False when a call fails.
+   */
+  async placeNewResource(resourceId: string, intoModule: boolean): Promise<boolean> {
+    try {
+      if (intoModule) {
+        const request: any = {
+          request: {
+            rootId: this.addResourceModule['courseID'],
+            unitId: this.addResourceModule['modID'],
+            children: [resourceId],
+          },
+        }
+        await lastValueFrom(this.editorService.resourceToModule(request))
+      }
+      this.courseData = await lastValueFrom(this.editorService.readcontentV3(this.contentService.parentContent))
+      const hierarchyData = this.storeService.getNewTreeHierarchy(this.courseData)
+      const entry = { root: false, name: this.resourseSelected !== 'assessment' ? 'Resource 1' : 'Assessment', children: [] }
+      if (intoModule) {
+        hierarchyData[resourceId] = entry
+        Object.keys(hierarchyData).forEach((ele: any) => {
+          if (ele === this.addResourceModule['modID']) {
+            hierarchyData[ele].children.push(resourceId)
+          }
+        })
+      } else {
+        Object.keys(hierarchyData).forEach((ele: any) => {
+          if (ele === this.addResourceModule['courseID']) {
+            hierarchyData[resourceId] = entry
+            hierarchyData[ele].children.push(resourceId)
+          }
+        })
+      }
+      const requestBodyV2: NSApiRequest.IContentUpdateV3 = {
+        request: {
+          data: {
+            nodesModified: this.contentService.getNodeModifyData(),
+            hierarchy: hierarchyData,
+          },
+        },
+      }
+      await lastValueFrom(this.editorService.updateContentV4(requestBodyV2))
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  /** The course as it now is, for the list; read again once if the first read fails. Undefined if both fail. */
+  async readCourseForList(): Promise<any> {
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const data = await lastValueFrom(this.editorService.readcontentV3(this.contentService.parentContent))
+        if (data) {
+          return data
+        }
+      } catch {
+        // tried again below
+      }
+    }
+    return undefined
+  }
+
+  /** The course, or one of its modules, lists this resource. */
+  courseHasResource(course: any, resourceId: string): boolean {
+    const children: any[] = Array.isArray(course?.children) ? course.children : []
+    return children.some(
+      (child: any) =>
+        child?.identifier === resourceId ||
+        (Array.isArray(child?.children) && child.children.some((inner: any) => inner?.identifier === resourceId)),
+    )
   }
   copyToClipboard(module: any) {
     // tslint:disable-next-line:no-console
@@ -4009,6 +4377,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       next: (result: File) => {
         if (result) {
           formdata.append('content', result, fileName)
+          this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)
 
           let randomNumber = ''
@@ -4034,52 +4403,133 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             },
           }
 
-          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe((meta: any) => {
-            this.uploadService
-              .upload(formdata, {
-                contentId: meta.result.identifier,
-                contentType: CONTENT_BASE_STATIC,
-              })
+          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe(
+            (meta: any) => {
+              this.uploadService
+                .upload(
+                  formdata,
+                  {
+                    contentId: meta.result.identifier,
+                    contentType: CONTENT_BASE_STATIC,
+                  },
+                  undefined,
+                  false,
+                  (percent, sent) => this.loader.uploadProgress(percent, sent),
+                )
 
-              .subscribe(
-                data => {
-                  if (data && data.name !== 'Error') {
+                .subscribe(
+                  data => {
+                    if (data && data.name !== 'Error') {
+                      this.loader.changeLoad.next(false)
+                      this.canUpdate = false
+                      this.resourceLinkForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
+                      this.resourceLinkForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
+                      this.resourcePdfForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
+                      this.resourcePdfForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
+                      this.canUpdate = true
+                      // this.data.emit('save')
+                      this.updateStoreData()
+
+                      this.initService.uploadData('thumbnail')
+                      // this.contentForm.controls.posterImage.setValue(data.artifactURL)
+                      this.snackBar.openFromComponent(NotificationComponent, {
+                        data: {
+                          type: Notify.UPLOAD_SUCCESS,
+                        },
+                        duration: NOTIFICATION_TIME * 2000,
+                      })
+                    } else {
+                      this.loader.changeLoad.next(false)
+                      this.snackBar.open(data?.message || 'The file could not be uploaded. Try again.', undefined, { duration: 4000 })
+                    }
+                  },
+                  () => {
                     this.loader.changeLoad.next(false)
-                    this.canUpdate = false
-                    this.resourceLinkForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
-                    this.resourceLinkForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
-                    this.resourcePdfForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
-                    this.resourcePdfForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
-                    this.canUpdate = true
-                    // this.data.emit('save')
-                    this.updateStoreData()
-
-                    this.initService.uploadData('thumbnail')
-                    // this.contentForm.controls.posterImage.setValue(data.artifactURL)
                     this.snackBar.openFromComponent(NotificationComponent, {
                       data: {
-                        type: Notify.UPLOAD_SUCCESS,
+                        type: Notify.UPLOAD_FAIL,
                       },
-                      duration: NOTIFICATION_TIME * 2000,
+                      duration: NOTIFICATION_TIME * 1000,
                     })
-                  } else {
-                    this.loader.changeLoad.next(false)
-                    this.snackBar.open(data.message, undefined, { duration: 2000 })
-                  }
-                },
-                () => {
-                  this.loader.changeLoad.next(false)
-                  this.snackBar.openFromComponent(NotificationComponent, {
-                    data: {
-                      type: Notify.UPLOAD_FAIL,
-                    },
-                    duration: NOTIFICATION_TIME * 1000,
-                  })
-                },
-              )
-          })
+                  },
+                )
+            },
+            () => this.endWithFailure(Notify.UPLOAD_FAIL),
+          )
         }
       },
+    })
+  }
+
+  /**
+   * After a save on the settings page: read the saved course, then open the review dialog
+   * (action('push')). The card stays up the whole time ("Opening the review") -- a hold, so the
+   * save's own "loader off" cannot leave the screen looking idle -- and it is gone before the
+   * dialog opens, so the dialog is never drawn behind it. A failed read now says so; it used to
+   * leave the author waiting for a dialog that never came.
+   */
+  private openReviewAfterRead(): void {
+    this.loader.setLabel(OPENING_REVIEW_LABEL)
+    this.loader.changeLoad.next(true)
+    const release = this.loader.hold()
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+      next: (data: any) => {
+        this.courseData = data
+        this.contentService.resetOriginalMetaWithHierarchy(data)
+        release()
+        this.loader.changeLoad.next(false)
+        if (this.isSettingsPage && !this.isError) {
+          this.action('push')
+        }
+      },
+      error: () => {
+        release()
+        this.endWithFailure(Notify.FAIL)
+      },
+    })
+  }
+
+  /**
+   * The save that stores an uploaded file on the resource. The upload's card stays up, now saying
+   * "Saving the ...", until the save has ended: it used to close as the save started, so the
+   * builder looked done while the file was still being stored on the resource.
+   */
+  async saveAfterUpload(): Promise<void> {
+    const release = this.loader.hold()
+    try {
+      await this.saves('save')
+      await this.saveFinished
+    } finally {
+      release()
+      this.showResource = true
+    }
+  }
+
+  /** Read the course again for the values shown from it (e.g. the new image). */
+  private readCourseData(): void {
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
+      this.courseData = data
+    })
+  }
+
+  /** Read the saved course again, quietly: the list and the stored values follow the save. */
+  private rereadCourse(): void {
+    this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+      next: (data: any) => {
+        this.courseData = data
+        this.contentService.resetOriginalMetaWithHierarchy(data)
+      },
+      // The save itself worked; the list catches up on the next read.
+      error: () => {},
+    })
+  }
+
+  /** Ends the loader and tells the author the action failed. */
+  private endWithFailure(type: Notify = Notify.SAVE_FAIL): void {
+    this.loader.changeLoad.next(false)
+    this.snackBar.openFromComponent(NotificationComponent, {
+      data: { type },
+      duration: NOTIFICATION_TIME * 1000,
     })
   }
 
@@ -4203,6 +4653,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
   /*PDF/audio/vedio functionality start*/
   uploadPdf(file: File) {
+    if (this.readOnly) {
+      return
+    }
     this.fileUploadCondition = {
       fileName: false,
       eval: false,
@@ -4325,6 +4778,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       this.iprChecked()
     } else {
       this.file = file
+      this.showPickedFilePreview(file)
       if (this.mimeType === 'video/mp4' || this.mimeType === 'audio/mpeg') {
         this.getDuration()
       } else if (this.mimeType === 'application/vnd.ekstep.html-archive') {
@@ -4352,6 +4806,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     this.errorFileList = []
     this.fileList = []
     // Reading a large zip takes a moment after "I Agree"; show progress from here.
+    this.loader.setLabel('Reading the file')
     this.loader.changeLoad.next(true)
     zip.useWebWorkers = false
     ;(zip as any).createReader(
@@ -4377,6 +4832,60 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         })
       },
     )
+  }
+
+  /**
+   * Checks an HTML package in the browser before it is uploaded (see html-package-check):
+   * a problem that stops it working blocks the upload; anything else is shown, and the
+   * author decides. A package that passes everything uploads straight away.
+   */
+  async checkHtmlPackageThenUpload(file: File): Promise<void> {
+    this.loader.changeLoad.next(true)
+    let report: IHtmlPackageReport | null = null
+    try {
+      report = await inspectHtmlPackage(file)
+    } catch {
+      // zip.js read it just now, so the upload itself is fine; only the extra checks are skipped.
+      report = null
+    } finally {
+      this.loader.changeLoad.next(false)
+    }
+    if (!report || (!report.blocking && !report.warnings)) {
+      if (report) {
+        this.snackBar.open('Package check passed: it reports progress and saves where the learner left off.', 'OK', {
+          duration: NOTIFICATION_TIME * 1000,
+        })
+      }
+      this.uploadHtmlPackage(file)
+      return
+    }
+    const checked = report
+    this.dialog
+      .open<HtmlPackageCheckDialogComponent, IHtmlPackageCheckDialogData, boolean>(HtmlPackageCheckDialogComponent, {
+        width: this.isMobile ? '95vw' : '640px',
+        maxWidth: '95vw',
+        data: { report: checked, fileName: file.name },
+        panelClass: 'zip-guideline-panel',
+        autoFocus: false,
+      })
+      .afterClosed()
+      .subscribe(upload => {
+        if (upload === true && !checked.blocking) {
+          this.uploadHtmlPackage(file)
+        } else {
+          this.file = null
+          this.uploadFileName = ''
+        }
+      })
+  }
+
+  /** An HTML package always opens at index.html, so there is no entry-file step. */
+  private uploadHtmlPackage(file: File): void {
+    this.fileUploadCondition.url = HTML_ENTRY_FILE
+    this.entryPoint = `/${HTML_ENTRY_FILE}`
+    this.selectedEntryFile = true
+    this.uploadFileName = file.name.replaceAll(/[^A-Za-z0-9_.]/g, '')
+    this.triggerUpload()
   }
 
   processAndShowResult() {
@@ -4410,11 +4919,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       return
     }
     if (this.zipPackageType === 'html') {
-      this.fileUploadCondition.url = HTML_ENTRY_FILE
-      this.entryPoint = `/${HTML_ENTRY_FILE}`
-      this.selectedEntryFile = true
-      this.uploadFileName = (this.file as File).name.replaceAll(/[^A-Za-z0-9_.]/g, '')
-      this.triggerUpload()
+      void this.checkHtmlPackageThenUpload(this.file as File)
     } else {
       const dialogRef = this.dialog.open(this.selectFile, {
         width: this.isMobile ? '90vw' : '600px',
@@ -4453,6 +4958,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   async resourcePdfSave() {
+    if (this.readOnly) {
+      return
+    }
     console.log('this.resource', this.resourcePdfForm, this.videoQuestions)
     let invalid: any = this.findInvalidEntriesIndices(this.videoQuestions)
 
@@ -4596,6 +5104,10 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     }
   }
   async drop(event: any) {
+    if (this.readOnly) {
+      return
+    }
+    this.loader.setLabel('Moving the item')
     this.loader.changeLoad.next(true)
     console.log(event)
     let dataList = this.courseData
@@ -4766,6 +5278,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
 
               dialogRef.afterClosed().subscribe(async result => {
                 console.log(result)
+                this.loader.setLabel('Moving the item')
                 this.loader.changeLoad.next(true)
 
                 if (result === 'New') {
@@ -4882,8 +5395,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         duration: NOTIFICATION_TIME * 1000,
       })
     } else {
-      // Shown from the first request: the update and hierarchy read before the
-      // upload take a few seconds, and the screen looked idle meanwhile.
+      // Shown from the first request: the update and hierarchy read before the upload take a
+      // few seconds. Not "Uploading" yet: no bytes move until upload() starts the percentage.
+      this.loader.setLabel(PREPARING_UPLOAD_LABEL)
       this.loader.changeLoad.next(true)
       this.fileUploadForm.controls.mimeType.setValue(this.mimeType)
       this.storeData()
@@ -4930,7 +5444,6 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           .toPromise()
           .catch(_error => {})
         if (hierarchyData) {
-          this.loader.changeLoad.next(true)
           this.contentService.resetOriginalMetaWithHierarchy(hierarchyData)
           this.upload()
         } else {
@@ -4948,6 +5461,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   upload() {
     const formdata = new FormData()
     formdata.append('content', this.file as Blob, (this.file as File).name.replaceAll(/[^A-Za-z0-9_.]/g, ''))
+    this.loader.setLabel('Uploading the file')
     this.loader.changeLoad.next(true)
     this.uploadService
       .upload(
@@ -4964,6 +5478,8 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         undefined,
         // this.mimeType === 'application/html',
         this.mimeType === 'application/vnd.ekstep.html-archive',
+        // How much of the file is sent, on the loading card; then "Finishing the upload".
+        (percent, sent) => this.loader.uploadProgress(percent, sent),
       )
       .pipe(
         tap(v => {
@@ -4981,10 +5497,16 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           }
           if (this.mimeType === 'video/mp4') {
             this.uploadVideoUrl = artifactUrl
-            this.cdr.detectChanges() // Ensure template updates before manipulating the DOM
-            if (this.videoPlayer) {
-              const videoElement = this.videoPlayer.nativeElement
-              videoElement.load()
+            // Showing the preview is not part of the upload: if drawing it throws, the file is
+            // still uploaded. This used to fail the whole upload ("There is a problem with the
+            // uploaded file") after the server had already accepted it (200).
+            try {
+              this.cdr.detectChanges() // Ensure template updates before manipulating the DOM
+              if (this.videoPlayer) {
+                this.videoPlayer.nativeElement.load()
+              }
+            } catch (error: unknown) {
+              console.error('Showing the uploaded video failed', error)
             }
           }
 
@@ -4994,6 +5516,12 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             this.fileUploadForm.controls['streamingUrl'].setValue(v ? this.generateStreamUrl(artifactUrl) : '')
             this.fileUploadForm.controls['entryPoint'].setValue(this.entryPoint ? this.entryPoint : '')
             this.fileUploadForm.controls.duration.setValue(this.duration)
+            this.previewPackageUrl = v && artifactUrl ? packageProxyUrl(this.generateStreamUrl(artifactUrl), this.entryPoint || '') : ''
+          }
+          if ((this.mimeType === 'application/pdf' || this.mimeType === 'audio/mpeg') && v && artifactUrl) {
+            // Preview the uploaded copy, which is what learners get, instead of the local one.
+            this.clearFilePreview()
+            this.previewSrc = this.generateUrl(artifactUrl) || artifactUrl
           }
 
           if (this.mimeType === 'video/mp4') {
@@ -5005,7 +5533,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
           }
 
           this.fileUploadForm.controls.duration.setValue(this.duration)
-          this.fileUploadForm.controls.size.setValue((this.file as File).size)
+          this.fileUploadForm.controls.size.setValue(this.file ? this.file.size : 0)
           this.canUpdate = true
         }),
         mergeMap(v => {
@@ -5018,6 +5546,7 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
       .subscribe(
         _ => {
           // this.loader.changeLoad.next(false)
+          this.nameResourceFromFile(this.file ? (this.file as File).name : '')
           this.storeData()
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -5025,17 +5554,19 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
             },
             duration: NOTIFICATION_TIME * 1000,
           })
-          this.action('save')
+          void this.saveAfterUpload()
           this.validateFile(this.file as File)
           this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
             this.courseData = data
           })
-          this.loader.changeLoad.next(false)
           console.log('uploadVideoUrl', this.uploadVideoUrl)
         },
-        () => {
+        (error: unknown) => {
+          // Logged so the cause can be found: the message below is the same for every failure.
+          console.error('Uploading the file failed', error)
           this.loader.changeLoad.next(false)
           this.uploadFileName = ''
+          this.clearFilePreview()
           this.file = null
           this.snackBar.openFromComponent(NotificationComponent, {
             data: {
@@ -5136,6 +5667,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
   }
 
   delete(node: IContentTreeNode) {
+    if (this.readOnly) {
+      return
+    }
     console.log('node', node)
     const dialogRef = this.dialog.open(ConfirmDialogComponent, {
       width: '420px',
@@ -5144,10 +5678,13 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
     //this.preserveExpandedNodes()
     dialogRef.afterClosed().subscribe(confirm => {
       if (confirm) {
+        this.loader.setLabel('Deleting')
         this.loader.changeLoad.next(true)
         this.parentHierarchy = []
-        this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-          this.courseData = data
+        // A failed read is reported by the save below; the cached course is used meanwhile.
+        this.editorService.readcontentV3(this.contentService.parentContent).subscribe({
+          next: (data: any) => (this.courseData = data),
+          error: () => {},
         })
         const hierarchyData: any = this.storeService.getNewTreeHierarchy(this.courseData)
         let parent: string | null = null
@@ -5179,30 +5716,36 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
                   },
                 },
               }
-              await this.editorService.updateContentV4(requestBodyV2).subscribe(() => {
-                this.editorService.readcontentV3(this.contentService.parentContent).subscribe((data: any) => {
-                  this.courseData = data
-                  this.updateCouseDuration(data)
-                  this.showAddModuleForm = false
+              await this.editorService.updateContentV4(requestBodyV2).subscribe(
+                () => {
+                  this.editorService.readcontentV3(this.contentService.parentContent).subscribe(
+                    (data: any) => {
+                      this.courseData = data
+                      this.updateCouseDuration(data)
+                      this.showAddModuleForm = false
 
-                  this.getChildrenCount()
-                  if (this.courseData && this.courseData.children.length >= 2) {
-                    this.showSettingsPage = true
-                  } else {
-                    this.showSettingsPage = false
-                  }
-                  this.snackBar.openFromComponent(NotificationComponent, {
-                    data: {
-                      type: Notify.SUCCESS,
+                      this.getChildrenCount()
+                      if (this.courseData && this.courseData.children.length >= 2) {
+                        this.showSettingsPage = true
+                      } else {
+                        this.showSettingsPage = false
+                      }
+                      this.snackBar.openFromComponent(NotificationComponent, {
+                        data: {
+                          type: Notify.SUCCESS,
+                        },
+                        duration: NOTIFICATION_TIME * 500,
+                      })
+                      this.loader.changeLoad.next(false)
+                      this.clearForm()
+                      this.contentService.resetOriginalMetaWithHierarchy(data)
+                      // tslint:disable-next-line: align
                     },
-                    duration: NOTIFICATION_TIME * 500,
-                  })
-                  this.loader.changeLoad.next(false)
-                  this.clearForm()
-                  this.contentService.resetOriginalMetaWithHierarchy(data)
-                  // tslint:disable-next-line: align
-                })
-              })
+                    () => this.endWithFailure(),
+                  )
+                },
+                () => this.endWithFailure(),
+              )
             }
           }
         })
@@ -5409,6 +5952,9 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
 
   /*course details functionality start*/
   async saveCourseDetails() {
+    if (this.readOnly) {
+      return
+    }
     // if (this.timeToSeconds() == 0) {
     //   this.snackBar.openFromComponent(NotificationComponent, {
     //     data: {
@@ -5425,46 +5971,44 @@ export class ModuleCreationComponent implements OnInit, OnChanges, AfterViewInit
         duration: NOTIFICATION_TIME * 1000,
       })
     } else {
+      this.loader.setLabel(`Saving the ${this.itemNoun} details`)
       this.loader.changeLoad.next(true)
       this.currentCourseId = this.content.identifier
-      await this.editorService.readcontentV3(this.currentCourseId).subscribe(async (resData: any) => {
-        const updateContentReq: any = {
-          request: {
-            content: {
-              versionKey: resData.versionKey,
-              name: this.moduleName.trim(),
-              appIcon: this.thumbnail,
-              gatingEnabled: this.isGating,
-              instructions: this.topicDescription,
-              thumbnail: this.thumbnail,
-              duration: this.timeToSeconds().toString(),
-            },
+      // Each call is checked: a failed save used to be swallowed and still say "Changes saved".
+      const resData: any = await lastValueFrom(this.editorService.readcontentV3(this.currentCourseId)).catch(() => undefined)
+      if (!resData) {
+        this.loader.changeLoad.next(false)
+        this.snackBar.openFromComponent(NotificationComponent, { data: { type: Notify.SAVE_FAIL }, duration: NOTIFICATION_TIME * 1000 })
+        return
+      }
+      const updateContentReq: any = {
+        request: {
+          content: {
+            versionKey: resData.versionKey,
+            name: this.moduleName.trim(),
+            appIcon: this.thumbnail,
+            gatingEnabled: this.isGating,
+            instructions: this.topicDescription,
+            thumbnail: this.thumbnail,
+            duration: this.timeToSeconds().toString(),
           },
-        }
-        await this.editorService
-          .updateNewContentV3(updateContentReq, this.currentCourseId)
-          .toPromise()
-          .catch((_error: any) => {})
-        await this.editorService.readcontentV3(this.currentCourseId).subscribe(async (data: any) => {
-          this.courseData = data
-          this.loader.changeLoad.next(false)
-          this.snackBar.openFromComponent(NotificationComponent, {
-            data: {
-              type: Notify.SAVE_SUCCESS,
-            },
-            duration: NOTIFICATION_TIME * 1000,
-          })
-          // if (data.duration) {
-          //   const minutes = data.duration > 59 ? Math.floor(data.duration / 60) : 0
-          //   const second = data.duration % 60
-          //   const hour = minutes ? (minutes > 59 ? Math.floor(minutes / 60) : 0) : 0
-          //   const minute = minutes ? minutes % 60 : 0
-          //   const seconds = second || 0
-          //   this.mainCourseDuration = hour + ':' + minute + ':' + seconds
-          // }
-          this.clearForm()
-        })
-      })
+        },
+      }
+      const saved = await lastValueFrom(this.editorService.updateNewContentV3(updateContentReq, this.currentCourseId))
+        .then(() => true)
+        .catch(() => false)
+      if (!saved) {
+        this.loader.changeLoad.next(false)
+        this.snackBar.openFromComponent(NotificationComponent, { data: { type: Notify.SAVE_FAIL }, duration: NOTIFICATION_TIME * 1000 })
+        return
+      }
+      const data: any = await lastValueFrom(this.editorService.readcontentV3(this.currentCourseId)).catch(() => undefined)
+      if (data) {
+        this.courseData = data
+      }
+      this.loader.changeLoad.next(false)
+      this.snackBar.openFromComponent(NotificationComponent, { data: { type: Notify.SAVE_SUCCESS }, duration: NOTIFICATION_TIME * 1000 })
+      this.clearForm()
     }
   }
   /*course details functionality end*/

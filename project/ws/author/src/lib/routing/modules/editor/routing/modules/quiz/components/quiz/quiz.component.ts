@@ -142,6 +142,10 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
   activeContentSubscription?: Subscription
   routeDataSubscription?: Subscription
   activeIndexSubscription?: Subscription
+  // The three service subjects below outlive this component. Unreleased, a destroyed
+  // builder kept answering them: it re-ran ngOnInit and overwrote currentContent each
+  // time another assessment was opened, which is why the builder was sometimes blank.
+  private serviceSubscriptions: Subscription[] = []
   questionsArr: any[] = []
   quizConfig!: any
   quizData!: any
@@ -195,26 +199,32 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
     private quizResolverSvc: QuizResolverService,
     private accessControl: AccessControlService,
   ) {
-    this.initService.uploadMessage.subscribe((data: any) => {
-      if (data !== 'save') {
-        this.save()
-      }
-    })
-    this.initService.updateAssessmentMessage.subscribe((data: any) => {
-      if (data) {
-        this.metaContentService.currentContent = data.identifier
-        console.log('data: ', data)
-        this.ngOnInit()
-      }
-    })
-    this.initService.isAssessmentOrQuizMessage.subscribe((data: any) => {
-      // The emitter sends the content's isAssessment flag, and only when it is true
-      // (module-creation). This branch had the sense reversed, so a true -- meaning
-      // "this is an assessment" -- set the label to Quiz, and since that is the only
-      // value ever emitted, an assessment was always mislabelled. Matches the same
-      // derivation used when the content itself is read further down.
-      this.isQuiz = data ? 'Assessment' : 'Quiz'
-    })
+    this.serviceSubscriptions.push(
+      this.initService.uploadMessage.subscribe((data: any) => {
+        if (data !== 'save') {
+          this.save()
+        }
+      }),
+    )
+    this.serviceSubscriptions.push(
+      this.initService.updateAssessmentMessage.subscribe((data: any) => {
+        if (data) {
+          this.metaContentService.currentContent = data.identifier
+          console.log('data: ', data)
+          this.ngOnInit()
+        }
+      }),
+    )
+    this.serviceSubscriptions.push(
+      this.initService.isAssessmentOrQuizMessage.subscribe((data: any) => {
+        // The emitter sends the content's isAssessment flag, and only when it is true
+        // (module-creation). This branch had the sense reversed, so a true -- meaning
+        // "this is an assessment" -- set the label to Quiz, and since that is the only
+        // value ever emitted, an assessment was always mislabelled. Matches the same
+        // derivation used when the content itself is read further down.
+        this.isQuiz = data ? 'Assessment' : 'Quiz'
+      }),
+    )
     console.log('Quiz12', this.isQuiz)
     // this.activeIndexSubscription = this.quizStoreSvc.selectedQuizIndex.subscribe(index => {
     //   const val = this.quizStoreSvc.getQuiz(index)
@@ -250,6 +260,8 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
   }
   ngOnDestroy() {
     this.cdr.detach()
+    ;(this.serviceSubscriptions || []).forEach(sub => sub.unsubscribe())
+    this.serviceSubscriptions = []
     if (this.activeIndexSubscription) {
       this.activeIndexSubscription.unsubscribe()
     }
@@ -481,7 +493,9 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
                         console.log('this.isQuiz 1', this.isQuiz)
                         this.assessmentDuration = jsonResponse.timeLimit / 60
                         this.passPercentage = jsonResponse.passPercentage
-                        this.randomCount = jsonResponse.randomCount
+                        // Older saves can hold a negative/zero count (scroll-wheel on the field);
+                        // normalise on load so the next save repairs the quiz file.
+                        this.randomCount = this.sanitizeRandomCount(jsonResponse.randomCount)
                       }
                       this.allContents.push(v.contents[0].content)
                       // This loader can re-run (changeActiveCont re-emits) while the author has
@@ -791,7 +805,7 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
   downloadUploadedQuestion(): void {
     const settings: SheetSettings = {
       duration: Number(this.assessmentDuration) || undefined,
-      randomCount: Number(this.randomCount) || undefined,
+      randomCount: this.sanitizeRandomCount(this.randomCount, this.questionsArr.length) || undefined,
       passPercentage:
         this.isQuiz === 'Assessment' && this.passPercentage !== '' && this.passPercentage !== null && this.passPercentage !== undefined
           ? Number(this.passPercentage)
@@ -813,6 +827,23 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
     anchor.click()
     URL.revokeObjectURL(url)
   }
+  /**
+   * Random Count must be a whole number of at least 1. Anything else (blank, 0, negative,
+   * fractional) means "show all questions" and returns ''. When `total` is given (at save),
+   * a count larger than the number of questions is capped at that number; while editing it
+   * is left alone, since the author may still be adding questions.
+   */
+  sanitizeRandomCount(value: any, total = 0): number | '' {
+    if (value === '' || value === null || value === undefined) {
+      return ''
+    }
+    const count = Number(value)
+    if (!Number.isInteger(count) || count < 1) {
+      return ''
+    }
+    return total > 0 ? Math.min(count, total) : count
+  }
+
   addTodo(event: any, field: string) {
     const meta: any = {}
     // Only a percentage is capped at 100. This used to apply to every field and also overwrote
@@ -838,8 +869,9 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
       this.quizStoreSvc.hasChanged = true
     } else {
       if (field === 'randomCount') {
-        meta['randomCount'] = event
-        this.randomCount = event
+        const count = this.sanitizeRandomCount(event)
+        meta['randomCount'] = count
+        this.randomCount = count
         this.quizStoreSvc.hasChanged = true
       } else {
         meta['assessmentDuration'] = event
@@ -906,6 +938,7 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   createInAnotherLanguage(lang: string) {
+    this.loaderService.setLabel('Creating the copy in another language')
     this.loaderService.changeLoad.next(true)
     this.metaContentService.createInAnotherLanguage(lang, { artifactURL: '', downloadUrl: '' }).subscribe(
       data => {
@@ -1221,7 +1254,9 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
       //assessmentDuration: (this.assessmentDuration) * 60 || '300',
       passPercentage: this.passPercentage,
       isAssessment: isAssessment,
-      randomCount: this.randomCount || this.questionsArr.length,
+      // Never publish a count the player can't use: ui-proxies samples `randomCount` questions,
+      // and a negative/zero count yields an assessment with no questions.
+      randomCount: this.sanitizeRandomCount(this.randomCount, this.questionsArr.length) || this.questionsArr.length,
       questions: array,
     }
     //console.log(this.resourceType, this.resourceType === ASSESSMENT)
@@ -1371,6 +1406,7 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
     })
     confirmDelete.afterClosed().subscribe(confirm => {
       if (confirm) {
+        this.loaderService.setLabel('Deleting')
         this.loaderService.changeLoad.next(true)
         this.editorService.deleteContent(this.currentId).subscribe(
           () => {
@@ -1514,6 +1550,7 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
           ),
         ),
       )
+      this.loaderService.setLabel('Updating the status')
       this.loaderService.changeLoad.next(true)
       saveCall.subscribe(
         () => {

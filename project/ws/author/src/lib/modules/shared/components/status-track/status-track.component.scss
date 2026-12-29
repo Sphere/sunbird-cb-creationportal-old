@@ -1,18 +1,24 @@
 // Design-system tokens for the stepper
-$node-size:   20px;
+$node-size: 20px;
 $node-border: 2px;
-$line-h:      2px;
-$line-top:    calc(#{$node-size} / 2 - #{$line-h} / 2);
+$line-h: 2px;
+$line-top: calc(#{$node-size} / 2 - #{$line-h} / 2);
 
-$c-inactive:  #CBD5E1;
-$c-active:    #1C5D95;
-$c-complete:  #16A34A;
-$c-text:      #64748B;
+$c-inactive: #cbd5e1;
+$c-active: #1c5d95;
+$c-complete: #16a34a;
+$c-text: #64748b;
+
+// The dialog look comes from the shared shell (src/styles/_ws-dialog.scss);
+// .st-wrap is the inline card used inside the comments dialog ([isDialog]="false").
+:host {
+  display: block;
+}
 
 // ── Card wrapper ────────────────────────────────────────────────────────────
 .st-wrap {
-  background: #FFFFFF;
-  border: 1px solid #BFDBFE;
+  background: #ffffff;
+  border: 1px solid #bfdbfe;
   border-radius: 10px;
   overflow: hidden;
 }
@@ -23,8 +29,8 @@ $c-text:      #64748B;
   align-items: center;
   justify-content: space-between;
   padding: 10px 14px;
-  background: linear-gradient(90deg, #EBF4FD 0%, #F0F7FF 100%);
-  border-bottom: 1px solid #BFDBFE;
+  background: linear-gradient(90deg, #ebf4fd 0%, #f0f7ff 100%);
+  border-bottom: 1px solid #bfdbfe;
 }
 
 .st-header-left {
@@ -37,16 +43,17 @@ $c-text:      #64748B;
   width: 26px;
   height: 26px;
   border-radius: 6px;
-  background: #1C5D95;
+  background: #1c5d95;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 
-  .material-icons {
-    font-size: 15px;
-    color: #FFFFFF;
-    line-height: 1;
+  color: #ffffff;
+
+  svg {
+    width: 15px;
+    height: 15px;
   }
 }
 
@@ -56,21 +63,8 @@ $c-text:      #64748B;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.9px;
-  color: #1C5D95;
+  color: #1c5d95;
   margin: 0;
-}
-
-.st-close-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: #64748B;
-  display: flex;
-  align-items: center;
-  padding: 2px;
-
-  .material-icons { font-size: 20px; }
-  &:hover { color: #0F172A; }
 }
 
 // ── Body ─────────────────────────────────────────────────────────────────────
@@ -79,7 +73,7 @@ $c-text:      #64748B;
   flex-direction: column;
   gap: 4px;
   padding: 16px 14px;
-  background: #FAFBFF;
+  background: #fafbff;
 }
 
 .st-full-flow {
@@ -91,11 +85,24 @@ $c-text:      #64748B;
   cursor: pointer;
 }
 
+.st-empty {
+  margin: 0;
+  padding: 16px 0;
+  text-align: center;
+  font-family: Roboto, sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  color: $c-text;
+}
+
 // ── Progress stepper ─────────────────────────────────────────────────────────
 .progress {
   display: flex;
   width: 100%;
   align-items: flex-start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .progress-step {
@@ -117,7 +124,9 @@ $c-text:      #64748B;
     z-index: 0;
   }
 
-  &:last-child::after { display: none; }
+  &:last-child::after {
+    display: none;
+  }
 
   &::before {
     content: '';
@@ -138,6 +147,10 @@ $c-text:      #64748B;
     border-color: $c-active;
     background: $c-active;
     animation: st-glow 1.2s ease-in-out infinite alternate;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   &.complete::before {
@@ -150,7 +163,9 @@ $c-text:      #64748B;
     text-align: center;
   }
 
-  &.complete::after { background: $c-complete; }
+  &.complete::after {
+    background: $c-complete;
+  }
 }
 
 // ── Step label ───────────────────────────────────────────────────────────────
@@ -177,9 +192,9 @@ $c-text:      #64748B;
 // ── Info text ────────────────────────────────────────────────────────────────
 .info {
   font-family: Roboto, sans-serif;
-  font-size: 10px;
-  color: #94A3B8;
-  margin-top: 3px;
+  font-size: 12px;
+  color: $c-text; // 4.7:1 on white; the old #94A3B8 at 10px failed AA
+  margin-top: 4px;
   line-height: 1.4;
   text-align: center;
   word-break: break-word;
@@ -188,13 +203,21 @@ $c-text:      #64748B;
 
 // ── Animations ───────────────────────────────────────────────────────────────
 @keyframes st-glow {
-  from { box-shadow: 0 0 0 0 rgba(28, 93, 149, 0.4); }
-  to   { box-shadow: 0 0 0 6px rgba(28, 93, 149, 0); }
+  from {
+    box-shadow: 0 0 0 0 rgba(28, 93, 149, 0.4);
+  }
+  to {
+    box-shadow: 0 0 0 6px rgba(28, 93, 149, 0);
+  }
 }
 
 @keyframes st-next {
-  from { width: 0; }
-  to   { width: 100%; }
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
 }
 
 // ── Full-screen image modal ───────────────────────────────────────────────────
@@ -210,7 +233,9 @@ $c-text:      #64748B;
   overflow: auto;
   background-color: rgba(0, 0, 0, 0.9);
 
-  &.showModal { display: block; }
+  &.showModal {
+    display: block;
+  }
 }
 
 .modal-image {
@@ -222,10 +247,28 @@ $c-text:      #64748B;
 
 .modal-close {
   position: absolute;
-  top: 15px;
-  right: 35px;
+  top: 16px;
+  right: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
   color: #f1f1f1;
-  font-size: 40px;
-  font-weight: bold;
-  transition: 0.3s;
+  transition: background-color 0.15s;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
+  }
 }

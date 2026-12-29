@@ -1,6 +1,187 @@
-<div class="overlay" aria-live="polite" aria-label="Loading">
-  <div class="loader-card">
-    <div class="loader-spinner"></div>
-    <p class="loader-text">Please wait...</p>
+@if (view(); as state) {
+  <div
+    class="overlay loader-overlay"
+    [class.overlay--progress]="!!state.progress"
+    [class.overlay--waiting]="!state.visible"
+    [class.overlay--leaving]="state.phase === 'leaving'"
+    [attr.aria-busy]="state.phase === 'working' || state.phase === 'ending'"
+    [attr.role]="state.progress ? 'dialog' : null"
+    [attr.aria-modal]="state.progress ? 'true' : null"
+    [attr.aria-label]="state.progress ? state.progress.title : 'Loading'"
+    [attr.aria-live]="state.progress ? null : 'polite'"
+  >
+    @if (state.visible) {
+      @if (state.progress; as job) {
+        <div class="progress-card" [class.progress-card--done]="done()">
+          <div class="progress-card__head">
+            <span class="progress-card__icon" aria-hidden="true">
+              @if (done()) {
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              } @else {
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z" />
+                  <path d="M16 5h2a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h2" />
+                  <path d="M9 12l2 2 4-4" />
+                </svg>
+              }
+            </span>
+            <div class="progress-card__titles">
+              <p class="progress-card__title">{{ job.title }}</p>
+              @if (job.detail) {
+                <p class="progress-card__detail" [title]="job.detail">{{ job.detail }}</p>
+              }
+            </div>
+          </div>
+
+          <div class="progress-card__meter">
+            <span class="progress-card__count">{{ done() ? 'Done' : 'Step ' + current() + ' of ' + total() }}</span>
+            <span class="progress-card__percent">{{ percent() }}% complete</span>
+          </div>
+          <div
+            class="progress-card__bar"
+            role="progressbar"
+            aria-label="Progress"
+            [attr.aria-valuenow]="percent()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span class="progress-card__fill" [style.transform]="'scaleX(' + percent() / 100 + ')'"></span>
+          </div>
+
+          <ol class="progress-steps" #stepList>
+            @for (step of job.steps; track step.id) {
+              <li class="progress-step" [attr.data-state]="step.state" [attr.aria-current]="step.state === 'active' ? 'step' : null">
+                <span class="progress-step__icon" aria-hidden="true">
+                  @switch (step.state) {
+                    @case ('done') {
+                      <svg viewBox="0 0 20 20" width="20" height="20">
+                        <circle cx="10" cy="10" r="10" fill="currentColor" />
+                        <path
+                          d="M6 10.2l2.6 2.6L14 7.4"
+                          fill="none"
+                          stroke="#fff"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    }
+                    @case ('failed') {
+                      <svg viewBox="0 0 20 20" width="20" height="20">
+                        <circle cx="10" cy="10" r="10" fill="currentColor" />
+                        <path d="M7 7l6 6M13 7l-6 6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+                      </svg>
+                    }
+                    @case ('active') {
+                      @if (state.phase === 'working') {
+                        <!-- The card's one moving element: the app's busy ring on the running step. -->
+                        <ws-spinner class="progress-step__spinner" size="20" />
+                      } @else {
+                        <svg viewBox="0 0 20 20" width="20" height="20">
+                          <circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2" />
+                          <circle cx="10" cy="10" r="4" fill="currentColor" />
+                        </svg>
+                      }
+                    }
+                    @default {
+                      <svg viewBox="0 0 20 20" width="20" height="20">
+                        <circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+                      </svg>
+                    }
+                  }
+                </span>
+                <span class="progress-step__label" [title]="step.label">{{ step.label }}</span>
+              </li>
+            }
+          </ol>
+
+          @if (state.slow && !done()) {
+            <p class="loader-slow">Still working. This can take up to a minute on a slow connection.</p>
+          }
+          <p class="progress-card__note">Please keep this tab open until it finishes.</p>
+          <span class="loader-sr" aria-live="polite">{{ activeLabel() }}</span>
+        </div>
+      } @else {
+        <div class="loader-card" [class.loader-card--upload]="state.percent !== undefined">
+          <!-- One moving element at a time: the ring while waiting, the filling bar while a file
+               is sent (the icon then holds still). The card cannot tell success from failure,
+               so it never shows a tick: it fades out when the call ends. -->
+          <span class="loader-card__icon" aria-hidden="true">
+            @if (state.percent !== undefined) {
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                height="22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 15V4" />
+                <path d="M7.5 8.5L12 4l4.5 4.5" />
+                <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+              </svg>
+            } @else {
+              <ws-spinner size="24" />
+            }
+          </span>
+          <div class="loader-card__body">
+            <p class="loader-text">
+              <span class="loader-card__label">{{ state.label }}</span>
+              @if (state.percent !== undefined) {
+                <span class="loader-card__percent">{{ state.percent }}%</span>
+              }
+            </p>
+            @if (state.percent !== undefined) {
+              <span
+                class="loader-card__track"
+                role="progressbar"
+                [attr.aria-label]="state.label"
+                [attr.aria-valuenow]="state.percent"
+                aria-valuemin="0"
+                aria-valuemax="100"
+              >
+                <span class="loader-card__fill" [style.transform]="'scaleX(' + state.percent / 100 + ')'"></span>
+              </span>
+            }
+            @if (state.file || state.detail) {
+              <!-- While sending: the file on the left, how much is sent on the right. After: one plain line. -->
+              <p class="loader-card__detail" [class.loader-card__detail--split]="state.percent !== undefined">
+                @if (state.file) {
+                  <span class="loader-card__file" [title]="state.file">{{ state.file }}</span>
+                }
+                @if (state.detail) {
+                  <span class="loader-card__sent">{{ state.detail }}</span>
+                }
+              </p>
+            }
+            @if (state.slow) {
+              <p class="loader-slow">Still working. This can take up to a minute on a slow connection.</p>
+            }
+          </div>
+        </div>
+      }
+    }
   </div>
-</div>
+}

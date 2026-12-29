@@ -13,11 +13,11 @@ import { CurateComponent } from './components/curate/curate.component'
 import { UrlUploadComponent } from './components/url-upload/url-upload.component'
 
 import { CurateRoutingModule } from './curate-routing.module'
-
+import { MatSelectModule } from '@angular/material/select'
 
 @NgModule({
   declarations: [CurateComponent, UrlUploadComponent],
-  imports: [CommonModule, EditorSharedModule, SharedModule, CurateRoutingModule, AuthViewerModule],
+  imports: [MatSelectModule, CommonModule, EditorSharedModule, SharedModule, CurateRoutingModule, AuthViewerModule],
   exports: [UrlUploadComponent],
 })
 export class CurateModule {}

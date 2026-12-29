@@ -16,8 +16,17 @@ ul li {
   margin: 20px 0;
 }
 
-input{
+input:not(.ws-input) {
   line-height: 1px;
+}
+
+// The link and "new tab" fields use the shared native form system (src/styles/_ws-forms.scss).
+.url-field {
+  width: 80%;
+}
+
+.url-select {
+  max-width: 240px;
 }
 
 .inputfile {
@@ -41,25 +50,23 @@ input{
   left: 60px;
 }
 
-
 .padding-remove-bottom {
   padding: 0;
 }
 
-.flex-grow60{
+.flex-grow60 {
   flex-grow: 0.6;
 }
 
-
-.input{
+.input {
   font-size: 16px;
 }
 
-.margin-left15{
+.margin-left15 {
   margin-left: 15rem;
 }
 
-.margin-left5{
+.margin-left5 {
   margin-left: 5rem;
 }
 

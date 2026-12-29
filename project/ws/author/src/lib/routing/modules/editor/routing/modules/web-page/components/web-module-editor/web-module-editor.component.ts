@@ -454,6 +454,7 @@ export class WebModuleEditorComponent implements OnInit, OnDestroy {
   }
 
   wrapperForTriggerSave() {
+    this.loaderService.setLabel('Saving your changes')
     this.loaderService.changeLoad.next(true)
     return (this.changedContent ? this.triggerUpload() : of({} as any)).pipe(
       mergeMap(v => {
@@ -526,6 +527,7 @@ export class WebModuleEditorComponent implements OnInit, OnDestroy {
     })
     confirmDelete.afterClosed().subscribe(confirm => {
       if (confirm) {
+        this.loaderService.setLabel('Deleting')
         this.loaderService.changeLoad.next(true)
         this.editorService.deleteContent(this.currentId).subscribe(
           () => {
@@ -587,6 +589,7 @@ export class WebModuleEditorComponent implements OnInit, OnDestroy {
           ),
         ),
       )
+      this.loaderService.setLabel('Updating the status')
       this.loaderService.changeLoad.next(true)
       saveCall.subscribe(
         () => {
@@ -766,6 +769,7 @@ export class WebModuleEditorComponent implements OnInit, OnDestroy {
   }
 
   createInAnotherLanguage(lang: string) {
+    this.loaderService.setLabel('Creating the copy in another language')
     this.loaderService.changeLoad.next(true)
     this.metaContentService.createInAnotherLanguage(lang, { artifactURL: '', downloadUrl: '' }).subscribe(
       data => {

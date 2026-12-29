@@ -69,16 +69,16 @@ describe('AppLearnerBannerComponent (navigation and queries)', () => {
     it('returns to the remembered url on a back navigation', () => {
       const location = { href: '' }
       Object.defineProperty(window, 'location', { value: location, writable: true, configurable: true })
-      sessionStorage.setItem('cURL', '/page/learn')
+      sessionStorage.setItem('cURL', '/author/toc/do_1/overview')
       component.onPopState()
-      expect(location.href).toBe('/page/learn')
+      expect(location.href).toBe('/author/toc/do_1/overview')
     })
 
     it('falls back to the home page with nothing remembered', () => {
       const location = { href: '' }
       Object.defineProperty(window, 'location', { value: location, writable: true, configurable: true })
       component.onPopState()
-      expect(location.href).toBe('/page/home')
+      expect(location.href).toBe('/author/cbp/me')
     })
   })
 

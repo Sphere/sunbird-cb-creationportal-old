@@ -105,7 +105,14 @@
           <img alt="" class="img" (error)="changeToGlobalSymbol($event)" [src]="'/assets/common/flags/' + content.locale + '.png'" />
           <span>{{ content.locale | uppercase }}</span>
         </span>
-        <button i18n-matTooltip [matTooltip]="'More Actions'" *ngIf="allowedActions.length" mat-icon-button [matMenuTriggerFor]="moreMenu">
+        <button
+          i18n-matTooltip
+          [matTooltip]="'More Actions'"
+          *ngIf="allowedActions.length"
+          mat-icon-button
+          [matMenuTriggerFor]="moreMenu"
+          [attr.aria-label]="'More actions for ' + (content.name || 'this content')"
+        >
           <mat-icon>more_vert</mat-icon>
         </button>
         <span *ngIf="!allowedActions.length"></span>
@@ -126,6 +133,7 @@
   <a
     [disabled]="disabledActions.includes('delete')"
     mat-menu-item
+    class="ws-menu-item--danger"
     (click)="disabledActions.includes('delete') ? null : delete()"
     *ngIf="allowedActions.includes('delete')"
   >

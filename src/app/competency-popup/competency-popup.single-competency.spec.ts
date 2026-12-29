@@ -21,7 +21,7 @@ describe('CompetencyPopupComponent single competency per course', () => {
     { competencyName: 'Pregnancy Identification', competencyId: 'e1', level: '2' },
   ]
 
-  const build = (saved: any, selfAssessment = false) => {
+  const build = (saved: any, selfAssessment = false, extra: any = {}) => {
     editorService = {
       readcontentV3: jest.fn().mockReturnValue(
         of({
@@ -30,12 +30,21 @@ describe('CompetencyPopupComponent single competency per course', () => {
           lang: 'en',
           competencies_v1: saved,
           competencySearch: ['e1-1', 'e1-2'],
+          ...extra,
         }),
       ),
       getAllEntities: jest.fn().mockReturnValue(of({ result: { entity: [PREGNANCY, NEWBORN] } })),
       updateNewContentV3: jest.fn().mockReturnValue(of({ params: { status: 'successful' } })),
     }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     snackBar = { openFromComponent: jest.fn() }
     dialogRef = { close: jest.fn() }
     const c = new CompetencyPopupComponent(
@@ -170,6 +179,68 @@ describe('CompetencyPopupComponent single competency per course', () => {
 
       expect(c.levelList.filter(l => l.selected).map(l => l.value)).toEqual(['1', '2'])
       expect(c.levelList.filter(l => l.alreadyAdded).map(l => l.value)).toEqual(['1', '2'])
+    })
+
+    describe('competencyInfo', () => {
+      const WITH_LEVELS = {
+        ...PREGNANCY,
+        levels: [
+          { levelNumber: 1, levelName: 'Identifies \r\n pregnancy' },
+          { levelNumber: 2, levelName: 'Registers' },
+          { levelNumber: 4, levelName: 'Refers' },
+        ],
+      }
+
+      it('records the competency with the chosen levels and their official names, as an array', () => {
+        const c = build(undefined)
+        pick(c, WITH_LEVELS, ['4', '1'])
+        c.addCompetency(WITH_LEVELS, null, true)
+
+        expect(savedMeta().competencyInfo).toEqual([
+          {
+            id: 'e1',
+            name: 'Pregnancy Identification',
+            levels: [
+              { level: 1, name: 'Identifies pregnancy' },
+              { level: 4, name: 'Refers' },
+            ],
+          },
+        ])
+      })
+
+      it('leaves competencies_v1 exactly as before', () => {
+        const c = build(undefined)
+        pick(c, WITH_LEVELS, ['2'])
+        c.addCompetency(WITH_LEVELS, null, true)
+
+        expect(savedMeta().competencies_v1).toEqual([{ competencyName: 'Pregnancy Identification', competencyId: 'e1', level: '2' }])
+      })
+
+      it('keeps the stored name of a level the competency list does not name', () => {
+        const c = build(JSON.stringify(savedPregnancy), false, {
+          competencyInfo: [{ id: 'e1', name: 'Pregnancy Identification', levels: [{ level: 3, name: 'Stored three' }] }],
+        })
+        pick(c, PREGNANCY, ['3'])
+        c.addCompetency(PREGNANCY, null, true)
+
+        expect(savedMeta().competencyInfo[0].levels).toEqual([{ level: 3, name: 'Stored three' }])
+      })
+
+      it('is not written on the self-assessment path, which has no levels', () => {
+        const c = build(JSON.stringify(savedPregnancy), true)
+        c.eventSelection(NEWBORN)
+        c.addCompetency(NEWBORN, null, true)
+
+        expect(savedMeta()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('never overwrites a self assessment root, whose competencyInfo lists its level children', () => {
+        const c = build(JSON.stringify(savedPregnancy), false, { competency: true })
+        pick(c, WITH_LEVELS, ['1'])
+        c.addCompetency(WITH_LEVELS, null, true)
+
+        expect(savedMeta()).not.toHaveProperty('competencyInfo')
+      })
     })
 
     it('clears the ticks when switching to a competency with no saved levels', () => {

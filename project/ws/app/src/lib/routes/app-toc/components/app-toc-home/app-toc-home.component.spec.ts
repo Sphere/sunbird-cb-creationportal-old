@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs'
+import { join } from 'path'
 import { of, Subject, throwError } from 'rxjs'
 import { AppTocHomeComponent, ErrorType } from './app-toc-home.component'
 
@@ -114,6 +116,20 @@ describe('AppTocHomeComponent', () => {
     })
   })
 
+  describe('isSelfAssessment', () => {
+    it('is true only for a self assessment root, so a course without the flag is never called one', () => {
+      const component = build()
+      component.content = content({ competency: true })
+      expect(component.isSelfAssessment).toBe(true)
+      component.content = content({ competency: false })
+      expect(component.isSelfAssessment).toBe(false)
+      component.content = content({ competency: undefined })
+      expect(component.isSelfAssessment).toBe(false)
+      component.content = null
+      expect(component.isSelfAssessment).toBe(false)
+    })
+  })
+
   describe('panel messages', () => {
     it('loads and groups the comments by role', () => {
       progressSvc.getComments.mockReturnValue(
@@ -150,6 +166,13 @@ describe('AppTocHomeComponent', () => {
 
     it('defaults the preview language to English', () => {
       const component = build()
+      currentMessage.next('preview')
+      expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
+    })
+
+    it('asks for the code of a language stored by its full name', () => {
+      const component = build()
+      component.content = content({ lang: 'English' })
       currentMessage.next('preview')
       expect(editorService.getAllEntities).toHaveBeenCalledWith('en')
     })
@@ -492,5 +515,11 @@ describe('AppTocHomeComponent', () => {
     it('ngOnDestroy is safe before ngOnInit', () => {
       expect(() => build().ngOnDestroy()).not.toThrow()
     })
+  })
+
+  // A self assessment is made of levels, so its contents tab is not called Chapters.
+  it('names the contents tab after what it lists', () => {
+    const html = readFileSync(join(__dirname, 'app-toc-home.component.html'), 'utf8').replace(/\s+/g, ' ')
+    expect(html).toContain("{{ isSelfAssessment ? 'Levels' : 'Chapters' }}")
   })
 })

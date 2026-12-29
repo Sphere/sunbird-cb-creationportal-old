@@ -65,7 +65,16 @@ describe('CertificateDialogComponent', () => {
       bypassSecurityTrustResourceUrl: jest.fn().mockImplementation((v: string) => `safe:${v}`),
     }
     dialogRef = { close: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      failActiveStep: jest.fn(),
+      progress: { value: null },
+    }
     uploadService = {
       upload: jest
         .fn()
@@ -810,6 +819,42 @@ describe('CertificateDialogComponent', () => {
       expect(dialogRef.close).toHaveBeenCalled()
       expect(dialog.open).toHaveBeenCalled()
       expect(loader.changeLoad.next).toHaveBeenCalledWith(false)
+    })
+
+    it('shows the three steps and marks each one off, the last before the loader turns off', () => {
+      const component = withFile()
+      component.createTemplate()
+      expect(loader.startProgress).toHaveBeenCalledWith('Attaching the certificate', [
+        { id: 'template', label: 'Creating the certificate template' },
+        { id: 'upload', label: 'Uploading the certificate' },
+        { id: 'batch', label: 'Attaching it to the course batch' },
+      ])
+      expect(loader.setStep.mock.calls.map((call: any[]) => `${call[0]}:${call[1]}`)).toEqual([
+        'template:active',
+        'template:done',
+        'upload:active',
+        'upload:done',
+        'batch:active',
+        'batch:done',
+      ])
+      expect(loader.setStep.mock.invocationCallOrder.at(-1)).toBeLessThan(loader.changeLoad.next.mock.invocationCallOrder.at(-1))
+      expect(loader.failActiveStep).not.toHaveBeenCalled()
+    })
+
+    it('marks the running step failed when a call fails, before the loader turns off', () => {
+      uploadService.upload.mockReturnValue(throwError(() => new Error('boom')))
+      const component = withFile()
+      component.createTemplate()
+      expect(loader.setStep).toHaveBeenLastCalledWith('upload', 'active')
+      expect(loader.failActiveStep).toHaveBeenCalledTimes(1)
+      expect(loader.failActiveStep.mock.invocationCallOrder[0]).toBeLessThan(loader.changeLoad.next.mock.invocationCallOrder.at(-1))
+    })
+
+    it('marks the batch step failed when the course has no batch', () => {
+      const component = withFile({ identifier: 'do_1', batches: [] })
+      component.createTemplate()
+      expect(loader.setStep).toHaveBeenLastCalledWith('batch', 'active')
+      expect(loader.failActiveStep).toHaveBeenCalled()
     })
 
     it('builds the batch payload from the uploaded artifact', () => {

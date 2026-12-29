@@ -623,7 +623,14 @@ export class CertificateDialogComponent implements OnInit, OnDestroy {
     }
     this.attaching = true
     this.dialogRef.disableClose = true
+    this.loader.setLabel('Attaching the certificate')
     this.loader.changeLoad.next(true)
+    this.loader.startProgress('Attaching the certificate', [
+      { id: 'template', label: 'Creating the certificate template' },
+      { id: 'upload', label: 'Uploading the certificate' },
+      { id: 'batch', label: 'Attaching it to the course batch' },
+    ])
+    this.loader.setStep('template', 'active')
     const formdata = new FormData()
     // The template with the placed fields written in, rather than the artwork as
     // it was chosen; they are the same when nothing has been placed.
@@ -641,6 +648,8 @@ export class CertificateDialogComponent implements OnInit, OnDestroy {
       .pipe(
         switchMap((res: any) => {
           if (res && res.params && res.params.status === 'successful') {
+            this.loader.setStep('template', 'done')
+            this.loader.setStep('upload', 'active')
             return this.uploadService.upload(formdata, {
               contentId: res.result.identifier,
               contentType: '/artifacts',
@@ -655,6 +664,8 @@ export class CertificateDialogComponent implements OnInit, OnDestroy {
           if (!data || data.status !== 'successful') {
             return throwError(() => new Error(CERT_ERROR.UPLOAD))
           }
+          this.loader.setStep('upload', 'done')
+          this.loader.setStep('batch', 'active')
           // @ts-ignore: Unreachable code error
           const batches = this.data && this.data['batches']
           if (!batches || !batches.length) {
@@ -674,6 +685,7 @@ export class CertificateDialogComponent implements OnInit, OnDestroy {
       )
       .subscribe(
         () => {
+          this.loader.setStep('batch', 'done')
           // Only a success closes this dialog. On failure it stays open with the
           // chosen file still in place, so the author can simply press the button
           // again instead of picking the certificate a second time.
@@ -681,6 +693,7 @@ export class CertificateDialogComponent implements OnInit, OnDestroy {
           this.showResult('Course Certificate successfully attached', true)
         },
         (error: any) => {
+          this.loader.failActiveStep()
           // eslint-disable-next-line no-console
           console.error('Attaching the certificate failed', error)
           this.showResult(this.messageFor(error), false)
@@ -708,14 +721,13 @@ export class CertificateDialogComponent implements OnInit, OnDestroy {
   /** Success and failure differ only in wording and colour, so they share a dialog. */
   private showResult(message: string, ok: boolean): void {
     this.dialog.open(SuccessDialogComponent, {
-      width: '450px',
-      height: '300x',
+      width: '420px',
+      maxWidth: '92vw',
       data: {
+        tone: ok ? 'success' : 'error',
+        title: ok ? 'Certificate attached' : 'Certificate not attached',
+        detail: ok ? 'Learners who complete the course will get this certificate.' : message,
         message,
-        icon: ok ? 'check_circle' : 'error',
-        color: ok ? '#2CB93A' : '#F44336',
-        backgroundColor: '#FFFFFF',
-        padding: '6px 11px 10px 6px !important',
         id: '',
         cert_upload: ok ? 'Yes' : 'No',
       },

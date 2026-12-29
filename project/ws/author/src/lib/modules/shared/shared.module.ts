@@ -1,4 +1,5 @@
-﻿import { WorkFlowService } from './../../services/work-flow.service'
+import { SkeletonModule } from '@ws-widget/utils'
+import { WorkFlowService } from './../../services/work-flow.service'
 
 import { NotificationService } from './../../services/notification.service'
 
@@ -57,8 +58,6 @@ import { MatTreeModule } from '@angular/material/tree'
 
 import { ImageCropModule, NewImageCropModule } from '@ws-widget/utils/src/public-api'
 
-import { AuthEditorStepsComponent } from './components/auth-editor-steps/auth-editor-steps.component'
-
 import { CommentsDialogComponent } from './components/comments-dialog/comments-dialog.component'
 
 import { CertificateDialogComponent } from './components/certificate-upload-dialog/certificate-upload-dialog.component'
@@ -67,6 +66,7 @@ import { CertFieldPlacerComponent } from './components/certificate-upload-dialog
 import { LoaderCardComponent } from './components/loader-card/loader-card.component'
 import { ZipGuidelinesComponent } from './components/zip-upload-dialogs/zip-guidelines.component'
 import { ZipEntryFileComponent } from './components/zip-upload-dialogs/zip-entry-file.component'
+import { HtmlPackageCheckDialogComponent } from './components/zip-upload-dialogs/html-package-check-dialog.component'
 import { ZipInvalidNamesComponent } from './components/zip-upload-dialogs/zip-invalid-names.component'
 
 import { CommentsViewComponent } from './components/comments-view/comments-view.component'
@@ -127,11 +127,11 @@ import { ProgressStepperComponent } from './components/progress-stepper/progress
     CertFieldPlacerComponent,
     ZipGuidelinesComponent,
     ZipEntryFileComponent,
+    HtmlPackageCheckDialogComponent,
     ZipInvalidNamesComponent,
     LoaderCardComponent,
     IprDialogComponent,
     ConfirmDialogComponent,
-    AuthEditorStepsComponent,
     ErrorParserComponent,
     AuthExpiryDateConfirmComponent,
     StatusDisplayComponent,
@@ -180,6 +180,7 @@ import { ProgressStepperComponent } from './components/progress-stepper/progress
     MatDatepickerModule,
     MatNativeDateModule,
     MatProgressSpinnerModule,
+    SkeletonModule,
     MatSlideToggleModule,
     MatTreeModule,
     MatRadioModule,
@@ -217,6 +218,7 @@ import { ProgressStepperComponent } from './components/progress-stepper/progress
     CertificateDialogComponent,
     ZipGuidelinesComponent,
     ZipEntryFileComponent,
+    HtmlPackageCheckDialogComponent,
     ZipInvalidNamesComponent,
     LoaderCardComponent,
     CompetencyPopupComponent,
@@ -235,7 +237,6 @@ import { ProgressStepperComponent } from './components/progress-stepper/progress
     IprDialogComponent,
     ImageCropModule,
     NewImageCropModule,
-    AuthEditorStepsComponent,
     ErrorParserComponent,
     PipeContentRouteModule,
     StatusDisplayComponent,

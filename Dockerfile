@@ -1,15 +1,26 @@
 # ── Stage 1: builder — install deps, build the Angular app, prep the server ──
+# Node 22: with no lockfile, a videojs plugin resolves video.js 8.x, whose install needs Node >= 22.13
+# (see 80a2ee63). The runtime stage below only serves the built files, so it stays on 20-slim.
 FROM node:22 AS builder
 
 # Build argument for cache busting / layer cache reuse
 ARG BUILDKIT_INLINE_CACHE=1
 
 WORKDIR /app
-COPY . .
 
-# Fresh install + production build (outputs to dist/www/en), then brotli-compress.
-RUN yarn && yarn add moment && yarn add vis-util && npm run build
-RUN npm run compress:brotli
+# Dependencies first, in their own layer: Docker reuses it while package.json is
+# unchanged, so a code-only change skips the install (most of the build time) and
+# adds no new node_modules layer to the host's build cache.
+# (`yarn add moment` / `yarn add vis-util` used to follow: moment is already a
+# dependency and vis-util comes with vis-network, so both only re-ran the install.)
+COPY package.json ./
+RUN yarn install --non-interactive --network-timeout 600000
+
+# Source, then the production build (dist/www/en). npm's postbuild already writes
+# the gzip and brotli copies that server.js serves (br first, then gz); the
+# separate brotli pass that followed did the same work a second time.
+COPY . .
+RUN npm run build
 
 # Express static client-assets (the CI pipeline injects assets/CBP/client-assets
 # into the build context) + the server's own production deps (from dist/package.json).

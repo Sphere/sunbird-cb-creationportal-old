@@ -79,7 +79,16 @@ describe('ModuleCreationComponent (validation and uploads)', () => {
     }
     activateRoute = { parent: null }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     initService = {
       backToHomeMessage: new Subject<any>(),
       updateResourceMessage: new Subject<any>(),
@@ -126,7 +135,12 @@ describe('ModuleCreationComponent (validation and uploads)', () => {
       { startProfanity: jest.fn().mockReturnValue(of({})) } as any,
       snackBar,
       loader,
-      { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) } as any,
+      {
+        canEditCourse: jest.fn().mockReturnValue(true),
+        userId: 'u1',
+        userName: 'User One',
+        hasRole: jest.fn().mockReturnValue(false),
+      } as any,
       { upload: jest.fn().mockReturnValue(of({})) } as any,
       { post: jest.fn().mockReturnValue(of({})) } as any,
       initService,

@@ -120,7 +120,16 @@ describe('CourseCollectionComponent (stepper + save)', () => {
       publishData: jest.fn(),
       isBackButtonClickedFromAssessmentAction: jest.fn(),
     }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     dialog = { open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }), closeAll: jest.fn() }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
     editorService = {
@@ -131,7 +140,7 @@ describe('CourseCollectionComponent (stepper + save)', () => {
       updateContentV4: jest.fn().mockReturnValue(of({})),
     }
     router = { navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' }
-    accessControlSvc = { userId: 'u1', hasRole: jest.fn().mockReturnValue(false) }
+    accessControlSvc = { canEditCourse: jest.fn().mockReturnValue(true), userId: 'u1', hasRole: jest.fn().mockReturnValue(false) }
     breakpointObserver = { observe: jest.fn().mockReturnValue(of({ matches: false })) }
     headerService = { isSavePressed: false, headerSaveData: new Subject<any>(), showCreatorHeader: jest.fn() }
     rootSvc = { showNavbarDisplay$: { next: jest.fn() } }

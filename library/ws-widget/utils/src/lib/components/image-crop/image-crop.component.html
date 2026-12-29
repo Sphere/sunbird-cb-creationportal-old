@@ -1,179 +1,248 @@
-<ng-container *ngIf="isNotOfRequiredSize">
-  <mat-dialog-content>
-    <div class="flex pl-4">
-      <mat-icon class="ws-mat-warn-text largeicon padding-remove-left">warning</mat-icon>
-      <h2 class="text-xl" i18n>This image will appear stretched as it is not in proper dimension. Do you want to continue?</h2>
-    </div>
-    <div class="text-sm pl-4">
-      <div i18n class="pb-2">Note:</div>
-      <div i18n class="pb-2">Required dimensions : 265 * 150</div>
-      <div class="flex flex-wrap items-baseline">
-        <div>Current dimensions:</div>
-        <div class="pl-1">{{ width }} * {{ height }} px</div>
+<!-- Image crop dialog on the shared dialog shell (src/styles/_ws-dialog.scss), the same look as
+     new-image-crop. Three flows: a size warning, a round profile-photo crop, and the
+     thumbnail crop with a preview and the cropped size. -->
+
+<!-- ══ Size warning ═════════════════════════════════════════════════════════ -->
+@if (isNotOfRequiredSize) {
+  <div class="ws-dialog ic-dialog">
+    <header class="ws-dialog__header">
+      <span class="ws-dialog__icon ws-dialog__icon--warning" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      </span>
+      <div class="ws-dialog__titles">
+        <h2 mat-dialog-title class="ws-dialog__title">Image is too small</h2>
+        <p class="ws-dialog__subtitle">It will appear stretched</p>
+      </div>
+      <button type="button" class="ws-dialog__close" (click)="close()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </header>
+    <div class="ws-dialog__body">
+      <p class="ws-dialog__text">This image will appear stretched as it is not in proper dimension. Do you want to continue?</p>
+      <div class="ic-dims">
+        <div class="ic-dim">
+          <span class="ic-dim__label">Required dimensions</span>
+          <span class="ic-dim__value">{{ opWidth }} × {{ opHeight }} px</span>
+        </div>
+        <div class="ic-dim ic-dim--warn">
+          <span class="ic-dim__label">Current dimensions</span>
+          <span class="ic-dim__value">{{ width }} × {{ height }} px</span>
+        </div>
       </div>
     </div>
-  </mat-dialog-content>
-  <mat-dialog-actions class="flex flex-end">
-    <div class="flex flex-end">
-      <button mat-raised-button class="cancelBtn" autofocus type="button" (click)="close()">
-        <span i18n>No</span>
-      </button>
-      <button
-        mat-raised-button
-        type="button"
-        class="text-white ws-mat-primary-background text-white updateBtn"
-        (click)="continueToImageCrop()"
-      >
-        <span class="text-white" i18n>Yes</span>
-      </button>
-    </div>
-  </mat-dialog-actions>
-</ng-container>
-<ng-container *ngIf="isRoundCrop">
-  <!-- For Profile image - start -->
-  <div class="flex flex-between">
-    <mat-icon class="ws-mat-primary-text margin-bottom-xxs">crop</mat-icon>
-    <p mat-dialog-title class="text-3xl font-weight-bold ws-mat-primary-text" i18n>Profile Photo</p>
-    <mat-icon class="float-right flex-end cursor-pointer" (click)="close()" (keydown)="isActivationKey($event) && close()" i18n
-      >close</mat-icon
-    >
+    <footer class="ws-dialog__footer">
+      <button type="button" class="ws-btn ws-btn--ghost" (click)="close()" cdkFocusInitial>No</button>
+      <button type="button" class="ws-btn ws-btn--primary" (click)="continueToImageCrop()">Yes, continue</button>
+    </footer>
   </div>
-  <mat-dialog-content class="p-0 overflow-hidden" *ngIf="isRoundCrop">
-    <div class="flex flex-between">
-      <div class="profile-slides">
-        <image-cropper
-          #imageCropper
-          class="image-cropper-profile"
-          [imageFile]="imageFile"
-          [maintainAspectRatio]="true"
-          [aspectRatio]="250 / 250"
-          [resizeToWidth]="100"
-          [roundCropper]="isRoundCrop"
-          [resizeToHeight]="120"
-          [cropperMinWidth]="500"
-          [format]="'jpeg'"
-          [transform]="transform"
-          [canvasRotation]="canvasRotation"
-          (imageCropped)="imageCropped($event)"
-        >
-        </image-cropper>
+} @else {
+  <div class="ws-dialog ic-dialog">
+    <header class="ws-dialog__header">
+      <span class="ws-dialog__icon" aria-hidden="true">
+        @if (isRoundCrop) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="10" r="3" />
+            <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+            <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+          </svg>
+        }
+      </span>
+      <div class="ws-dialog__titles">
+        <h2 mat-dialog-title class="ws-dialog__title">{{ isRoundCrop ? 'Profile Photo' : 'Edit Image' }}</h2>
+        <p class="ws-dialog__subtitle">Drag the frame to choose the part to keep</p>
       </div>
-    </div>
-    <ul class="toolbar cf">
-      <li>
-        <button mat-raised-button class="mat-button" (click)="rotateLeft()">
-          <mat-icon class="text-white large-icon ws-mat-primary-text">rotate_left</mat-icon>
-          <span class="button-text" i18n>Rotate Left</span>
-        </button>
-      </li>
-      <li>
-        <button mat-raised-button class="mat-button" (click)="rotateRight()">
-          <mat-icon class="text-white medium-icon ws-mat-primary-text">rotate_right</mat-icon>
-          <span class="button-text" i18n>Rotate Right</span>
-        </button>
-      </li>
-      <li>
-        <button mat-raised-button class="mat-button" (click)="flipHorizontal()">
-          <mat-icon class="text-white medium-icon ws-mat-primary-text">flip</mat-icon>
-          <span class="button-text" i18n>Flip Horizontal</span>
-        </button>
-      </li>
-      <li>
-        <a href="#"><i class="icon-cloud"></i></a>
-      </li>
-    </ul>
-  </mat-dialog-content>
-</ng-container>
-<!-- For Profile image - end -->
-<ng-container>
-  <ng-container *ngIf="!isNotOfRequiredSize && !isRoundCrop">
-    <div class="flex flex-between">
-      <mat-icon class="ws-mat-primary-text margin-bottom-xxs">crop</mat-icon>
-      <p mat-dialog-title class="text-3xl title-margin font-weight-bold ws-mat-primary-text" i18n>Edit Image</p>
-      <mat-icon class="float-right flex-end cursor-pointer" (click)="close()" (keydown)="isActivationKey($event) && close()" i18n>
-        close</mat-icon
-      >
-    </div>
-    <mat-dialog-content *ngIf="!isRoundCrop">
-      <div class="flex flex-between">
-        <div class="Slides">
-          <image-cropper
-            #imageCropper
-            class="image-cropper padding-remove"
-            [imageFile]="imageFile"
-            [maintainAspectRatio]="true"
-            [aspectRatio]="opWidth / opHeight"
-            [resizeToWidth]="opWidth"
-            [roundCropper]="isRoundCrop"
-            [resizeToHeight]="opHeight"
-            [cropperMinWidth]="opWidth"
-            [format]="'jpeg'"
-            [transform]="transform"
-            [canvasRotation]="canvasRotation"
-            (imageCropped)="imageCropped($event)"
-          >
-          </image-cropper>
-          <div class="flex flex-between">
-            <span class="my-3" i18n>Zoom</span>
-            <mat-slider class="w-full mx-3" color="primary" (input)="zoom($event)" min="1" max="2.5" step="0.1"> </mat-slider>
-          </div>
-          <div class="edit-feature-window" *ngIf="!isXSmall">
-            <div class="flex flex-between">
-              <button mat-raised-button class="mat-button" (click)="rotateLeft()">
-                <mat-icon class="text-white large-icon ws-mat-primary-text">rotate_left</mat-icon>
-                <span class="button-text" i18n>Rotate Left</span>
-              </button>
-              <button mat-raised-button class="mat-button" (click)="rotateRight()">
-                <mat-icon class="text-white medium-icon ws-mat-primary-text">rotate_right</mat-icon>
-                <span class="button-text" i18n>Rotate Right</span>
-              </button>
-              <button mat-raised-button class="mat-button" (click)="flipHorizontal()">
-                <mat-icon class="text-white medium-icon ws-mat-primary-text">flip</mat-icon>
-                <span class="button-text" i18n>Flip Horizontal</span>
-              </button>
-            </div>
-          </div>
-        </div>
-        <mat-card class="ws-mat-primary-border-top-bolder mat-elevation-z6 margin-bottom-l button-text" *ngIf="isThumbnail">
-          <img i18n-alt alt="Crop preview" [src]="imageFileBase64" height="auto" width="100%" (error)="changeToDefaultImg($event)" />
-          <div class="flex flex-middle justify-center margin-bottom-s padding-top-s">
-            <mat-icon class="ws-mat-primary-text padding-right-s">image</mat-icon>
-            <b class="mat-title margin-remove ws-mat-primary-text" i18n>Preview</b>
-          </div>
-        </mat-card>
-      </div>
-      <div class="edit-feature-window heightwidth">
-        <!-- <div class="flex flex-middle margin-left-l margin-bottom-s padding-top-s">
-          <mat-icon class="ws-mat-primary-text padding-right-s">swap_horiz</mat-icon>
-          <b class="mat-body margin-remove " i18n>Cropped dimensions: {{ opWidth }} * {{ opHeight }} px</b>
-        </div> -->
-        <div class="flex flex-middle margin-left-l margin-bottom-s padding-top-s">
-          <mat-icon class="ws-mat-primary-text padding-right-s">swap_horiz</mat-icon>
-          <b class="mat-body margin-remove">
-            <span i18n>Cropped Width: </span>
-            <span>{{ croppedWidth }}</span>
-            <span i18n>px</span>
-          </b>
-        </div>
-        <div class="flex flex-middle margin-left-l margin-bottom-s padding-top-s">
-          <mat-icon class="ws-mat-primary-text padding-right-s">swap_vert</mat-icon>
-          <b class="mat-body margin-remove">
-            <span i18n>Cropped Height: </span>
-            <span>{{ croppedHeight }}</span>
-            <span i18n>px</span>
-          </b>
-        </div>
-      </div>
-    </mat-dialog-content>
-  </ng-container>
-  <mat-dialog-actions align="end" *ngIf="!isNotOfRequiredSize">
-    <div class="flex flex-end margin-bottom-s">
-      <!--  <button mat-raised-button type="button" (click)=" reset()">
-        <span i18n>Reset</span>
-      </button> -->
-      <button mat-raised-button type="button" class="text-white ws-mat-primary-background text-white updateBtn" (click)="croppingImage()">
-        <span class="text-white" i18n>Apply</span>
+      <button type="button" class="ws-dialog__close" (click)="close()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
       </button>
+    </header>
+
+    <div class="ws-dialog__body">
+      <div class="ic-body" [class.ic-body--with-preview]="!isRoundCrop && isThumbnail">
+        <!-- Cropper and its tools -->
+        <div class="ic-main">
+          <div class="ic-stage">
+            @if (isRoundCrop) {
+              <!-- For Profile image -->
+              <image-cropper
+                #imageCropper
+                class="ic-cropper"
+                [imageFile]="imageFile"
+                [maintainAspectRatio]="true"
+                [aspectRatio]="250 / 250"
+                [resizeToWidth]="100"
+                [roundCropper]="isRoundCrop"
+                [resizeToHeight]="120"
+                [cropperMinWidth]="500"
+                [format]="'jpeg'"
+                [output]="'base64'"
+                [transform]="transform"
+                [canvasRotation]="canvasRotation"
+                (imageCropped)="imageCropped($event)"
+              />
+            } @else {
+              <image-cropper
+                #imageCropper
+                class="ic-cropper"
+                [imageFile]="imageFile"
+                [maintainAspectRatio]="true"
+                [aspectRatio]="opWidth / opHeight"
+                [resizeToWidth]="opWidth"
+                [roundCropper]="isRoundCrop"
+                [resizeToHeight]="opHeight"
+                [cropperMinWidth]="opWidth"
+                [format]="'jpeg'"
+                [output]="'base64'"
+                [transform]="transform"
+                [canvasRotation]="canvasRotation"
+                (imageCropped)="imageCropped($event)"
+              />
+            }
+          </div>
+
+          <div class="ic-tools">
+            <!-- The profile crop always shows its tools; the thumbnail crop hides them on phones. -->
+            @if (isRoundCrop || !isXSmall) {
+              <div class="ic-tool-group" role="group" aria-label="Rotate and flip">
+                <button type="button" class="ic-tool" (click)="rotateLeft()">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                  <span>Rotate left</span>
+                </button>
+                <button type="button" class="ic-tool" (click)="rotateRight()">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                    <path d="M21 3v5h-5" />
+                  </svg>
+                  <span>Rotate right</span>
+                </button>
+                <button type="button" class="ic-tool" (click)="flipHorizontal()" [attr.aria-pressed]="!!transform.flipH">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m3 7 5 5-5 5V7" />
+                    <path d="m21 7-5 5 5 5V7" />
+                    <path d="M12 2v20" stroke-dasharray="2 4" />
+                  </svg>
+                  <span>Flip horizontal</span>
+                </button>
+              </div>
+            }
+
+            @if (!isRoundCrop) {
+              <div class="ic-zoom">
+                <svg
+                  class="ic-zoom__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                  <path d="M8 11h6" />
+                </svg>
+                <input
+                  id="image-crop-zoom"
+                  class="ic-range"
+                  type="range"
+                  min="1"
+                  max="2.5"
+                  step="0.1"
+                  aria-label="Zoom"
+                  [value]="transform.scale || 1"
+                  [style.--ic-fill]="zoomFill"
+                  (input)="zoom({ value: +$any($event.target).value })"
+                />
+                <svg
+                  class="ic-zoom__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                  <path d="M8 11h6" />
+                  <path d="M11 8v6" />
+                </svg>
+              </div>
+            }
+          </div>
+
+          @if (!isRoundCrop) {
+            <dl class="ic-size" aria-label="Cropped size">
+              <div class="ic-size__item">
+                <dt>Cropped Width</dt>
+                <dd>{{ croppedWidth }} px</dd>
+              </div>
+              <div class="ic-size__item">
+                <dt>Cropped Height</dt>
+                <dd>{{ croppedHeight }} px</dd>
+              </div>
+            </dl>
+          }
+        </div>
+
+        <!-- Preview: what the learner sees -->
+        @if (!isRoundCrop && isThumbnail) {
+          <aside class="ic-preview" aria-label="Preview">
+            <p class="ic-preview__label">Preview</p>
+            <div class="ic-preview__frame" [style.aspect-ratio]="opWidth && opHeight ? opWidth + ' / ' + opHeight : null">
+              @if (imageFileBase64) {
+                <img alt="Crop preview" [src]="imageFileBase64" (error)="changeToDefaultImg($event)" />
+              }
+            </div>
+          </aside>
+        }
+      </div>
     </div>
-  </mat-dialog-actions>
-</ng-container>
+
+    <footer class="ws-dialog__footer">
+      <button type="button" class="ws-btn ws-btn--ghost" (click)="close()">Cancel</button>
+      <button type="button" class="ws-btn ws-btn--primary" [disabled]="!cropimageFile" (click)="croppingImage()">Apply</button>
+    </footer>
+  </div>
+}

@@ -17,8 +17,6 @@ export const VIEWER_ROUTE_FROM_MIME = (mimeType: NsContent.EMimeTypes) => {
     case NsContent.EMimeTypes.ZIP:
     case NsContent.EMimeTypes.TEXT_WEB:
       return 'html'
-    case NsContent.EMimeTypes.IAP:
-      return 'iap'
     case NsContent.EMimeTypes.ILP_FP:
       return 'ilp-fp'
     case NsContent.EMimeTypes.PDF:
@@ -38,8 +36,6 @@ export const VIEWER_ROUTE_FROM_MIME = (mimeType: NsContent.EMimeTypes) => {
       return 'hands-on'
     case NsContent.EMimeTypes.RDBMS_HANDS_ON:
       return 'rdbms-hands-on'
-    case NsContent.EMimeTypes.HTML_PICKER:
-      return 'html-picker'
     case NsContent.EMimeTypes.QUIZ:
     case NsContent.EMimeTypes.APPLICATION_JSON:
       return 'quiz'

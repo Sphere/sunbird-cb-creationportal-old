@@ -628,6 +628,7 @@ export abstract class EditMetaBaseComponent {
       next: (result: File) => {
         if (result) {
           formdata.append('content', result, fileName)
+          this.loader.setLabel('Uploading the image')
           this.loader.changeLoad.next(true)
 
           let randomNumber = ''
@@ -652,49 +653,64 @@ export abstract class EditMetaBaseComponent {
             },
           }
 
-          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe((meta: any) => {
-            this.uploadService
-              .upload(formdata, {
-                contentId: meta.result.identifier,
-                contentType: CONTENT_BASE_STATIC,
-              })
-              .subscribe(
-                data => {
-                  if (data && data.name !== 'Error') {
+          this.http.post<NSApiRequest.ICreateMetaRequest>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe(
+            (meta: any) => {
+              this.uploadService
+                .upload(
+                  formdata,
+                  {
+                    contentId: meta.result.identifier,
+                    contentType: CONTENT_BASE_STATIC,
+                  },
+                  undefined,
+                  false,
+                  (percent, sent) => this.loader.uploadProgress(percent, sent),
+                )
+                .subscribe(
+                  data => {
+                    if (data && data.name !== 'Error') {
+                      this.loader.changeLoad.next(false)
+                      // Suppress the form's own save while both urls are written, then
+                      // re-enable it, exactly as before.
+                      this.canUpdate = false
+                      this.contentForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
+                      this.contentForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
+                      // posterImage must follow the new image too: without it the old poster
+                      // survives every image change, and child content inherits it.
+                      this.contentForm.controls.posterImage?.setValue(this.generateUrl(data.artifactUrl))
+                      this.canUpdate = true
+                      this.storeData()
+                      this.authInitService.uploadData('thumbnail')
+                      this.snackBar.openFromComponent(NotificationComponent, {
+                        data: {
+                          type: Notify.UPLOAD_SUCCESS,
+                        },
+                        duration: NOTIFICATION_TIME * 2000,
+                      })
+                    } else {
+                      this.loader.changeLoad.next(false)
+                      this.snackBar.open(data?.message || 'The file could not be uploaded. Try again.', undefined, { duration: 4000 })
+                    }
+                  },
+                  () => {
                     this.loader.changeLoad.next(false)
-                    // Suppress the form's own save while both urls are written, then
-                    // re-enable it, exactly as before.
-                    this.canUpdate = false
-                    this.contentForm.controls.appIcon.setValue(this.generateUrl(data.artifactUrl))
-                    this.contentForm.controls.thumbnail.setValue(this.generateUrl(data.artifactUrl))
-                    // posterImage must follow the new image too: without it the old poster
-                    // survives every image change, and child content inherits it.
-                    this.contentForm.controls.posterImage?.setValue(this.generateUrl(data.artifactUrl))
-                    this.canUpdate = true
-                    this.storeData()
-                    this.authInitService.uploadData('thumbnail')
                     this.snackBar.openFromComponent(NotificationComponent, {
                       data: {
-                        type: Notify.UPLOAD_SUCCESS,
+                        type: Notify.UPLOAD_FAIL,
                       },
-                      duration: NOTIFICATION_TIME * 2000,
+                      duration: NOTIFICATION_TIME * 1000,
                     })
-                  } else {
-                    this.loader.changeLoad.next(false)
-                    this.snackBar.open(data.message, undefined, { duration: 2000 })
-                  }
-                },
-                () => {
-                  this.loader.changeLoad.next(false)
-                  this.snackBar.openFromComponent(NotificationComponent, {
-                    data: {
-                      type: Notify.UPLOAD_FAIL,
-                    },
-                    duration: NOTIFICATION_TIME * 1000,
-                  })
-                },
-              )
-          })
+                  },
+                )
+            },
+            () => {
+              this.loader.changeLoad.next(false)
+              this.snackBar.openFromComponent(NotificationComponent, {
+                data: { type: Notify.UPLOAD_FAIL },
+                duration: NOTIFICATION_TIME * 1000,
+              })
+            },
+          )
         }
       },
     })

@@ -87,6 +87,7 @@ describe('EditorService', () => {
         expect(body.request.content.isExternal).toBe(true)
         expect(body.request.content.createdBy).toBe('user-1')
         expect('entryPoint' in body.request.content).toBe(false)
+        expect('competencyInfo' in body.request.content).toBe(false)
         done()
       })
     })
@@ -106,6 +107,23 @@ describe('EditorService', () => {
         expect(http.post.mock.calls[0][1].request.content.packageType).toBe('html')
         done()
       })
+    })
+
+    it('creates a self assessment level child with its competencyInfo, as an array', done => {
+      http.post.mockReturnValue(of({ result: { identifier: 'lvl-id' } }))
+      const competencyInfo = [{ id: '42', name: 'Immunisation', levels: [{ level: 2, name: 'Advanced' }] }]
+      svc
+        .createV2({
+          contentType: 'Resource',
+          mimeType: 'application/json',
+          name: 'Level 2 : Advanced',
+          primaryCategory: 'X',
+          competencyInfo,
+        } as any)
+        .subscribe(() => {
+          expect(http.post.mock.calls[0][1].request.content.competencyInfo).toEqual(competencyInfo)
+          done()
+        })
     })
   })
 

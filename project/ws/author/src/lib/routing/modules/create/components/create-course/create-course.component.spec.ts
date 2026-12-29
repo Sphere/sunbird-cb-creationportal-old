@@ -15,14 +15,33 @@ describe('CreateCourseComponent', () => {
     const mocks: any = {
       snackBar: { openFromComponent: jest.fn(), open: jest.fn() },
       svc: {},
-      router: { navigateByUrl: jest.fn() },
-      loaderService: { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() },
+      router: { navigateByUrl: jest.fn().mockResolvedValue(true) },
+      loaderService: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        addSteps: jest.fn(),
+        progress: { value: null },
+        changeLoadState: jest.fn(),
+        startProgress: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        handOff: jest.fn(),
+      },
       dialog: { open: jest.fn().mockReturnValue({ afterClosed: () => EMPTY }) },
       authInitService: { creationEntity: [] },
       accessControlSvc: { locale: 'en', userId: 'u1', userName: 'User One' },
       editorService: { getAllEntities: jest.fn().mockReturnValue(of({ result: { entity: [] } })) },
       configSvc: { instanceConfig: { logos: { defaultContent: 'default.png' } }, userProfile: { userId: 'u1', userName: 'User One' } },
-      loader: { changeLoad: { next: jest.fn() } },
+      loader: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        handOff: jest.fn(),
+        progress: { value: null },
+      },
       http: { post: jest.fn().mockReturnValue(EMPTY) },
       route: { queryParams: of({}) },
       uploadService: { upload: jest.fn().mockReturnValue(EMPTY) },
@@ -218,22 +237,6 @@ describe('CreateCourseComponent', () => {
       const { component } = build({ dialog: { open: jest.fn().mockReturnValue({ afterClosed: () => of(true) }) } })
       component.showIpr()
       expect(component.iprAccepted).toBe(true)
-    })
-  })
-
-  describe('navigateTo', () => {
-    it('navigates to features', () => {
-      const router = { navigate: jest.fn(), navigateByUrl: jest.fn() }
-      const { component } = build({ router })
-      component.navigateTo('features')
-      expect(router.navigate).toHaveBeenCalledWith(['/app/features'])
-    })
-
-    it('does nothing for an unknown param', () => {
-      const router = { navigate: jest.fn(), navigateByUrl: jest.fn() }
-      const { component } = build({ router })
-      component.navigateTo('other')
-      expect(router.navigate).not.toHaveBeenCalled()
     })
   })
 

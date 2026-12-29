@@ -45,6 +45,7 @@ export class ReviewerChecklist implements OnInit, OnDestroy, AfterViewInit {
     const url = this.router.url
     const id = url.split('/')
     this.loading = true
+    this.loader.setLabel('Loading the checklist')
     this.loader.changeLoad.next(true)
 
     this.editorService.readcontentV3(id[3]).subscribe((data: any) => {

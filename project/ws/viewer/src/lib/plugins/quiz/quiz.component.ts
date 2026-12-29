@@ -226,7 +226,8 @@ export class QuizComponent implements OnInit, OnChanges, OnDestroy {
         this.submissionState = 'answered'
       }
       const dialogRef = this.dialog.open(SubmitQuizDialogComponent, {
-        width: '250px',
+        width: '420px',
+        maxWidth: '90vw',
         data: this.submissionState,
       })
 

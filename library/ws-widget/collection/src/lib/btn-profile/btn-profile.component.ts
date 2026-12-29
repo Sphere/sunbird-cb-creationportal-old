@@ -11,15 +11,13 @@ import { Subscription } from 'rxjs'
 
 import { ROOT_WIDGET_CONFIG } from '../collection.config'
 
-
 @Component({
   standalone: false,
   selector: 'ws-widget-btn-profile',
   templateUrl: './btn-profile.component.html',
   styleUrls: ['./btn-profile.component.scss'],
 })
-export class BtnProfileComponent extends WidgetBaseComponent
-  implements OnInit, OnDestroy, NsWidgetResolver.IWidgetData<any> {
+export class BtnProfileComponent extends WidgetBaseComponent implements OnInit, OnDestroy, NsWidgetResolver.IWidgetData<any> {
   @HostBinding('id')
   public id = 'Profile_link'
   @Input() widgetData!: any
@@ -28,12 +26,12 @@ export class BtnProfileComponent extends WidgetBaseComponent
   basicBtnAppsConfig: NsWidgetResolver.IRenderConfigWithTypedData<IBtnAppsConfig> = {
     widgetType: 'actionButton',
     widgetSubType: 'actionButtonApps',
-    widgetData: { allListingUrl: '/app/features' },
+    widgetData: {},
   }
   settingBtnConfig: NsWidgetResolver.IRenderConfigWithTypedData<IBtnAppsConfig> = {
     widgetType: 'actionButton',
     widgetSubType: 'actionButtonSetting',
-    widgetData: { allListingUrl: '/app/features' },
+    widgetData: {},
   }
   isPinFeatureAvailable = false
   pinnedApps: NsWidgetResolver.IRenderConfigWithTypedData<NsPage.INavLink>[] = []
@@ -45,11 +43,11 @@ export class BtnProfileComponent extends WidgetBaseComponent
   profileImage!: string | null
   constructor(
     private configSvc: ConfigurationsService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
   ) {
     super()
     this.btnAppsConfig = { ...this.basicBtnAppsConfig }
-    this.btnSettingsConfig = { ... this.settingBtnConfig }
+    this.btnSettingsConfig = { ...this.settingBtnConfig }
     if (this.configSvc.userProfile) {
       this.givenName = this.configSvc.userProfile.givenName || ''
       // this.profileImage = this.configSvc.userProfile.source_profile_picture || null

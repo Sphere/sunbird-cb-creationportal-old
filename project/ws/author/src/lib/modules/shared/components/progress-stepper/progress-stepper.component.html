@@ -15,7 +15,7 @@
       >
         <!-- Navigating spinner on the clicked step -->
         <ng-container *ngIf="isNavigating && navigatingStep === step.key">
-          <span class="step-spinner" style="margin-right: 6px"></span>
+          <ws-spinner class="step-spinner" size="16" />
         </ng-container>
 
         <!-- Completed -->
@@ -56,13 +56,17 @@
   </div>
 
   <div class="right-block">
-    <!-- Please wait pill shown while navigating -->
-    <div class="nav-wait" *ngIf="isNavigating">
-      <span class="nav-wait-spinner"></span>
-      <span class="nav-wait-text">Please wait...</span>
-    </div>
+    <!-- One indicator per wait: the ring on the step that was clicked. Next stays in place,
+         disabled, so the bar does not shift; screen readers hear the status below. -->
+    <span class="nav-wait-sr" role="status">{{ isNavigating ? 'Please wait...' : '' }}</span>
 
-    <button class="stepper-next-btn" *ngIf="!isNavigating && !hideNext" [disabled]="nextDisabled" (click)="onNext.emit()">
+    <button
+      class="stepper-next-btn"
+      *ngIf="!hideNext"
+      [disabled]="nextDisabled || isNavigating"
+      [attr.aria-busy]="isNavigating ? 'true' : null"
+      (click)="onNext.emit()"
+    >
       <span>Next</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M5 12H19M19 12L13 6M19 12L13 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />

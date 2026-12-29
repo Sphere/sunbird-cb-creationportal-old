@@ -19,7 +19,15 @@ describe('CompetencyPopupComponent language localisation', () => {
       getAllEntities: jest.fn().mockReturnValue(of(entities(['Pregnancy Identification']))),
       updateNewContentV3: jest.fn().mockReturnValue(of({ params: { status: 'successful' } })),
     }
-    loader = { changeLoad: { next: jest.fn() } }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     snackBar = { openFromComponent: jest.fn() }
     dialogRef = { close: jest.fn() }
     router = { url: '/author/editor/do_1/meta' }

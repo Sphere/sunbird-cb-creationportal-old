@@ -33,16 +33,10 @@
   }
 }
 
-// Spinner on the navigating step node
+// The busy ring (<ws-spinner>) on the step being opened.
 .step-spinner {
-  display: inline-block;
-  width: 17px;
-  height: 17px;
-  border: 2px solid #bfdbfe;
-  border-top-color: #1c5d95;
-  border-radius: 50%;
-  animation: ps-spin 0.7s linear infinite;
-  flex-shrink: 0;
+  margin-right: 6px;
+  color: #1c5d95;
 }
 .step-label {
   color: #1c5d95;
@@ -125,32 +119,13 @@
 }
 
 // Please-wait pill
-.nav-wait {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: #ebf4fd;
-  border: 1px solid #bfdbfe;
-  border-radius: 20px;
-  padding: 6px 14px;
-}
-
-.nav-wait-spinner {
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  border: 2px solid #bfdbfe;
-  border-top-color: #1c5d95;
-  border-radius: 50%;
-  animation: ps-spin 0.7s linear infinite;
-  flex-shrink: 0;
-}
-
-.nav-wait-text {
-  font-family: Roboto, sans-serif;
-  font-size: 13px;
-  font-weight: 500;
-  color: #1c5d95;
+// Announces the wait to screen readers; the ring on the step shows it on screen.
+.nav-wait-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
   white-space: nowrap;
 }
 
@@ -185,11 +160,5 @@
 
   &:disabled:hover {
     background: #b8c9d9;
-  }
-}
-
-@keyframes ps-spin {
-  to {
-    transform: rotate(360deg);
   }
 }

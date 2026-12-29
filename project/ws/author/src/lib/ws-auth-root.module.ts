@@ -1,7 +1,5 @@
 import { ZipJSResolverService } from './services/zip-js-resolve.service'
 
-import { NotificationService } from './../../../app/src/lib/routes/notification-v2/services/notification.service'
-
 import { AuthInitService } from './services/init.service'
 
 import { ContentAndDataReadMultiLangTOCResolver } from './services/content-and-data-read-multi-lang.service'
@@ -22,15 +20,9 @@ import { AuthRootComponent } from './components/root/root.component'
 
 import { SharedModule } from './modules/shared/shared.module'
 
-import { AuthNavigationComponent } from './components/auth-navigation/auth-navigation.component'
-
-import { ContentTOCResolver } from './services/content-resolve.service'
-
 import { CreateModule } from './routing/modules/create/create.module'
 
 import { AuthoringErrorHandler } from './services/error-handler.service'
-
-import { ViewerComponent } from './routing/components/viewer/viewer.component'
 
 import { PipeSafeSanitizerModule } from '@ws-widget/utils/src/public-api'
 
@@ -40,15 +32,12 @@ import { ApiService } from './modules/shared/services/api.service'
 
 import { CKEditorResolverService } from './services/ckeditor-resolve.service'
 
-import { AuthNavBarToggleService } from './services/auth-nav-bar-toggle.service'
-
 import { WorkFlowService } from './services/work-flow.service'
-
-import { DepartmentResolver } from './services/department-resolv.servive'
 
 import { QualityJSONResolver } from './services/quality-json-resolver.service'
 
 import { ReviewerChecklist } from '../lib/routing/modules/editor/shared/components/reviewer-checklist/reviewer-checklist.component'
+import { MatSelectModule } from '@angular/material/select'
 
 /**
  * This function is used internal to get a string instance of the `<base href="" />` value from `index.html`.
@@ -66,19 +55,25 @@ export function getBaseHref(platformLocation: PlatformLocation): string {
 }
 
 @NgModule({
-  declarations: [AuthRootComponent, AuthNavigationComponent, ViewerComponent, ReviewerChecklist],
-  imports: [CommonModule, SharedModule, CreateModule, HomeModule, WsAuthorRootRoutingModule, PipeSafeSanitizerModule, BtnPageBackModule],
+  declarations: [AuthRootComponent, ReviewerChecklist],
+  imports: [
+    MatSelectModule,
+    CommonModule,
+    SharedModule,
+    CreateModule,
+    HomeModule,
+    WsAuthorRootRoutingModule,
+    PipeSafeSanitizerModule,
+    BtnPageBackModule,
+  ],
   providers: [
     AuthInitService,
     CKEditorResolverService,
     ZipJSResolverService,
-    ContentTOCResolver,
-    DepartmentResolver,
     ApiService,
     ContentAndDataReadMultiLangTOCResolver,
     LoaderService,
     InitResolver,
-    NotificationService,
     WorkFlowService,
     { provide: ErrorHandler, useClass: AuthoringErrorHandler },
     {
@@ -86,7 +81,6 @@ export function getBaseHref(platformLocation: PlatformLocation): string {
       useFactory: getBaseHref,
       deps: [PlatformLocation],
     },
-    AuthNavBarToggleService,
     QualityJSONResolver,
   ],
 })

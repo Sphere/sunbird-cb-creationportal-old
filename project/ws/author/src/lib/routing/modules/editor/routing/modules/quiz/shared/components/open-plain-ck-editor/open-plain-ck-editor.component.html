@@ -1,27 +1,38 @@
-<div class="hint-dialog-wrap">
-  <div mat-dialog-title class="hint-dialog-title">
-    <div class="hint-title-content">
-      <mat-icon class="hint-title-icon">info_outline</mat-icon>
-      <span *ngIf="data.type==='HINT_EDITOR'" i18n="edit hint! edit hint for selected option">
-        Hint for option-{{data.index}}
-      </span>
+<div class="ws-dialog hint-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 16v-4M12 8h.01" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">
+        @if (data.type === 'HINT_EDITOR') {
+          Hint for option-{{ data.index }}
+        } @else {
+          Edit text
+        }
+      </h2>
+      @if (data.type === 'HINT_EDITOR') {
+        <p class="ws-dialog__subtitle">Learners see this hint for the option</p>
+      }
     </div>
-    <button mat-icon-button mat-dialog-close class="hint-close-btn">
-      <mat-icon>close</mat-icon>
+    <button type="button" class="ws-dialog__close" mat-dialog-close aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
     </button>
+  </header>
+
+  <div class="ws-dialog__body hint-dialog__body">
+    @if (data.content !== undefined) {
+      <ws-auth-plain-ckeditor [content]="data.content" (value)="result = $event" [id]="data.identifier" />
+    }
   </div>
-  <div mat-dialog-content class="hint-dialog-content">
-    <ng-container *ngIf="data.content !== undefined">
-      <ws-auth-plain-ckeditor [content]="data.content" (value)="result = $event" [id]="data.identifier">
-      </ws-auth-plain-ckeditor>
-    </ng-container>
-  </div>
-  <div mat-dialog-actions class="hint-dialog-actions">
-    <button mat-stroked-button class="hint-cancel-btn" [mat-dialog-close]="undefined" cdkFocusInitial i18n>
-      Cancel
-    </button>
-    <button mat-raised-button class="hint-update-btn" [mat-dialog-close]="result" i18n>
-      Update
-    </button>
-  </div>
+
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" [mat-dialog-close]="undefined" cdkFocusInitial>Cancel</button>
+    <button type="button" class="ws-btn ws-btn--primary" [mat-dialog-close]="result">Update</button>
+  </footer>
 </div>

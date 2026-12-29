@@ -39,10 +39,10 @@ module.exports = {
   // ~1,300 of the ~4,500 uncovered branches in the repo. Both now sit above 90%.
   coverageThreshold: {
     global: {
-      statements: 85,
+      statements: 95,
       branches: 85,
-      functions: 85,
-      lines: 85,
+      functions: 92,
+      lines: 95,
     },
   },
   moduleNameMapper: {
@@ -88,10 +88,6 @@ module.exports = {
     '^@ws-widget/resolver': '<rootDir>/library/ws-widget/resolver/src/public-api.ts',
     '^@ws/author/src/lib/routing/modules/editor/services/editor.service':
       '<rootDir>/project/ws/author/src/lib/routing/modules/editor/services/editor.service.ts',
-    '^@ws/app/src/lib/routes/search/apis/search-api.service':
-      '<rootDir>/project/ws/app/src/lib/routes/search/apis/search-api.service.ts',
-    '^@ws/app/src/lib/routes/search/services/search-serv.service':
-      '<rootDir>/project/ws/app/src/lib/routes/search/services/search-serv.service.ts',
     '^@ws/author/src/lib/modules/shared/components/confirm-dialog/confirm-dialog.component':
       '<rootDir>/project/ws/author/src/lib/modules/shared/components/confirm-dialog/confirm-dialog.component.ts',
     '^@ws/author/src/lib/modules/shared/components/error-parser/error-parser.component':

@@ -65,7 +65,16 @@ describe('FileUploadComponent (transfer)', () => {
       resetOriginalMetaWithHierarchy: jest.fn(),
     }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'https://cdn/bucket/f.pdf' })) }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      uploadProgress: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     authInitService = {
       authConfig: new Proxy({}, { get: () => ({ type: 'string', defaultValue: { Resource: [{ value: '' }] } }) }),
     }
@@ -209,6 +218,14 @@ describe('FileUploadComponent (transfer)', () => {
       jest.spyOn(component, 'generateStreamUrl').mockReturnValue('https://stream/x')
       component.file = makeFile('doc.pdf')
       component.duration = '120'
+    })
+
+    it('shows how much of the file is sent on the loading card', () => {
+      component.mimeType = 'application/pdf'
+      component.upload()
+      const onProgress = uploadService.upload.mock.calls[0][4]
+      onProgress(40, { loaded: 4, total: 10, name: 'f.pdf' })
+      expect(loaderService.uploadProgress).toHaveBeenCalledWith(40, { loaded: 4, total: 10, name: 'f.pdf' })
     })
 
     it('stores the bucket url of an uploaded PDF and runs the profanity check', () => {

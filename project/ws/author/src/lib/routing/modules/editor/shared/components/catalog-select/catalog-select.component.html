@@ -1,41 +1,70 @@
-<div class="dialog-conatiner">
-  <div class="container">
-    <p class="mat-h1 ws-mat-primary-text font-weight-bold padding-remove margin-left-s">Catalog</p>
-    <button class="close-button margin-right-m ws-mat-primary-background-op30" (click)="onClose()">
-      <mat-icon aria-label="Next">close</mat-icon>
+<div class="ws-dialog cs-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z" />
+        <circle cx="7.5" cy="7.5" r="1.5" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Catalog</h2>
+      <p class="ws-dialog__subtitle">Select the appropriate tags for your content</p>
+    </div>
+    <button type="button" class="ws-dialog__close" (click)="onClose()" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
     </button>
-  </div>
-  <p class="mat-h4 margin-left-s">Select the appropriate tags for your content</p>
-  <div class="content">
-    <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" *ngIf="status === 'done'">
-      <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle matTreeNodePadding>
-        <button mat-icon-button disabled></button>
-        <mat-checkbox
-          class="checklist-leaf-node"
-          [checked]="checklistSelection.isSelected(node)"
-          (change)="todoLeafItemSelectionToggle(node)"
-          >{{ node.name }}</mat-checkbox
-        >
-      </mat-tree-node>
+  </header>
 
-      <mat-tree-node *matTreeNodeDef="let node; when: hasChild" matTreeNodePadding class="tree-node">
-        <button mat-icon-button matTreeNodeToggle [attr.aria-label]="'toggle ' + node.filename">
-          <mat-icon class="mat-icon-rtl-mirror">
-            {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
-          </mat-icon>
-        </button>
-        <mat-checkbox
-          *ngIf="node.checkable"
-          [checked]="descendantsAllSelected(node)"
-          [indeterminate]="descendantsPartiallySelected(node)"
-          (change)="todoItemSelectionToggle(node)"
-          >{{ node.name }}
-        </mat-checkbox>
-        <span class="mat-body font-weight-500" *ngIf="!node.checkable">{{ node.name }}</span>
-      </mat-tree-node>
-    </mat-tree>
+  <div class="ws-dialog__body cs-body">
+    @if (status === 'done') {
+      <mat-tree [dataSource]="dataSource" [treeControl]="treeControl" class="cs-tree">
+        <mat-tree-node *matTreeNodeDef="let node" matTreeNodeToggle matTreeNodePadding class="cs-node">
+          <span class="cs-node__spacer" aria-hidden="true"></span>
+          <mat-checkbox
+            class="checklist-leaf-node"
+            [checked]="checklistSelection.isSelected(node)"
+            (change)="todoLeafItemSelectionToggle(node)"
+            >{{ node.name }}</mat-checkbox
+          >
+        </mat-tree-node>
+
+        <mat-tree-node *matTreeNodeDef="let node; when: hasChild" matTreeNodePadding class="tree-node cs-node">
+          <button
+            type="button"
+            mat-icon-button
+            matTreeNodeToggle
+            class="cs-node__toggle"
+            [attr.aria-label]="(treeControl.isExpanded(node) ? 'Collapse ' : 'Expand ') + node.name"
+            [attr.aria-expanded]="treeControl.isExpanded(node)"
+          >
+            <mat-icon class="mat-icon-rtl-mirror" aria-hidden="true">
+              {{ treeControl.isExpanded(node) ? 'expand_more' : 'chevron_right' }}
+            </mat-icon>
+          </button>
+          @if (node.checkable) {
+            <mat-checkbox
+              [checked]="descendantsAllSelected(node)"
+              [indeterminate]="descendantsPartiallySelected(node)"
+              (change)="todoItemSelectionToggle(node)"
+              >{{ node.name }}
+            </mat-checkbox>
+          } @else {
+            <span class="cs-node__label">{{ node.name }}</span>
+          }
+        </mat-tree-node>
+      </mat-tree>
+    } @else {
+      <ws-skeleton-group class="cs-skeleton" label="Loading the catalog">
+        @for (row of skeletonRows; track row) {
+          <ws-skeleton shape="line" [width]="row % 2 ? '48%' : '64%'" height="18px" />
+        }
+      </ws-skeleton-group>
+    }
   </div>
-  <div style="float: right">
-    <button mat-button (click)="onClose()" i18n>Done</button>
-  </div>
+
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--primary" (click)="onClose()">Done</button>
+  </footer>
 </div>

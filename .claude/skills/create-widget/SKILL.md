@@ -141,4 +141,4 @@ The resolver builds the key `widget:myWidget::default`, checks permissions, then
 - [ ] `widgetData` is typed via the model interface
 - [ ] **Unit tests written** (`*.spec.ts`) and green; coverage stays above the ratchet (CI gate)
 - [ ] Follows the design-system / input styling rules (see the `style-form-input` skill for any form fields)
-- [ ] Angular 21 standards (CLAUDE.md §3): `inject()`, `@if`/`@for` control flow, signals for local state, `takeUntilDestroyed`/`async` — without breaking the resolver's `@Input() widgetData` contract
+- [ ] Angular 21 standards (CLAUDE.md "Angular 21 coding standards"): `inject()`, `@if`/`@for` control flow, signals for local state, `takeUntilDestroyed`/`async` — without breaking the resolver's `@Input() widgetData` contract

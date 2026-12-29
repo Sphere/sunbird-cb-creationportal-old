@@ -5,16 +5,24 @@
 # re-add those flags — see CLAUDE.md §8.
 
 # ── Stage 1: builder ──
-FROM node:20 AS builder
+# Node 22, as the production Dockerfile: video.js 8.x (pulled in by a videojs plugin) will not
+# install on Node 20, so this build failed at the install step (see 80a2ee63).
+FROM node:22 AS builder
 
 ARG BUILDKIT_INLINE_CACHE=1
 
 WORKDIR /app
-COPY . .
 
-# Fresh install + preprod build (outputs to dist/www/en), then brotli-compress.
-RUN yarn && yarn add moment && yarn add vis-util && npm run build-preprod
-RUN npm run compress:brotli
+# Dependencies first, in their own layer: reused while package.json is unchanged, so a
+# code-only change skips the install. (moment is already a dependency and vis-util comes
+# with vis-network, so the `yarn add` steps that followed only re-ran the install.)
+COPY package.json ./
+RUN yarn install --non-interactive --network-timeout 600000
+
+# Source, then the preprod build (dist/www/en) and its brotli copies (npm runs postbuild
+# only after `build`, so this one compresses here).
+COPY . .
+RUN npm run build-preprod && npm run compress:brotli
 
 # Express static client-assets + the server's own production deps.
 WORKDIR /app/dist

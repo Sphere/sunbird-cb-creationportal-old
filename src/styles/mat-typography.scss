@@ -5,24 +5,57 @@
 @include mat.core();
 
 // Apply Material 3 typography globally using the default theme
-$typography-theme: mat.define-theme((
-  typography: (
-    brand-family: 'Roboto, sans-serif',
-    plain-family: 'Roboto, sans-serif',
-  ),
-));
+// The families are Sass lists, not one quoted string: 'Roboto, sans-serif' is emitted as
+// "Roboto, sans-serif" -- a single font name that does not exist -- so text inheriting it
+// fell back to the browser's serif font.
+$typography-theme: mat.define-theme(
+  (
+    typography: (
+      brand-family: (
+        Roboto,
+        sans-serif,
+      ),
+      plain-family: (
+        Roboto,
+        sans-serif,
+      ),
+    ),
+  )
+);
 
 html {
   @include mat.typography-hierarchy($typography-theme);
 }
 
 // Custom typography size classes (kept for backward compat)
-.x-small-typography { font-size: 12px; }
-.small-typography { font-size: 13px; }
-.large-typography { font-size: 16px; }
-.x-large-typography { font-size: 18px; }
-.custom-typography { font-family: $font-family-roboto; }
-.x-small-custom-typography { font-size: 12px; font-family: $font-family-roboto; }
-.small-custom-typography { font-size: 13px; font-family: $font-family-roboto; }
-.large-custom-typography { font-size: 16px; font-family: $font-family-roboto; }
-.x-large-custom-typography { font-size: 18px; font-family: $font-family-roboto; }
+.x-small-typography {
+  font-size: 12px;
+}
+.small-typography {
+  font-size: 13px;
+}
+.large-typography {
+  font-size: 16px;
+}
+.x-large-typography {
+  font-size: 18px;
+}
+.custom-typography {
+  font-family: $font-family-roboto;
+}
+.x-small-custom-typography {
+  font-size: 12px;
+  font-family: $font-family-roboto;
+}
+.small-custom-typography {
+  font-size: 13px;
+  font-family: $font-family-roboto;
+}
+.large-custom-typography {
+  font-size: 16px;
+  font-family: $font-family-roboto;
+}
+.x-large-custom-typography {
+  font-size: 18px;
+  font-family: $font-family-roboto;
+}

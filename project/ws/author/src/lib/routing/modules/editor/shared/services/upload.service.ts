@@ -7,9 +7,11 @@ import {
 
 import { NSApiRequest } from '@ws/author/src/lib/interface/apiRequest'
 
+import { UploadSent } from '@ws/author/src/lib/services/loader.service'
 import { Injectable } from '@angular/core'
 
 import { Observable } from 'rxjs'
+import { filter, map, tap } from 'rxjs/operators'
 
 import { ApiService } from '@ws/author/src/lib/modules/shared/services/api.service'
 
@@ -19,7 +21,7 @@ import { AccessControlService } from '@ws/author/src/lib/modules/shared/services
 
 import { FIXED_FILE_NAME } from '../../../../../constants/upload'
 
-import { HttpClient } from '@angular/common/http'
+import { HttpClient, HttpEvent, HttpEventType } from '@angular/common/http'
 
 import { ConfigurationsService } from '@ws-widget/utils'
 
@@ -103,7 +105,18 @@ export class UploadService {
       data,
     )
   }
-  upload(data: FormData, contentData: NSApiRequest.IContentData, options?: any, isZip = false): Observable<any> {
+  /**
+   * Uploads a resource's file. With `onProgress`, the share of the file sent so far (0-100) is
+   * reported as it goes -- the request is the same, and the observable still emits only the
+   * response body, so callers are unchanged.
+   */
+  upload(
+    data: FormData,
+    contentData: NSApiRequest.IContentData,
+    options?: any,
+    isZip = false,
+    onProgress?: (percent: number, sent: UploadSent) => void,
+  ): Observable<any> {
     if (isZip) {
       // return this.zipUpload(data, contentData, options)
     }
@@ -114,10 +127,24 @@ export class UploadService {
     }
     const newFormData = new FormData()
     newFormData.append('data', file, fileName)
+    const url = `apis/proxies/v8/upload/action/content/v3/upload/${contentData.contentId}`
+    if (onProgress) {
+      return this.http.post<any>(url, newFormData, { ...(options || {}), reportProgress: true, observe: 'events' }).pipe(
+        tap((event: HttpEvent<any>) => {
+          if (event.type === HttpEventType.UploadProgress) {
+            // Without a known size (rare) the bytes sent are all there is: count it as under way.
+            const percent = event.total ? (event.loaded / event.total) * 100 : 0
+            onProgress(Math.min(100, percent), { loaded: event.loaded, total: event.total, name: file.name })
+          }
+        }),
+        filter((event: HttpEvent<any>) => event.type === HttpEventType.Response),
+        map((event: any) => event.body),
+      )
+    }
     return this.apiService.post<any>(
       // tslint:disable-next-line:max-line-length
       // ${CONTENT_BASE}${this.accessService.rootOrg.replace(/ /g, '_')}/${this.accessService.org.replace(/ /g, '_')}/Public/${contentData.contentId.replace('.img', '')}${contentData.contentType}
-      `apis/proxies/v8/upload/action/content/v3/upload/${contentData.contentId}`,
+      url,
       newFormData,
       false,
       options,

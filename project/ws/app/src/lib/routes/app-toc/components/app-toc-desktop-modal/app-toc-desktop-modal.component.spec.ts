@@ -8,7 +8,6 @@ import { AppTocDesktopModalComponent } from './app-toc-desktop-modal.component'
  */
 describe('AppTocDesktopModalComponent competency view', () => {
   let dialogRef: any
-  let router: any
 
   // A course in Hindi mapping one competency at two levels.
   const COMPETENCY_NAME = 'योनि परीक्षण और पार्टोग्राफ पर प्लाटिंग करना'
@@ -29,15 +28,22 @@ describe('AppTocDesktopModalComponent competency view', () => {
 
   const build = (over: any = {}) => {
     dialogRef = { close: jest.fn() }
-    router = { navigate: jest.fn() }
     const data = {
       type: 'COMPETENCY',
       lang: 'hi',
       competency: { competencies_v1: JSON.stringify(savedCompetencies), competency: false },
       ...over,
     }
-    return new AppTocDesktopModalComponent(dialogRef, router, data)
+    return new AppTocDesktopModalComponent(dialogRef, data)
   }
+
+  describe('isSelfAssessment', () => {
+    it('follows the content the dialog is about', () => {
+      expect(build({ type: 'DETAILS', content: { competency: true } }).isSelfAssessment).toBe(true)
+      expect(build({ type: 'DETAILS', content: { competency: false } }).isSelfAssessment).toBe(false)
+      expect(build({ type: 'DETAILS', content: undefined }).isSelfAssessment).toBe(false)
+    })
+  })
 
   describe('without the entity list', () => {
     it('does not throw when proficiencyList is undefined', () => {

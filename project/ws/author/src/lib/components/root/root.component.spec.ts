@@ -1,4 +1,7 @@
-import { Subject } from 'rxjs'
+import { createEnvironmentInjector, EnvironmentInjector, runInInjectionContext } from '@angular/core'
+import { TestBed } from '@angular/core/testing'
+
+import { LOADER_TIMING, LoaderService } from '@ws/author/src/lib/services/loader.service'
 
 import { AuthRootComponent } from './root.component'
 
@@ -6,26 +9,22 @@ describe('AuthRootComponent', () => {
   let component: AuthRootComponent
   let domSanitizer: any
   let configSvc: any
-  let loader: any
+  let loader: LoaderService
   let changeDetector: any
   let snackBar: any
-  let changeLoad$: Subject<boolean>
 
   const setWidth = (width: number) => {
     Object.defineProperty(window, 'innerWidth', { value: width, configurable: true, writable: true })
   }
 
   beforeEach(() => {
-    changeLoad$ = new Subject<boolean>()
     domSanitizer = {
       bypassSecurityTrustResourceUrl: jest.fn((url: string) => `safe:${url}`),
     }
     configSvc = {
       instanceConfig: Promise.resolve({ logos: { app: 'logo.png' } }),
     }
-    loader = {
-      changeLoad: changeLoad$.asObservable(),
-    }
+    loader = new LoaderService()
     changeDetector = {
       detectChanges: jest.fn(),
       detach: jest.fn(),
@@ -33,27 +32,19 @@ describe('AuthRootComponent', () => {
     snackBar = {
       openFromComponent: jest.fn(),
     }
-    component = new AuthRootComponent(domSanitizer, configSvc, loader, changeDetector, snackBar)
+    component = TestBed.runInInjectionContext(() => new AuthRootComponent(domSanitizer, configSvc, loader, changeDetector, snackBar))
     setWidth(1400)
   })
 
   it('should create an instance with default state', () => {
     expect(component).toBeTruthy()
     expect(component.appIcon).toBeNull()
-    expect(component.isLoading).toBe(false)
+    expect(component.isLoading()).toBe(false)
+    expect(component.dimmed()).toBe(false)
     expect(component.isWidthMessageShown).toBe(false)
   })
 
   describe('ngOnInit', () => {
-    it('should subscribe to the loader and update isLoading with change detection', async () => {
-      await (component as any).initialiseAsync()
-      changeLoad$.next(true)
-      expect(component.isLoading).toBe(true)
-      expect(changeDetector.detectChanges).toHaveBeenCalled()
-      changeLoad$.next(false)
-      expect(component.isLoading).toBe(false)
-    })
-
     it('should set the appIcon from the instance config logo', async () => {
       await (component as any).initialiseAsync()
       expect(domSanitizer.bypassSecurityTrustResourceUrl).toHaveBeenCalledWith('logo.png')
@@ -109,16 +100,67 @@ describe('AuthRootComponent', () => {
     })
   })
 
-  describe('ngOnDestroy', () => {
-    it('should unsubscribe from the loader and detach change detection', async () => {
-      await (component as any).initialiseAsync()
-      const unsubSpy = jest.spyOn(component.loaderSubscription, 'unsubscribe')
-      component.ngOnDestroy()
-      expect(unsubSpy).toHaveBeenCalled()
-      expect(changeDetector.detach).toHaveBeenCalled()
+  describe('the loading overlay', () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    it('mounts the overlay (blocking clicks) as soon as a call starts, but dims the page only once the card is drawn', () => {
+      loader.changeLoad.next(true)
+      expect(component.isLoading()).toBe(true)
+      expect(component.dimmed()).toBe(false)
+      jest.advanceTimersByTime(LOADER_TIMING.showDelay)
+      expect(component.dimmed()).toBe(true)
     })
 
-    it('should detach even when there is no subscription', () => {
+    it('never dims the page for a call that ends quickly', () => {
+      loader.changeLoad.next(true)
+      jest.advanceTimersByTime(LOADER_TIMING.showDelay - 1)
+      loader.changeLoad.next(false)
+      expect(component.isLoading()).toBe(false)
+      expect(component.dimmed()).toBe(false)
+    })
+
+    it('brings the page back as the card fades, and unmounts it after', () => {
+      loader.changeLoad.next(true)
+      jest.advanceTimersByTime(LOADER_TIMING.minVisible + LOADER_TIMING.showDelay)
+      loader.changeLoad.next(false)
+      expect(component.dimmed()).toBe(false)
+      expect(component.isLoading()).toBe(true)
+      jest.advanceTimersByTime(LOADER_TIMING.leave)
+      expect(component.isLoading()).toBe(false)
+    })
+  })
+
+  describe('drawing the authoring pages again when the loader turns on or off', () => {
+    it('draws the view on every change of the loader, as the pages rely on', () => {
+      component.ngOnInit()
+      expect(changeDetector.detectChanges).not.toHaveBeenCalled()
+      loader.changeLoad.next(true)
+      expect(changeDetector.detectChanges).toHaveBeenCalledTimes(1)
+      loader.changeLoad.next(false)
+      expect(changeDetector.detectChanges).toHaveBeenCalledTimes(2)
+    })
+
+    it('draws the new state synchronously, before the caller carries on', () => {
+      component.ngOnInit()
+      let drawnWhileOn = false
+      changeDetector.detectChanges.mockImplementation(() => (drawnWhileOn = loader.changeLoad.value))
+      loader.changeLoad.next(true)
+      expect(drawnWhileOn).toBe(true)
+    })
+
+    it('stops once the root is destroyed', () => {
+      const injector = createEnvironmentInjector([], TestBed.inject(EnvironmentInjector))
+      const root = runInInjectionContext(injector, () => new AuthRootComponent(domSanitizer, configSvc, loader, changeDetector, snackBar))
+      root.ngOnInit()
+      injector.destroy()
+      loader.changeLoad.next(true)
+      expect(changeDetector.detectChanges).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('ngOnDestroy', () => {
+    it('should detach change detection', () => {
       expect(() => component.ngOnDestroy()).not.toThrow()
       expect(changeDetector.detach).toHaveBeenCalled()
     })

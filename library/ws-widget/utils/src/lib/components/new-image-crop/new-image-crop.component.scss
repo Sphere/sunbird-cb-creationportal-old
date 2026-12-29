@@ -1,315 +1,274 @@
-// ═══════════════════════════════════════════════════════════════════════════
-//  New Image Crop Dialog — Unified Enterprise LMS Design System
-//  8px grid · Roboto · WCAG AA
-// ═══════════════════════════════════════════════════════════════════════════
+// Image crop dialog. Header, body, footer and buttons come from the shared dialog shell
+// (src/styles/_ws-dialog.scss); this file lays out the cropper, its tools and the preview.
 
-// ── Reset Material dialog padding ─────────────────────────────────────────
-::ng-deep .mat-mdc-dialog-content.nic-content {
-  padding: 0 !important;
-  margin: 0 !important;
-  max-height: unset !important;
-}
-::ng-deep .mat-mdc-dialog-actions.nic-actions {
-  padding: 0 !important;
-  margin: 0 !important;
-  min-height: unset !important;
-}
+$nic-line: #e2e8f0;
+$nic-muted: #64748b;
+$nic-text: #334155;
+$nic-primary: #1c5d95;
 
-// ── Cropper overlay ───────────────────────────────────────────────────────
+// The cropper paints a dark overlay outside the frame; keep the image readable instead.
 ::ng-deep image-cropper .overlay {
   background-color: transparent !important;
 }
 
-// ── Dialog Header ─────────────────────────────────────────────────────────
-.nic-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border-bottom: 1px solid #E2E8F0;
-  background: #FAFBFC;
-  flex-shrink: 0;
-}
-.nic-header-inner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.nic-header-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: #EBF4FD;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  mat-icon {
-    color: #1C5D95;
-    font-size: 20px;
-    width: 20px;
-    height: 20px;
-    line-height: 20px;
-  }
-
-  &.nic-header-icon--warn {
-    background: #FFF7ED;
-    mat-icon { color: #F97316; }
-  }
-}
-.nic-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: #0F172A;
-  margin: 0;
-  font-family: Roboto, sans-serif;
-  line-height: 1.3;
-}
-.nic-subtitle {
-  font-size: 12px;
-  color: #64748B;
-  margin: 2px 0 0;
-  font-family: Roboto, sans-serif;
-}
-.nic-close {
-  width: 32px !important;
-  height: 32px !important;
-  color: #64748B !important;
-  border-radius: 6px !important;
-  flex-shrink: 0;
-
-  mat-icon { font-size: 20px; width: 20px; height: 20px; line-height: 20px; }
-  &:hover { background: #F1F5F9 !important; color: #0F172A !important; }
+.nic-dialog--narrow {
+  max-width: 480px;
 }
 
-// ── Content ───────────────────────────────────────────────────────────────
-.nic-content {
-  display: block;
-}
-
-// Thumbnail crop — two-column body
+// ── Body: cropper on the left, preview on the right ─────────────────────────
 .nic-body {
-  display: flex;
-  gap: 20px;
-  padding: 20px;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
 }
 
-// ── Left column (cropper + controls + zoom) ───────────────────────────────
-.nic-left {
-  flex: 1;
-  min-width: 0;
+.nic-body--with-preview {
+  grid-template-columns: minmax(0, 1fr) 240px;
+}
+
+.nic-main {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-}
-.nic-cropper {
-  max-height: 52vh;
-  width: 100%;
-  display: block;
-  border-radius: 8px;
-  overflow: hidden;
-}
-.nic-crop-wrapper {
-  padding: 20px;
-  .nic-cropper { max-height: 50vh; }
+  gap: 16px;
+  min-width: 0;
 }
 
-// ── Rotate / Flip controls ────────────────────────────────────────────────
-.nic-controls {
+.nic-stage {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
+  justify-content: center;
+  padding: 8px;
+  border: 1px solid $nic-line;
+  border-radius: 12px;
+  // A light checkerboard shows where the image ends.
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(45deg, #eef2f6 25%, transparent 25%), linear-gradient(-45deg, #eef2f6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #eef2f6 75%), linear-gradient(-45deg, transparent 75%, #eef2f6 75%);
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
 }
-.nic-ctrl-btn {
+
+.nic-cropper {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+}
+
+// ── Tools: rotate / flip as one group, zoom next to it ──────────────────────
+.nic-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.nic-tool-group {
+  display: inline-flex;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.nic-tool {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 34px;
+  gap: 6px;
+  height: 36px;
   padding: 0 12px;
-  border: 1px solid #E2E8F0;
-  border-radius: 8px;
-  background: #F8FAFC;
-  font-size: 12px;
+  border: 0;
+  background: transparent;
   font-family: Roboto, sans-serif;
+  font-size: 13px;
   font-weight: 500;
-  color: #334155;
+  color: $nic-text;
+  white-space: nowrap;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+
+  & + & {
+    border-left: 1px solid $nic-line;
+  }
+
+  svg {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    color: $nic-muted;
+  }
 
   &:hover {
-    border-color: #1C5D95;
-    background: #EBF4FD;
-    color: #1C5D95;
+    background: #f1f5f9;
+    color: #0f172a;
+  }
 
-    .nic-ctrl-icon { color: #1C5D95; }
+  &[aria-pressed='true'] {
+    background: #ebf4fd;
+    color: $nic-primary;
+
+    svg {
+      color: $nic-primary;
+    }
+  }
+
+  &:focus-visible {
+    position: relative;
+    outline: 2px solid $nic-primary;
+    outline-offset: -2px;
   }
 }
-.nic-ctrl-icon {
-  font-size: 16px;
-  width: 16px;
-  height: 16px;
-  line-height: 16px;
-  color: #64748B;
-  transition: color 0.15s;
-}
-.nic-ctrl-label {
-  font-size: 12px;
-  font-family: Roboto, sans-serif;
+
+.nic-zoom {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
 }
 
-// ── Zoom row ─────────────────────────────────────────────────────────────
-.nic-zoom-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-}
-.nic-zoom-icon {
-  font-size: 18px;
+.nic-zoom__icon {
   width: 18px;
   height: 18px;
-  line-height: 18px;
-  color: #64748B;
-  flex-shrink: 0;
+  flex: none;
+  color: $nic-muted;
 }
-.nic-zoom-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: #475569;
-  font-family: Roboto, sans-serif;
-  flex-shrink: 0;
-}
-.nic-slider {
+
+// Native range: a visible track, the filled part in the brand colour.
+.nic-range {
+  --nic-fill: 0%;
   flex: 1;
+  height: 20px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
 
-  // Slider thumb + track brand colour
-  --mdc-slider-active-track-color: #1C5D95;
-  --mdc-slider-inactive-track-color: #CBD5E1;
-  --mdc-slider-handle-color: #1C5D95;
-  --mdc-slider-focus-handle-color: #154F81;
-  --mdc-slider-hover-handle-color: #154F81;
+  &::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, $nic-primary var(--nic-fill), #cbd5e1 var(--nic-fill));
+  }
+
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: #cbd5e1;
+  }
+
+  &::-moz-range-progress {
+    height: 4px;
+    border-radius: 2px;
+    background: $nic-primary;
+  }
+
+  &::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: $nic-primary;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+    appearance: none;
+  }
+
+  &::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 2px solid #ffffff;
+    border-radius: 50%;
+    background: $nic-primary;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $nic-primary;
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
 }
 
-// ── Right column (preview) ────────────────────────────────────────────────
+// ── Preview ─────────────────────────────────────────────────────────────────
 .nic-preview {
-  width: 240px;
-  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.nic-preview-header {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.nic-preview-eye {
-  font-size: 16px;
-  width: 16px;
-  height: 16px;
-  line-height: 16px;
-  color: #64748B;
-}
-.nic-preview-label {
+
+.nic-preview__label {
+  margin: 0;
   font-size: 12px;
-  font-weight: 600;
-  color: #475569;
-  font-family: Roboto, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: $nic-muted;
 }
-.nic-preview-frame {
+
+.nic-preview__frame {
   width: 100%;
   aspect-ratio: 256 / 150;
-  border: 1px solid #E2E8F0;
+  border: 1px solid $nic-line;
   border-radius: 8px;
   overflow: hidden;
-  background: #F1F5F9;
-}
-.nic-preview-hint {
-  font-size: 11px;
-  color: #94A3B8;
-  font-family: Roboto, sans-serif;
-  margin: 0;
+  background: #f1f5f9;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 }
 
-// ── Size warning body ─────────────────────────────────────────────────────
-.nic-warn-body {
-  padding: 20px;
+.nic-preview__hint {
+  margin: 0;
+  font-size: 12px;
+  color: $nic-muted;
 }
-.nic-warn-text {
-  font-size: 14px;
-  color: #334155;
-  font-family: Roboto, sans-serif;
-  line-height: 1.6;
-  margin: 0 0 16px;
+
+// ── Size warning ────────────────────────────────────────────────────────────
+.nic-dims {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
 }
-.nic-dim-row {
-  display: flex;
-  gap: 24px;
-}
-.nic-dim-item {
+
+.nic-dim {
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  background: #F8FAFC;
-  border: 1px solid #E2E8F0;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 1px solid $nic-line;
   border-radius: 8px;
-  padding: 10px 16px;
+  background: #f8fafc;
 }
-.nic-dim-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: #94A3B8;
-  text-transform: uppercase;
-  letter-spacing: 0.8px;
-  font-family: Roboto, sans-serif;
+
+.nic-dim--warn {
+  border-color: #fedf89;
+  background: #fffaeb;
 }
-.nic-dim-value {
-  font-size: 14px;
+
+.nic-dim__label {
+  font-size: 12px;
+  color: $nic-muted;
+}
+
+.nic-dim__value {
+  font-size: 15px;
   font-weight: 600;
-  color: #0F172A;
-  font-family: Roboto, sans-serif;
+  color: #0f172a;
 }
 
-// ── Footer actions ────────────────────────────────────────────────────────
-.nic-actions {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: flex-end !important;
-  gap: 10px !important;
-  padding: 12px 20px !important;
-  border-top: 1px solid #E2E8F0;
-  background: #FAFBFC;
-}
-.nic-btn-cancel {
-  font-size: 13px !important;
-  font-family: Roboto, sans-serif !important;
-  font-weight: 500 !important;
-  height: 36px !important;
-  border-radius: 8px !important;
-  color: #475569 !important;
-  border-color: #CBD5E1 !important;
-  padding: 0 16px !important;
-
-  &:hover { background: #F1F5F9 !important; }
-}
-.nic-btn-apply {
-  font-size: 13px !important;
-  font-family: Roboto, sans-serif !important;
-  font-weight: 600 !important;
-  height: 36px !important;
-  border-radius: 8px !important;
-  background: #1C5D95 !important;
-  color: #FFFFFF !important;
-  padding: 0 20px !important;
-
-  &:hover { background: #154F81 !important; }
-}
-
-// ── Responsive ────────────────────────────────────────────────────────────
+// ── Small screens: preview under the cropper ────────────────────────────────
 @media (max-width: 768px) {
-  .nic-body { flex-direction: column; }
-  .nic-preview { width: 100%; }
+  .nic-body--with-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

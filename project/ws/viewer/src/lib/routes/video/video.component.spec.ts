@@ -135,16 +135,6 @@ describe('VideoComponent', () => {
     })
   })
 
-  describe('formDiscussionForumWidget', () => {
-    it('builds the discussion forum widget config', () => {
-      const c = build()
-      c.formDiscussionForumWidget({ description: 'd', identifier: 'id', name: 'n' } as any)
-      expect(c.discussionForumWidget).toBeTruthy()
-      expect((c.discussionForumWidget as any).widgetData.id).toBe('id')
-      expect((c.discussionForumWidget as any).widgetType).toBe('discussionForum')
-    })
-  })
-
   describe('ngOnDestroy', () => {
     it('unsubscribes all subscriptions', () => {
       const c = build()

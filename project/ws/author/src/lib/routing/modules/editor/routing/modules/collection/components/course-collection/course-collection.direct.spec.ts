@@ -148,7 +148,16 @@ describe('CourseCollectionComponent (direct instantiation)', () => {
       publishData: jest.fn(),
       isBackButtonClickedFromAssessmentAction: jest.fn(),
     }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     dialog = {
       open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }),
       closeAll: jest.fn(),
@@ -161,7 +170,7 @@ describe('CourseCollectionComponent (direct instantiation)', () => {
       sendEmailNotificationAPI: jest.fn().mockReturnValue(of({ ok: true })),
     }
     router = { navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' }
-    accessControlSvc = { userId: 'u1', hasRole: jest.fn().mockReturnValue(false) }
+    accessControlSvc = { canEditCourse: jest.fn().mockReturnValue(true), userId: 'u1', hasRole: jest.fn().mockReturnValue(false) }
     breakpointObserver = { observe: jest.fn().mockReturnValue(of({ matches: false })) }
     headerService = {
       isSavePressed: false,
@@ -412,6 +421,35 @@ describe('CourseCollectionComponent (direct instantiation)', () => {
       updateAssessmentMessage.next({ identifier: 'do_a', mimeType: 'application/pdf' })
       expect(sessionStorage.getItem('assessment')).toBeNull()
     })
+
+    // The builder reads the id in its ngOnInit, which runs inside detectChanges. The id was
+    // written after that call, so the builder sometimes opened blank until a reload.
+    it('stores the assessment id before the builder is mounted', () => {
+      let storedWhenMounted: string | null = 'unset'
+      cdr.detectChanges.mockImplementation(() => {
+        storedWhenMounted = sessionStorage.getItem('assessment')
+      })
+      updateAssessmentMessage.next({ identifier: 'do_a', mimeType: 'application/json' })
+      expect(storedWhenMounted).toBe(JSON.stringify('do_a'))
+    })
+
+    it('stores the id of a new assessment that has no questions yet', () => {
+      sessionStorage.setItem('assessment', JSON.stringify('do_old'))
+      updateAssessmentMessage.next({ type: 'assessment', identifier: 'do_new' })
+      expect(sessionStorage.getItem('assessment')).toBe(JSON.stringify('do_new'))
+    })
+
+    it('does not add another handler each time it initialises', () => {
+      const first = component.updateAssessmentSub
+      component.ngOnInit()
+      component.ngOnInit()
+      expect(component.updateAssessmentSub).toBe(first)
+      expect(first!.closed).toBe(false)
+      cdr.detectChanges.mockClear()
+      updateAssessmentMessage.next({ identifier: 'do_a', mimeType: 'application/json' })
+      // One message opens the builder once, not once per initialisation.
+      expect(cdr.detectChanges).toHaveBeenCalledTimes(1)
+    })
   })
 
   describe('receiveSteps', () => {
@@ -615,6 +653,28 @@ describe('CourseCollectionComponent (direct instantiation)', () => {
     })
   })
 
+  describe('stepperHeader', () => {
+    it('names the active step, not Details, on the builder step', () => {
+      component.isSelfAssessment = true
+      component.receiveSteps('AssessmentBuilder')
+      expect(component.stepperHeader).toBe('Self Assessment Builder')
+    })
+
+    it('names the active course step', () => {
+      component.steps = [
+        { label: '1. Introduction', key: 'Introduction', activeStep: false, completed: true },
+        { label: '3. Course Builder', key: 'CourseBuilder', activeStep: true, completed: false },
+      ] as any
+      expect(component.stepperHeader).toBe('Course Builder')
+    })
+
+    it('falls back to the header when no step is active', () => {
+      component.steps = [] as any
+      component.header = 'Course Details'
+      expect(component.stepperHeader).toBe('Course Details')
+    })
+  })
+
   describe('ngOnDestroy', () => {
     it('releases the subscriptions and restores the shell chrome', () => {
       component.ngOnDestroy()
@@ -624,6 +684,7 @@ describe('CourseCollectionComponent (direct instantiation)', () => {
       expect(component.changeMessageSubscription!.closed).toBe(true)
       expect(component.backToCourse!.closed).toBe(true)
       expect(component.navigationMessageSub!.closed).toBe(true)
+      expect(component.updateAssessmentSub!.closed).toBe(true)
     })
   })
 

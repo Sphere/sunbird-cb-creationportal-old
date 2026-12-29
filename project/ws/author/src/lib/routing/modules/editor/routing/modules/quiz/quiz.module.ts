@@ -12,7 +12,6 @@ import { QuizRoutingModule } from './quiz-routing.module'
 
 import { AuthViewerModule } from '@ws/author/src/lib/modules/viewer/viewer.module'
 
-
 import { QuizComponent } from '@ws/author/src/lib/routing/modules/editor/routing/modules/quiz/components/quiz/quiz.component'
 
 import { MatchTheFollowingComponent } from '@ws/author/src/lib/routing/modules/editor/routing/modules/quiz/components/match-the-following/match-the-following.component'
@@ -30,7 +29,7 @@ import { QuizStoreService } from './services/store.service'
 import { OpenPlainCkEditorComponent } from './shared/components/open-plain-ck-editor/open-plain-ck-editor.component'
 
 import { RomanConvertPipe } from '@ws/author/src/lib/routing/modules/editor/routing/modules/quiz/shared/roman-convert.pipe'
-
+import { MatSelectModule } from '@angular/material/select'
 
 @NgModule({
   declarations: [
@@ -42,18 +41,9 @@ import { RomanConvertPipe } from '@ws/author/src/lib/routing/modules/editor/rout
     QuestionEditorSidenavComponent,
     OpenPlainCkEditorComponent,
     RomanConvertPipe,
-
   ],
-  imports: [
-    CommonModule,
-    SharedModule,
-    EditorSharedModule,
-    DragDropModule,
-    QuizRoutingModule,
-    AuthViewerModule,
-
-  ],
+  imports: [MatSelectModule, CommonModule, SharedModule, EditorSharedModule, DragDropModule, QuizRoutingModule, AuthViewerModule],
   exports: [QuizComponent],
   providers: [QuizStoreService],
 })
-export class QuizModule { }
+export class QuizModule {}

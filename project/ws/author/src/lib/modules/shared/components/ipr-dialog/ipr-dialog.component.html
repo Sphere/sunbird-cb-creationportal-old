@@ -1,26 +1,50 @@
-<div class="ipr-wrapper">
-  <div class="ipr-header">
-    <h3 class="ipr-title" i18n>IPR Declaration</h3>
-    <button class="close-button ws-mat-primary-background" (click)="onClose()">
-      <mat-icon>close</mat-icon>
+<div class="ws-dialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6Z" />
+        <path d="m9 12 2 2 4-4" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">IPR Declaration</h2>
+      <p class="ws-dialog__subtitle">Read and agree before you continue</p>
+    </div>
+    <button type="button" class="ws-dialog__close" (click)="onClose()" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
     </button>
+  </header>
+
+  <div class="ws-dialog__body">
+    <p class="ws-dialog__text ipr-body">
+      I hereby declare that my contribution (i.e the complete material in case of new material or any additions / modifications in case of a
+      new version release) does not violate any copyright laws or infringe upon copyrights, trademark or intellectual property rights of
+      clients, vendors or third parties. I further declare that my contribution constitutes my own work, that any sources on which I relied
+      in its creation have been acknowledged and that all necessary permissions are in place wherever permission is required due to the
+      nature or source of the content. Proof of such permission has been submitted along with my contribution as supporting documentation. I
+      understand that I may be held responsible for any third party claims that may arise from any breach of confidentiality or breach of
+      intellectual property rights or breach of copyrights of third party/ies; and that disciplinary actions may be initiated against me by
+      the Company if my work leads to the violation of any copyright or intellectual property rights.
+    </p>
   </div>
 
-  <p class="ipr-body" i18n>
-    I hereby declare that my contribution (i.e the complete material in case of new material or any additions / modifications in case of a
-    new version release) does not violate any copyright laws or infringe upon copyrights, trademark or intellectual property rights of
-    clients, vendors or third parties. I further declare that my contribution constitutes my own work, that any sources on which I relied in
-    its creation have been acknowledged and that all necessary permissions are in place wherever permission is required due to the nature or
-    source of the content. Proof of such permission has been submitted along with my contribution as supporting documentation. I understand
-    that I may be held responsible for any third party claims that may arise from any breach of confidentiality or breach of intellectual
-    property rights or breach of copyrights of third party/ies; and that disciplinary actions may be initiated against me by the Company if
-    my work leads to the violation of any copyright or intellectual property rights.
-  </p>
-
-  <div class="ipr-actions">
-    <button type="button" mat-raised-button class="agree-btn" [mat-dialog-close]="true">
-      <mat-icon class="text-white">check</mat-icon>
-      <span class="text-white agree-text" i18n>I Agree</span>
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--ghost" (click)="onClose()">Cancel</button>
+    <button type="button" class="ws-btn ws-btn--primary agree-btn" cdkFocusInitial [mat-dialog-close]="true">
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M5 12.5l4.5 4.5L19 7.5" />
+      </svg>
+      I Agree
     </button>
-  </div>
+  </footer>
 </div>

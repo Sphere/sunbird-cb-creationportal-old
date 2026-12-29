@@ -34,7 +34,6 @@ import { ActivatedRoute } from '@angular/router'
 
 import { CreateCourseComponent } from '../create-course/create-course.component'
 
-
 @Component({
   standalone: false,
   selector: 'ws-auth-generic',
@@ -66,8 +65,8 @@ export class CreateComponent implements OnInit, OnDestroy {
     { label: '1. Introduction', activeStep: true, completed: false },
     { label: '2. Course Details', activeStep: false, completed: false },
     { label: '3. Course Builder', activeStep: false, completed: false },
-    { label: '4. Course Settings', activeStep: false, completed: false }
-  ];
+    { label: '4. Course Settings', activeStep: false, completed: false },
+  ]
   header: any = 'Course Details'
   @ViewChild(CreateCourseComponent) createCourseCmp?: CreateCourseComponent
   constructor(
@@ -79,7 +78,8 @@ export class CreateComponent implements OnInit, OnDestroy {
     private authInitService: AuthInitService,
     private dialog: MatDialog,
     private route: ActivatedRoute,
-    private formBuilder: FormBuilder) { }
+    private formBuilder: FormBuilder,
+  ) {}
 
   ngOnInit() {
     this.authInitService.creationEntity.forEach(v => {
@@ -104,7 +104,7 @@ export class CreateComponent implements OnInit, OnDestroy {
         this.steps = [
           { label: '1. Self Assessment Details', key: 'AssessmentDetails', activeStep: true, completed: false },
           { label: '2. Self Assessment Builder', key: 'AssessmentBuilder', activeStep: false, completed: false },
-          { label: '3. Self Assessment Settings', key: 'AssessmentSettings', activeStep: false, completed: false }
+          { label: '3. Self Assessment Settings', key: 'AssessmentSettings', activeStep: false, completed: false },
         ]
       }
     })
@@ -128,8 +128,11 @@ export class CreateComponent implements OnInit, OnDestroy {
       case 'publish':
         return this.accessControlSvc.hasRole(PUBLISH_ROLE)
       case 'author':
-        return this.accessControlSvc.hasRole(CREATE_ROLE) || this.accessControlSvc.hasRole(REVIEW_ROLE)
-          || this.accessControlSvc.hasRole(PUBLISH_ROLE)
+        return (
+          this.accessControlSvc.hasRole(CREATE_ROLE) ||
+          this.accessControlSvc.hasRole(REVIEW_ROLE) ||
+          this.accessControlSvc.hasRole(PUBLISH_ROLE)
+        )
       case 'author_create':
         return this.accessControlSvc.hasRole(CREATE_ROLE)
       default:
@@ -203,6 +206,7 @@ export class CreateComponent implements OnInit, OnDestroy {
   // }
 
   createCourseClicked() {
+    this.loaderService.setLabel('Creating the course')
     this.loaderService.changeLoad.next(true)
     const _name = this.createCourseForm.get('name')
     const _purpose = this.createCourseForm.get('purpose')

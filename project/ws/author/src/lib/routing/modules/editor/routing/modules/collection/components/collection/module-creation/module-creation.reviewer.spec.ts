@@ -83,7 +83,16 @@ describe('ModuleCreationComponent (reviewer workflow)', () => {
     }
     router = { navigate: jest.fn(), navigateByUrl: jest.fn(), url: '/author/editor/do_course/collection' }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     initService = {
       backToHomeMessage,
       updateResourceMessage,
@@ -134,7 +143,12 @@ describe('ModuleCreationComponent (reviewer workflow)', () => {
       { startProfanity: jest.fn().mockReturnValue(of({})) } as any,
       snackBar,
       loader,
-      { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) } as any,
+      {
+        canEditCourse: jest.fn().mockReturnValue(true),
+        userId: 'u1',
+        userName: 'User One',
+        hasRole: jest.fn().mockReturnValue(false),
+      } as any,
       { upload: jest.fn().mockReturnValue(of({})) } as any,
       { post: jest.fn().mockReturnValue(of({})) } as any,
       initService,
@@ -375,20 +389,41 @@ describe('ModuleCreationComponent (reviewer workflow)', () => {
 
     it('warns when a resource is in an unpublishable state', async () => {
       await component.contentPublish([resource({ status: 'Draft', reviewerStatus: 'Draft' })])
-      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('not correct'), undefined, { duration: 3000 })
+      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
     })
 
     it('warns when the publish call reports a failure', async () => {
       editorService.publishContent.mockReturnValue(failed())
       await component.contentPublish([resource()])
-      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('not correct'), undefined, { duration: 3000 })
+      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
     })
 
-    it('surfaces the transport error when the publish call rejects', async () => {
+    it('sends the publishing dialog the course as it now is, so it offers Publish Resources again', async () => {
+      editorService.publishContent.mockReturnValue(failed())
+      editorService.readcontentV3.mockReturnValue(of({ identifier: 'do_course', children: [] }))
+      await component.contentPublish([resource()])
+      expect(initService.publishData).toHaveBeenCalledWith({ identifier: 'do_course', children: [] })
+      expect(snackBar.open).not.toHaveBeenCalledWith(expect.stringContaining('retire'), undefined, { duration: 3000 })
+    })
+
+    it('leaves the dialog as it is when that read fails', async () => {
+      editorService.publishContent.mockReturnValue(failed())
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read failed')))
+      await component.contentPublish([resource()])
+      expect(initService.publishData).not.toHaveBeenCalled()
+    })
+
+    it('keeps the publishing dialog open when a publish call rejects, and says what did not go', async () => {
       editorService.publishContent.mockReturnValue(throwError(() => ({ statusText: 'Gateway Timeout' })))
       await component.contentPublish([resource()])
-      expect(dialog.closeAll).toHaveBeenCalled()
-      expect(snackBar.open).toHaveBeenCalledWith('Gateway Timeout', undefined, { duration: 1000 })
+      expect(dialog.closeAll).not.toHaveBeenCalled()
+      expect(snackBar.open).toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
+    })
+
+    it('counts a resource still Processing from an earlier publish as on its way, without publishing it again', async () => {
+      await component.contentPublish([resource({ status: 'Processing' })])
+      expect(editorService.publishContent).not.toHaveBeenCalled()
+      expect(snackBar.open).not.toHaveBeenCalledWith(expect.stringContaining('could not be published'), undefined, { duration: 3000 })
     })
   })
 
@@ -464,6 +499,141 @@ describe('ModuleCreationComponent (reviewer workflow)', () => {
     it('reports a failure when a resource is in an unexpected state', async () => {
       await component.reviewerApproved(meta, [resource({ status: 'Draft', reviewerStatus: 'Draft' })])
       expectNotified(Notify.SAVE_FAIL)
+    })
+  })
+
+  // ------------------------------------------------- the step-by-step loader --
+
+  describe('the step-by-step loader', () => {
+    const steps = () => loader.setStep.mock.calls.map((call: any[]) => `${call[0]}:${call[1]}`)
+    const resource = (over: any = {}) => ({
+      identifier: 'do_res',
+      status: 'Review',
+      parentStatus: 'Review',
+      versionKey: 'vkRes',
+      ...over,
+    })
+
+    describe('sending for review', () => {
+      beforeEach(() => {
+        jest.spyOn(component, 'finalSaveAndRedirect').mockImplementation(() => {})
+        contentService.getUpdatedMeta.mockReturnValue({ contentType: 'Course', status: 'Draft', name: 'My course' })
+      })
+
+      it('lists each resource by name, then the course, and marks each resource off', async () => {
+        contentService.getOriginalMeta.mockReturnValue(
+          course({ status: 'Draft', reviewStatus: 'Draft', children: [child({ status: 'Draft', name: 'Intro video' })] }),
+        )
+        await component.finalCall('acceptConent')
+        expect(loader.startProgress).toHaveBeenCalledWith(
+          'Sending for review',
+          [
+            { id: 'resource-do_res', label: 'Intro video' },
+            { id: 'course', label: 'Sending the course for review' },
+          ],
+          'My course',
+        )
+        expect(steps()).toEqual(['resource-do_res:active', 'resource-do_res:done'])
+        expect(component.finalSaveAndRedirect).toHaveBeenCalled()
+      })
+
+      it('says the course was not sent when a resource fails, instead of closing silently', async () => {
+        editorService.sendToReview.mockReturnValue(failed())
+        contentService.getOriginalMeta.mockReturnValue(
+          course({ status: 'Draft', reviewStatus: 'Draft', children: [child({ status: 'Draft' })] }),
+        )
+        await component.finalCall('acceptConent')
+        expect(steps()).toEqual(['resource-do_res:active', 'resource-do_res:failed'])
+        expect(snackBar.open).toHaveBeenCalledWith(
+          '1 resource could not be sent for review, so the course was not sent. Check it and try again.',
+          'OK',
+          expect.anything(),
+        )
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      })
+
+      it('takes the loader down when saving the course structure fails, instead of leaving it up', async () => {
+        editorService.updateContentV4.mockReturnValue(throwError(() => new Error('boom')))
+        contentService.getOriginalMeta.mockReturnValue(
+          course({
+            status: 'Draft',
+            reviewStatus: 'Draft',
+            children: [child({ identifier: 'do_unit', contentType: 'CourseUnit', children: [child({ status: 'Draft' })] })],
+          }),
+        )
+        await component.finalCall('acceptConent')
+        expect(component.finalSaveAndRedirect).not.toHaveBeenCalled()
+        expect(loader.setStep).toHaveBeenLastCalledWith('course', 'failed')
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+        expect(snackBar.openFromComponent).toHaveBeenCalled()
+      })
+    })
+
+    describe('the course step', () => {
+      const updated = () => ({ identifier: 'do_course', status: 'Draft', versionKey: 'vk' }) as any
+
+      it('is marked running, then done', async () => {
+        component.contents = [{ identifier: 'do_course' }, { identifier: 'do_other' }] as any
+        component.finalSaveAndRedirect(updated())
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(steps()).toEqual(['course:active', 'course:done'])
+      })
+
+      it('is marked failed when the course could not be marked in review', async () => {
+        editorService.updateContentWithFewFields.mockReturnValue(failed())
+        component.finalSaveAndRedirect(updated())
+        await new Promise(resolve => setTimeout(resolve, 0))
+        expect(steps()).toEqual(['course:active', 'course:failed'])
+      })
+
+      it('is marked failed when sending the course fails', () => {
+        editorService.sendToReview.mockReturnValue(throwError(() => ({ status: 500 })))
+        component.finalSaveAndRedirect(updated())
+        expect(steps()).toEqual(['course:active', 'course:failed'])
+      })
+    })
+
+    describe('publishing', () => {
+      it('lists the resources by name and marks them off', async () => {
+        contentService.getOriginalMeta.mockReturnValue(course({ name: 'My course', children: [child({ name: 'Intro video' })] }))
+        await component.contentPublish([resource({ reviewerStatus: 'Reviewed' })])
+        expect(loader.startProgress).toHaveBeenCalledWith(
+          'Publishing the course',
+          [{ id: 'resource-do_res', label: 'Intro video' }],
+          'My course',
+        )
+        expect(steps()).toEqual(['resource-do_res:active', 'resource-do_res:done'])
+      })
+
+      it('takes the loader down and says why when there is nothing to publish', async () => {
+        await component.contentPublish([])
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+        expect(snackBar.open).toHaveBeenCalledWith('This course has no resources to publish.', 'OK', expect.anything())
+      })
+    })
+
+    describe('sending to the publisher', () => {
+      const parent = { identifier: 'do_course', versionKey: 'vkCourse', name: 'My course' } as any
+
+      it('marks the resources off, then the course', async () => {
+        contentService.getOriginalMeta.mockReturnValue(course({ children: [child({ name: 'Intro video' })] }))
+        await component.reviewerApproved(parent, [resource({ reviewerStatus: 'InReview' })])
+        expect(loader.startProgress).toHaveBeenCalledWith(
+          'Sending to the publisher',
+          [
+            { id: 'resource-do_res', label: 'Intro video' },
+            { id: 'course', label: 'Marking the course as reviewed' },
+          ],
+          'My course',
+        )
+        expect(steps()).toEqual(['resource-do_res:active', 'resource-do_res:done', 'course:active', 'course:done'])
+      })
+
+      it('takes the loader down and says why when there is nothing to send', async () => {
+        await component.reviewerApproved(parent, [])
+        expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+        expect(snackBar.open).toHaveBeenCalledWith('This course has no resources to send to the publisher.', 'OK', expect.anything())
+      })
     })
   })
 })

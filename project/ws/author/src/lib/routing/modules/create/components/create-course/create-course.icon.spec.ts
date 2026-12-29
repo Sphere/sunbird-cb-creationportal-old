@@ -16,8 +16,18 @@ describe('CreateCourseComponent (app icon and helpers)', () => {
     const mocks: any = {
       snackBar: { openFromComponent: jest.fn(), open: jest.fn() },
       svc: { createV2: jest.fn().mockReturnValue(of({ identifier: 'do_new' })), createForum: jest.fn().mockReturnValue(of({})) },
-      router: { navigateByUrl: jest.fn() },
-      loaderService: { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() },
+      router: { navigateByUrl: jest.fn().mockResolvedValue(true) },
+      loaderService: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        addSteps: jest.fn(),
+        progress: { value: null },
+        changeLoadState: jest.fn(),
+        startProgress: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        handOff: jest.fn(),
+      },
       dialog: { open: jest.fn().mockReturnValue({ afterClosed: () => afterClosed.asObservable() }) },
       authInitService: { creationEntity: [], uploadData: jest.fn() },
       accessControlSvc: { locale: 'en', userId: 'u1', userName: 'User One' },
@@ -26,7 +36,16 @@ describe('CreateCourseComponent (app icon and helpers)', () => {
         instanceConfig: { logos: { defaultContent: 'default.png' } },
         userProfile: { userId: 'u1', userName: 'User One' },
       },
-      loader: { changeLoad: { next: jest.fn() } },
+      loader: {
+        changeLoad: { next: jest.fn() },
+        setLabel: jest.fn(),
+        startProgress: jest.fn(),
+        addSteps: jest.fn(),
+        setStep: jest.fn(),
+        endProgress: jest.fn(),
+        handOff: jest.fn(),
+        progress: { value: null },
+      },
       http: { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) },
       route: { queryParams: of({}) },
       uploadService: { upload: jest.fn().mockReturnValue(of({ name: 'ok', artifactUrl: 'https://cdn/bucket/i.png' })) },
@@ -159,13 +178,23 @@ describe('CreateCourseComponent (app icon and helpers)', () => {
       expect(mocks.authInitService.uploadData).toHaveBeenCalledWith('thumbnail')
     })
 
+    it('uploads nothing when the cropper is cancelled or closed', () => {
+      const { component, mocks } = build()
+      ready(component)
+      component.uploadAppIcon(imageFile())
+      afterClosed.next(undefined)
+      expect(mocks.http.post).not.toHaveBeenCalled()
+      expect(mocks.uploadService.upload).not.toHaveBeenCalled()
+      expect(mocks.loader.changeLoad.next).not.toHaveBeenCalledWith(true)
+    })
+
     it('surfaces the message when the upload returns an error payload', () => {
       const { component, mocks } = build()
       mocks.uploadService.upload.mockReturnValue(of({ name: 'Error', message: 'too big' }))
       ready(component)
       component.uploadAppIcon(imageFile())
       afterClosed.next(cropped())
-      expect(mocks.snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 2000 })
+      expect(mocks.snackBar.open).toHaveBeenCalledWith('too big', undefined, { duration: 4000 })
     })
 
     it('notifies a failure when the upload rejects', () => {

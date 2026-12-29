@@ -11,6 +11,19 @@
       >
     </div>
   </div>
+  @if (collection) {
+    <header class="toc-head">
+      <p class="toc-head__eyebrow">{{ isSelfAssessment ? 'Self assessment contents' : 'Course contents' }}</p>
+      <h2 class="toc-head__title" [title]="collection.title">{{ collection.title }}</h2>
+      <p class="toc-head__meta">
+        {{ queue.length }}
+        {{ isSelfAssessment ? (queue.length === 1 ? 'level' : 'levels') : queue.length === 1 ? 'resource' : 'resources' }}
+        @if (currentPosition) {
+          <span aria-hidden="true">·</span> Viewing {{ currentPosition }} of {{ queue.length }}
+        }
+      </p>
+    </header>
+  }
   <section *ngIf="!collection">
     <div *ngIf="errorWidgetData?.widgetData?.errorType" [wsResolverWidget]="errorWidgetData"></div>
   </section>
@@ -49,8 +62,6 @@
       <mat-nested-tree-node *matTreeNodeDef="let node; when: hasNestedChild">
         <li>
           <div [ngClass]="{ 'mat-toolbar': pathSet.has(node.identifier) }" class="module-border">
-            <!-- <ws-widget-display-content-type-icon class="flex" [displayContentType]="node?.type">
-            </ws-widget-display-content-type-icon> -->
             <div class="mt-1 mb-2">
               <span
                 [ngClass]="{ 'content-active': pathSet.has(node.identifier) }"
@@ -92,9 +103,29 @@
 
 <!-- Loading Template -->
 <ng-template #Loading>
-  <div *ngIf="!isErrorOccurred" class="flex flex-center">
-    <mat-spinner></mat-spinner>
-  </div>
+  @if (!isErrorOccurred) {
+    <!-- The contents list as it loads: each item a title, then its type icon and duration,
+         and every third one the round stat badges a quiz or assessment shows. -->
+    <ws-skeleton-group class="toc-skeleton" label="Loading the contents…" i18n-label>
+      @for (row of [1, 2, 3, 4, 5, 6]; track row) {
+        <div class="toc-skeleton-item">
+          <ws-skeleton shape="line" [width]="row % 2 ? '38%' : '52%'" height="18px" />
+          @if (row % 3 === 0) {
+            <div class="toc-skeleton-stats">
+              <ws-skeleton shape="circle" height="88px" />
+              <ws-skeleton shape="circle" height="88px" />
+              <ws-skeleton shape="circle" height="88px" />
+            </div>
+          } @else {
+            <div class="toc-skeleton-meta">
+              <ws-skeleton shape="line" width="22px" height="22px" radius="4px" />
+              <ws-skeleton shape="line" width="44px" height="14px" />
+            </div>
+          }
+        </div>
+      }
+    </ws-skeleton-group>
+  }
   <div *ngIf="isErrorOccurred" class="flex flex-center">
     <h2 i18n class="mat-sub-heading">Unsupported Collection Type</h2>
   </div>
@@ -157,8 +188,6 @@
   <div class="resource-container" [ngClass]="{ 'content-active-bg': pathSet.has(content.identifier) }">
     <!-- <img i18n-alt alt="thumbnail" class="viewer-toc-thumbnail align-self-start margin-auto mat-app-background"
       [src]="content.thumbnailUrl" [wsUtilsDefaultThumbnail]="defaultThumbnail" /> -->
-    <!--  <ws-widget-display-content-type-icon class="flex margin-left-xs" [displayContentType]="content?.type">
-    </ws-widget-display-content-type-icon> -->
     <div class="resource-meta width-expand">
       <a [ngClass]="{ 'content-active': pathSet.has(content.identifier) }" [routerLink]="content.viewerUrl" queryParamsHandling="preserve">
         <p class="toc-item-title margin-remove">{{ content?.title }}</p>
@@ -167,16 +196,19 @@
         <div [ngSwitch]="content.mimeType">
           <div class="flex items-center type-row" *ngSwitchCase="'application/pdf'">
             <mat-icon class="type-icon" aria-hidden="true">picture_as_pdf</mat-icon>
+            <span class="type-name">PDF</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>
           <div class="flex items-center type-row" *ngSwitchCase="'audio/mpeg'">
             <mat-icon class="type-icon" aria-hidden="true">headset</mat-icon>
+            <span class="type-name">Audio</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>
           <div class="flex items-center type-row" *ngSwitchCase="'video/mp4'">
             <mat-icon class="type-icon" aria-hidden="true">play_circle_outline</mat-icon>
+            <span class="type-name">Video</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>
@@ -208,6 +240,7 @@
           </div>
           <div class="flex items-center type-row" *ngSwitchCase="'text/x-url'">
             <mat-icon class="type-icon" aria-hidden="true">link</mat-icon>
+            <span class="type-name">Link</span>
             <span *ngIf="content?.duration > 0">{{ content?.duration | pipeDurationTransform: 'hms' }}</span>
             <span *ngIf="content?.duration === '0'">{{ content?.duration }}</span>
           </div>

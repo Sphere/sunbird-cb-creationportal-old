@@ -178,6 +178,16 @@ describe('CollectionStoreService (create + hierarchy)', () => {
       await service.createChildOrSibling('upload', treeNode({ id: 1 }), undefined, 'below', {})
       expect('entryPoint' in editorService.createAndReadContentV2.mock.calls[0][0]).toBe(false)
       expect('packageType' in editorService.createAndReadContentV2.mock.calls[0][0]).toBe(false)
+      expect('competencyInfo' in editorService.createAndReadContentV2.mock.calls[0][0]).toBe(false)
+    })
+
+    it('creates a self assessment level child with its competencyInfo', async () => {
+      const competencyInfo = [{ id: '42', name: 'Immunisation', levels: [{ level: 1, name: 'Basic' }] }]
+      await service.createChildOrSibling('upload', treeNode({ id: 1 }), undefined, 'below', {
+        topicName: 'Level 1 : Basic',
+        competencyInfo,
+      })
+      expect(editorService.createAndReadContentV2.mock.calls[0][0].competencyInfo).toEqual(competencyInfo)
     })
 
     // getModuleRequest() walks this.parentData.children while assembling the

@@ -22,6 +22,35 @@ import { NOTIFICATION_TIME } from '../../../../constants/constant'
 
 import { MatSnackBarRef } from '@angular/material/snack-bar'
 
+const CONFIRM_LABELS: Record<string, string> = {
+  delete: 'Delete',
+  deleteAudio: 'Delete',
+  deleteQues: 'Delete',
+  deleteModulepg: 'Delete',
+  deleteVideoQuestion: 'Delete',
+  deleteTreeNode: 'Remove',
+  unpublish: 'Unpublish',
+  restoreDeleted: 'Restore',
+  retrieveParent: 'Retrieve',
+  retrieveChild: 'Retrieve',
+  uploadFile: 'Upload',
+  discardCertificate: 'Discard',
+  changeCertificateDesign: 'Choose another',
+  skip: 'Skip',
+  dialog: 'Continue',
+}
+
+const DESTRUCTIVE = new Set([
+  'delete',
+  'deleteAudio',
+  'deleteQues',
+  'deleteModulepg',
+  'deleteVideoQuestion',
+  'deleteTreeNode',
+  'unpublish',
+  'discardCertificate',
+])
+
 @Component({
   standalone: false,
   selector: 'ws-auth-confirm-dialog',
@@ -52,6 +81,21 @@ export class ConfirmDialogComponent implements OnInit {
     private snackBar: MatSnackBar,
     private formBuilder: FormBuilder,
   ) {}
+
+  /** The confirmation this dialog asks for, whether it came as a string or as { type }. */
+  get kind(): string {
+    return typeof this.data === 'string' ? this.data : (this.data && this.data.type) || ''
+  }
+
+  /** The confirm button names the action, instead of a bare "Yes". */
+  get confirmLabel(): string {
+    return CONFIRM_LABELS[this.kind] || 'Continue'
+  }
+
+  /** Destructive actions get the red button and icon. */
+  get isDestructive(): boolean {
+    return DESTRUCTIVE.has(this.kind)
+  }
 
   ngOnInit() {
     if (this.data.type === 'editAssessment') {

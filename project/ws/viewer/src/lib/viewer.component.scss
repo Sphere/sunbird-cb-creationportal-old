@@ -42,9 +42,10 @@
   line-height: normal;
 }
 .viewer-sidenav-container {
-  height: calc(100vh - 56px);
+  height: calc(100vh - 80px);
   &.with-review-bar {
-    height: calc(100vh - 104px);
+    // The 80px top bar plus the 48px review bar.
+    height: calc(100vh - 128px);
   }
 }
 
@@ -75,4 +76,13 @@
 
 .sidenavContent::-webkit-scrollbar {
   width: 6px !important;
+}
+
+// Shimmer while the viewer loads the content.
+.viewer-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1100px;
+  padding: 24px;
 }

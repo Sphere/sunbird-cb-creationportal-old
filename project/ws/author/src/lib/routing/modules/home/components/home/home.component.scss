@@ -54,7 +54,7 @@
   padding-top: 0px !important;
 }
 
-::ng-deep .mat-expansion-panel-body {
+:host ::ng-deep .mat-expansion-panel-body {
   padding: 0 24px 8px !important;
 }
 
@@ -62,7 +62,7 @@
   height: 40px;
 }
 
-.margin-bottom-xxs{
+.margin-bottom-xxs {
   margin-bottom: 4px;
 }
 

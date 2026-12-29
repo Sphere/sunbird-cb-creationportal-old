@@ -126,8 +126,23 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
     router = { navigateByUrl: jest.fn(), navigate: jest.fn(), url: '/author/editor/do_course/collection' }
     profanityService = { startProfanity: jest.fn().mockReturnValue(of({})) }
     snackBar = { open: jest.fn(), openFromComponent: jest.fn() }
-    loader = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
-    accessService = { userId: 'u1', userName: 'User One', hasRole: jest.fn().mockReturnValue(false) }
+    loader = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+      hold: jest.fn(() => jest.fn()),
+    }
+    accessService = {
+      canEditCourse: jest.fn().mockReturnValue(true),
+      userId: 'u1',
+      userName: 'User One',
+      hasRole: jest.fn().mockReturnValue(false),
+    }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'a.pdf' })) }
     http = { post: jest.fn().mockReturnValue(of({ result: { identifier: 'asset_1' } })) }
     initService = {
@@ -257,6 +272,93 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       expect(actionSpy).not.toHaveBeenCalled()
     })
 
+    it('keeps the card up until the course is read, then closes it before the review opens', async () => {
+      const release = jest.fn()
+      loader.hold.mockReturnValue(release)
+      const order: string[] = []
+      loader.changeLoad.next.mockImplementation((on: boolean) => order.push(on ? 'on' : 'off'))
+      jest.spyOn(component, 'action').mockImplementation(() => {
+        order.push('push')
+      })
+      component.isSettingsPage = true
+      await component.saves('save')
+      await Promise.resolve()
+      expect(loader.setLabel).toHaveBeenCalledWith('Opening the review')
+      expect(loader.hold).toHaveBeenCalled()
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(order).toEqual(['on', 'off', 'push'])
+    })
+
+    it('says it failed, instead of waiting for ever, when the course cannot be read', async () => {
+      const release = jest.fn()
+      loader.hold.mockReturnValue(release)
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = true
+      await component.saves('save')
+      await Promise.resolve()
+      expect(actionSpy).not.toHaveBeenCalled()
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'FAIL' } }))
+    })
+
+    it('does not run the whole save again after a settings save (it used to read the course twice more)', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = true
+      await component.saves('save')
+      expect(actionSpy).not.toHaveBeenCalledWith('save')
+      expect(component.showResource).toBe(true)
+    })
+
+    it('does not save again after a save outside the settings page', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
+      const actionSpy = jest.spyOn(component, 'action')
+      component.isSettingsPage = false
+      await component.saves('save')
+      expect(actionSpy).not.toHaveBeenCalled()
+      expect(component.showResource).toBe(true)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: Notify.SAVE_SUCCESS },
+        duration: expect.any(Number),
+      })
+    })
+
+    it('says it is up to date, instead of calling itself for ever, when Save has nothing to save', async () => {
+      const savesSpy = jest.spyOn(component, 'saves')
+      component.isSettingsPage = false
+      component.action('save')
+      await Promise.resolve()
+      expect(savesSpy).toHaveBeenCalledTimes(1)
+      expect(component.showResource).toBe(true)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), {
+        data: { type: Notify.UP_TO_DATE },
+        duration: expect.any(Number),
+      })
+    })
+
+    it('still runs the next action after a save elsewhere', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = false
+      await component.saves('next')
+      expect(actionSpy).toHaveBeenCalledWith('next')
+    })
+
+    it('says the save failed, and saves nothing, when the version cannot be read', async () => {
+      contentService.upDatedContent = { do_course: { name: 'changed' } }
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      const triggerSaves = jest.spyOn(component, 'triggerSaves')
+      await component.saves()
+      expect(triggerSaves).not.toHaveBeenCalled()
+      expect(loader.changeLoad.next).toHaveBeenLastCalledWith(false)
+      expect(snackBar.openFromComponent).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ data: { type: 'SAVE_FAIL' } }))
+    })
+
     it('reads the current version before saving a non-CourseUnit', async () => {
       contentService.upDatedContent = { do_course: { name: 'changed' } }
       jest.spyOn(component, 'triggerSaves').mockReturnValue(of({}) as any)
@@ -324,6 +426,39 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
   // ---------------------------------------------------------- triggerSaves() --
 
   describe('triggerSaves', () => {
+    it('only refreshes the course after a resource save outside the settings page', async () => {
+      const course = { identifier: 'do_course', versionKey: 'vk2', children: [] }
+      editorService.readcontentV3.mockReturnValue(of(course))
+      const actionSpy = jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = false
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'r' } }
+      await component.triggerSaves().toPromise()
+      expect(loader.setLabel).not.toHaveBeenCalledWith('Opening the review')
+      expect(loader.hold).not.toHaveBeenCalled()
+      expect(loader.changeLoad.next).not.toHaveBeenCalled()
+      expect(component.courseData).toBe(course)
+      expect(contentService.resetOriginalMetaWithHierarchy).toHaveBeenCalledWith(course)
+      expect(actionSpy).not.toHaveBeenCalled()
+    })
+
+    it('keeps the saved course when the refresh after a resource save fails', async () => {
+      editorService.readcontentV3.mockReturnValue(throwError(() => new Error('read')))
+      component.isSettingsPage = false
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'r' } }
+      await component.triggerSaves().toPromise()
+      expect(contentService.upDatedContent).toEqual({})
+      expect(snackBar.openFromComponent).not.toHaveBeenCalled()
+    })
+
+    it('opens the review after a resource save on the settings page', async () => {
+      jest.spyOn(component, 'action').mockImplementation(() => {})
+      component.isSettingsPage = true
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'r' } }
+      await component.triggerSaves().toPromise()
+      expect(loader.setLabel).toHaveBeenCalledWith('Opening the review')
+      expect(component.action).toHaveBeenCalledWith('push')
+    })
+
     it('adds a synthetic root node when no changed node is the root', async () => {
       // The selected content itself has no pending edits, so the save falls through
       // to the hierarchy endpoint.
@@ -407,6 +542,158 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       await component.triggerSaves().toPromise()
       const [body] = editorService.updateNewContentV3.mock.calls[0]
       expect(body.request.content.competencies_v1[0].competencyName).toBe('Comp')
+    })
+
+    it('saves a self assessment root that does not change its competency', async () => {
+      // A root save without a competency pick carries no entity; reading its entityId threw.
+      component.isSelfAssessment = true
+      contentService.upDatedContent = { do_course: { category: 'Resource', name: 'Renamed' } }
+      await component.triggerSaves().toPromise()
+      const [body] = editorService.updateNewContentV3.mock.calls[0]
+      expect(body.request.content.name).toBe('Renamed')
+      expect(body.request.content).not.toHaveProperty('competencies_v1')
+    })
+
+    it('leaves an already-flattened competency list as it is', async () => {
+      component.isSelfAssessment = true
+      const flattened = [{ competencyName: 'Comp', competencyId: '42' }]
+      contentService.upDatedContent = { do_course: { category: 'Resource', competencies_v1: flattened } }
+      await component.triggerSaves().toPromise()
+      expect(editorService.updateNewContentV3.mock.calls[0][0].request.content.competencies_v1).toEqual(flattened)
+    })
+
+    describe('competencyInfo on a self assessment root save', () => {
+      const children = [
+        { identifier: 'do_l1', name: 'Level 1 : Basic' },
+        { identifier: 'do_l3', name: 'Level 3 : Expert' },
+      ]
+      const competencies_v1 = JSON.stringify([{ competencyName: 'Comp', competencyId: '42' }])
+      const info = (levels: unknown[], competency = { id: '42', name: 'Comp' }) => [{ ...competency, levels }]
+      const expected = info([
+        { level: 1, name: 'Basic', identifier: 'do_l1' },
+        { level: 3, name: 'Expert', identifier: 'do_l3' },
+      ])
+      const sent = () => editorService.updateNewContentV3.mock.calls[0][0].request.content
+
+      beforeEach(() => {
+        component.isSelfAssessment = true
+        storeService.parentNode = ['do_course']
+        component.courseData = { identifier: 'do_course', lang: 'en', children, competencies_v1 } as any
+        contentService.upDatedContent = { do_course: { category: 'Resource', name: 'Renamed' } }
+      })
+
+      it('adds competencyInfo (an array of objects) to a self assessment saved without it', async () => {
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(expected)
+        // competencies_v1 is left exactly as it was: this save does not send it at all.
+        expect(sent()).not.toHaveProperty('competencies_v1')
+      })
+
+      it('replaces a stored value that no longer matches the children', async () => {
+        component.courseData.competencyInfo = info([{ level: 2, name: 'Basic', identifier: 'do_l1' }])
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(expected)
+      })
+
+      it('keeps the competency name already recorded for the same competency (content language)', async () => {
+        component.courseData.competencyInfo = info([{ level: 1, name: 'Basic', identifier: 'do_l1' }], { id: '42', name: 'तुलना' })
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(
+          info(
+            [
+              { level: 1, name: 'Basic', identifier: 'do_l1' },
+              { level: 3, name: 'Expert', identifier: 'do_l3' },
+            ],
+            { id: '42', name: 'तुलना' },
+          ),
+        )
+      })
+
+      it('does not resend a value whose only difference from competencies_v1 is the recorded name', async () => {
+        component.courseData.competencyInfo = info(expected[0].levels, { id: '42', name: 'तुलना' })
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('reads a stored value that arrives as a JSON string', async () => {
+        component.courseData.competencyInfo = JSON.stringify(expected)
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('does not resend a value that is already right', async () => {
+        component.courseData.competencyInfo = expected
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('follows a competency picked in this save', async () => {
+        contentService.upDatedContent = { do_course: { category: 'Resource', competencies_v1: { name: 'New', entityId: 7 } } }
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(
+          info(
+            [
+              { level: 1, name: 'Basic', identifier: 'do_l1' },
+              { level: 3, name: 'Expert', identifier: 'do_l3' },
+            ],
+            { id: '7', name: 'New' },
+          ),
+        )
+      })
+
+      it('leaves a course that is not a self assessment alone', async () => {
+        component.isSelfAssessment = false
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('only touches the root, not a level child being saved', async () => {
+        storeService.parentNode = ['do_other']
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('sends nothing when the root names no competency', async () => {
+        component.courseData.competencies_v1 = undefined
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('records the competency with no levels when no child has a level name', async () => {
+        component.courseData.children = [{ identifier: 'do_x', name: 'Assessment' }]
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(info([]))
+      })
+
+      it('keeps a stored (backfilled) level for a child whose name shows no level', async () => {
+        component.courseData.children = [...children, { identifier: 'do_l2', name: 'Diagnostic Testing' }]
+        component.courseData.competencyInfo = info([
+          { level: 1, name: 'Basic', identifier: 'do_l1' },
+          { level: 2, name: 'Diagnostic Testing', identifier: 'do_l2' },
+          { level: 3, name: 'Expert', identifier: 'do_l3' },
+        ])
+        await component.triggerSaves().toPromise()
+        expect(sent()).not.toHaveProperty('competencyInfo')
+      })
+
+      it('drops the stored level of a child that is no longer there', async () => {
+        component.courseData.competencyInfo = info([
+          { level: 1, name: 'Basic', identifier: 'do_l1' },
+          { level: 2, name: 'Gone', identifier: 'do_gone' },
+          { level: 3, name: 'Expert', identifier: 'do_l3' },
+        ])
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(expected)
+      })
+
+      it('reads hand-typed level names such as "L1 ..." and "Level 3-..."', async () => {
+        component.courseData.children = [
+          { identifier: 'do_l1', name: 'L1 Basic' },
+          { identifier: 'do_l3', name: 'Level 3-Expert' },
+        ]
+        await component.triggerSaves().toPromise()
+        expect(sent().competencyInfo).toEqual(expected)
+      })
     })
 
     it('stringifies a numeric duration, including zero', async () => {
@@ -1107,6 +1394,26 @@ describe('ModuleCreationComponent (save / review / publish pipeline)', () => {
       withStatus('Unknown')
       expect(component.getMessage('success')).toBe('')
       expect(component.getMessage('failure')).toBe('')
+    })
+  })
+
+  describe('selfAssessmentLevel (the "Level N" shown above a level\'s questions)', () => {
+    it('takes the level from the child name', () => {
+      expect(component.selfAssessmentLevel({ name: 'Level 3 : Expert', index: 2 })).toBe(3)
+    })
+
+    it('falls back to the position for a child without a level name', () => {
+      expect(component.selfAssessmentLevel({ name: 'Assessment', index: 2 })).toBe(2)
+    })
+
+    it('uses the stored map before the position for a child without a level name', () => {
+      component.courseData = { competencyInfo: [{ id: '1', name: 'C', levels: [{ level: 4, name: 'X', identifier: 'do_x' }] }] } as any
+      expect(component.selfAssessmentLevel({ identifier: 'do_x', name: 'Assessment', index: 2 })).toBe(4)
+      expect(component.selfAssessmentLevel({ identifier: 'do_y', name: 'Assessment', index: 2 })).toBe(2)
+    })
+
+    it('copes with no content selected', () => {
+      expect(component.selfAssessmentLevel(undefined)).toBeUndefined()
     })
   })
 })

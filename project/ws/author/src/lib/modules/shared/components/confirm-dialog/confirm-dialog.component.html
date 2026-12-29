@@ -1,33 +1,37 @@
-<!-- ══ Info / Acknowledgement messages (Ok only) ══════════════════════════ -->
+<!-- ══ Information (one button) ══════════════════════════════════════════ -->
 <ng-container *ngIf="data === 'transcodeMessage' || data === 'publishMessage' || data === 'directPublishMessage'">
-  <div class="cd-header">
-    <span class="cd-header-icon cd-header-icon--info">
-      <mat-icon aria-hidden="true">info</mat-icon>
-    </span>
-    <div>
-      <h2 mat-dialog-title class="cd-title" i18n>Information</h2>
-      <p class="cd-subtitle" i18n>Please read before continuing</p>
+  <div class="ws-dialog">
+    <header class="ws-dialog__header">
+      <span class="ws-dialog__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" />
+        </svg>
+      </span>
+      <div class="ws-dialog__titles">
+        <h2 mat-dialog-title class="ws-dialog__title">Before you continue</h2>
+      </div>
+    </header>
+    <div class="ws-dialog__body">
+      <p class="ws-dialog__text" *ngIf="data === 'transcodeMessage'">
+        Video content takes some time to reflect after upload, depending on the size of the video. You can return later to this content to
+        take further actions.
+      </p>
+      <p class="ws-dialog__text" *ngIf="data === 'publishMessage'">
+        Updated content may take between 5 to 30 minutes to take effect. You may also need to reload the page to view the changes.
+      </p>
+      <p class="ws-dialog__text" *ngIf="data === 'directPublishMessage'">
+        As you are a publisher, content will be published directly. Updated content may take between 5 to 30 minutes to take effect. You may
+        also need to reload the page.
+      </p>
     </div>
+    <footer class="ws-dialog__footer">
+      <button type="button" class="ws-btn ws-btn--primary" cdkFocusInitial [mat-dialog-close]="true">Got it</button>
+    </footer>
   </div>
-  <mat-dialog-content class="cd-content">
-    <p class="cd-message" *ngIf="data === 'transcodeMessage'" i18n>
-      Video content takes some time to reflect after upload, depending on the size of the video. You can return later to this content to
-      take further actions.
-    </p>
-    <p class="cd-message" *ngIf="data === 'publishMessage'" i18n>
-      Updated content may take between 5 to 30 minutes to take effect. You may also need to reload the page to view the changes.
-    </p>
-    <p class="cd-message" *ngIf="data === 'directPublishMessage'" i18n>
-      As you are a publisher, content will be published directly. Updated content may take between 5 to 30 minutes to take effect. You may
-      also need to reload the page.
-    </p>
-  </mat-dialog-content>
-  <mat-dialog-actions class="cd-actions">
-    <button mat-flat-button class="cd-btn-confirm" [mat-dialog-close]="true" i18n>Got it</button>
-  </mat-dialog-actions>
 </ng-container>
 
-<!-- ══ Destructive / Confirmation messages (No / Yes) ═══════════════════ -->
+<!-- ══ Confirmation (Cancel / the action) ══════════════════════════════════ -->
 <ng-container
   *ngIf="
     data === 'delete' ||
@@ -47,63 +51,67 @@
     data?.type === 'deleteVideoQuestion'
   "
 >
-  <div class="cd-header">
-    <span class="cd-header-icon cd-header-icon--danger">
-      <mat-icon aria-hidden="true">error_outline</mat-icon>
-    </span>
-    <div>
-      <h2 mat-dialog-title class="cd-title" i18n>Confirm Action</h2>
-      <p class="cd-subtitle" i18n>This action cannot be undone</p>
+  <div class="ws-dialog">
+    <header class="ws-dialog__header">
+      <span class="ws-dialog__icon" [class.ws-dialog__icon--danger]="isDestructive" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v4.5M12 16h.01" />
+        </svg>
+      </span>
+      <div class="ws-dialog__titles">
+        <h2 mat-dialog-title class="ws-dialog__title">Are you sure?</h2>
+      </div>
+      <button type="button" class="ws-dialog__close" mat-dialog-close aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </header>
+
+    <div class="ws-dialog__body">
+      <p class="ws-dialog__text">
+        <ng-container *ngIf="data === 'skip'">Are you sure you want to skip the review checklist?</ng-container>
+        <ng-container *ngIf="data === 'delete'">Are you sure you want to delete this item?</ng-container>
+        <ng-container *ngIf="data === 'restoreDeleted'"
+          >Are you sure you want to restore it by moving the content and all its children to Draft state?</ng-container
+        >
+        <ng-container *ngIf="data === 'deleteTreeNode'">Are you sure you want to remove the mapping?</ng-container>
+        <ng-container *ngIf="data === 'dialog'"
+          >Selecting this option will discard pre-entered data of other options. Do you wish to continue?</ng-container
+        >
+        <ng-container *ngIf="data === 'unpublish'">Are you sure you want to unpublish this item?</ng-container>
+        <ng-container *ngIf="data === 'retrieveParent'">Are you sure you want to retrieve this content and all its children?</ng-container>
+        <ng-container *ngIf="data === 'retrieveChild'">Are you sure you want to retrieve this content?</ng-container>
+        <ng-container *ngIf="data === 'uploadFile'">This will override the questions already present. Do you want to upload?</ng-container>
+        <ng-container *ngIf="data === 'deleteAudio'">Are you sure you want to delete the audio file attached for this page?</ng-container>
+        <ng-container *ngIf="data === 'discardCertificate'"
+          >Close without attaching? The changes you have made to this certificate will be lost.</ng-container
+        >
+        <ng-container *ngIf="data === 'changeCertificateDesign'"
+          >Choose a different design? The changes you have made to this one will be lost.</ng-container
+        >
+        <ng-container *ngIf="data?.type === 'deleteQues'">Are you sure you want to delete Quiz&#8209;{{ data.index }}?</ng-container>
+        <ng-container *ngIf="data?.type === 'deleteModulepg'">Are you sure you want to delete Page&#8209;{{ data.index }}?</ng-container>
+        <ng-container *ngIf="data?.type === 'deleteVideoQuestion'"
+          >Are you sure you want to delete this Question&#8209;{{ data.index }}?</ng-container
+        >
+      </p>
     </div>
-    <button mat-icon-button class="cd-close" mat-dialog-close aria-label="Close">
-      <mat-icon>close</mat-icon>
-    </button>
+
+    <footer class="ws-dialog__footer">
+      <button type="button" class="ws-btn ws-btn--ghost" cdkFocusInitial mat-dialog-close>Cancel</button>
+      <button
+        type="button"
+        class="ws-btn"
+        [class.ws-btn--danger]="isDestructive"
+        [class.ws-btn--primary]="!isDestructive"
+        [mat-dialog-close]="true"
+      >
+        {{ confirmLabel }}
+      </button>
+    </footer>
   </div>
-
-  <mat-dialog-content class="cd-content">
-    <p class="cd-message">
-      <ng-container i18n *ngIf="data === 'skip'">Are you sure you want to skip the review checklist?</ng-container>
-      <ng-container i18n *ngIf="data === 'delete'">Are you sure you want to delete this item?</ng-container>
-      <ng-container i18n *ngIf="data === 'restoreDeleted'"
-        >Are you sure you want to restore it by moving the content and all its children to Draft state?</ng-container
-      >
-      <ng-container i18n *ngIf="data === 'deleteTreeNode'">Are you sure you want to remove the mapping?</ng-container>
-      <ng-container i18n *ngIf="data === 'dialog'"
-        >Selecting this option will discard pre-entered data of other options. Do you wish to continue?</ng-container
-      >
-      <ng-container i18n *ngIf="data === 'unpublish'">Are you sure you want to unpublish this item?</ng-container>
-      <ng-container i18n *ngIf="data === 'retrieveParent'"
-        >Are you sure you want to retrieve this content and all its children?</ng-container
-      >
-      <ng-container i18n *ngIf="data === 'retrieveChild'">Are you sure you want to retrieve this content?</ng-container>
-      <ng-container i18n *ngIf="data === 'uploadFile'"
-        >This will override the questions already present. Do you want to upload?</ng-container
-      >
-      <ng-container i18n *ngIf="data === 'deleteAudio'"
-        >Are you sure you want to delete the audio file attached for this page?</ng-container
-      >
-      <ng-container i18n *ngIf="data === 'discardCertificate'"
-        >Close without attaching? The changes you have made to this certificate will be lost.</ng-container
-      >
-      <ng-container i18n *ngIf="data === 'changeCertificateDesign'"
-        >Choose a different design? The changes you have made to this one will be lost.</ng-container
-      >
-      <ng-container *ngIf="data?.type === 'deleteQues'">
-        <span i18n>Are you sure you want to delete Quiz</span>&#8209;{{ data.index }}?
-      </ng-container>
-      <ng-container *ngIf="data?.type === 'deleteModulepg'">
-        <span i18n>Are you sure you want to delete Page</span>&#8209;{{ data.index }}?
-      </ng-container>
-      <ng-container *ngIf="data?.type === 'deleteVideoQuestion'">
-        <span i18n>Are you sure you want to delete this Question</span>&#8209;{{ data.index }}?
-      </ng-container>
-    </p>
-  </mat-dialog-content>
-
-  <mat-dialog-actions class="cd-actions">
-    <button mat-stroked-button class="cd-btn-cancel" mat-dialog-close i18n>No, Cancel</button>
-    <button mat-flat-button class="cd-btn-danger" [mat-dialog-close]="true" i18n>Yes, Confirm</button>
-  </mat-dialog-actions>
 </ng-container>
 
 <!-- ══ Edit Assessment (complex form — preserved exactly) ════════════════ -->
@@ -113,7 +121,7 @@
       <ng-container *ngIf="data.type === 'editAssessment'">
         <div *ngIf="this.data.data.questionType == 'mcq-sca'">
           <div [formGroup]="questionForm">
-            <span i18n> MCQ: Question </span><br />
+            <span class="ea-qtype" i18n>MCQ question</span>
             <label class="sr-only" for="edit-assessment-mcq-question" i18n>Question statement</label>
             <mat-form-field appearance="outline">
               <input
@@ -127,7 +135,7 @@
             ><br />
           </div>
           <span i18n> Options </span><br />
-          <span>Note : Check the box for the correct answer only</span><br />
+          <span>Note: Check the box for the correct answer only</span><br />
           <form [formGroup]="quizForm">
             <mat-card
               *ngFor="let option of selectedQuiz.options; let i = index"
@@ -177,44 +185,28 @@
               </div>
             </mat-card>
           </form>
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <mat-icon class="material-icons brand-color">add_circle</mat-icon>
             <span>Add Option</span>
           </div>
           <div>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Save
-            </button>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Discard
-            </button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Save</button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Discard</button>
           </div>
         </div>
         <div *ngIf="this.data.data.questionType == 'fitb'">
-          <span i18n> Fill in the blanks:</span><br />
-          <div style="display: flex; flex-direction: row">
+          <span class="ea-qtype" i18n>Fill in the blanks</span>
+          <div class="ea-row">
             <label class="sr-only" for="edit-assessment-fitb-question" i18n>Question statement</label>
             <mat-form-field appearance="outline">
               <input id="edit-assessment-fitb-question" matInput maxlength="100" i18n-placeholder placeholder="Question Statement" />
             </mat-form-field>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important; height: 2rem"
-            >
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn ea-action-btn--compact">
               Add blank
             </button>
           </div>
           <span i18n> Answers </span><br />
-          <span>Note : You will be able to add answers once you start adding blanks</span>
+          <span>Note: You will be able to add answers once you start adding blanks</span>
           <mat-card class="edit-card custom w-full" cdkDrag>
             <div class="cursor-auto item2 item-spacing">
               <label class="sr-only" for="edit-assessment-fitb-answer" i18n>Answer</label>
@@ -236,24 +228,12 @@
             </div>
           </mat-card>
           <div>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Save
-            </button>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Discard
-            </button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Save</button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Discard</button>
           </div>
         </div>
         <div *ngIf="this.data.data.questionType == 'mtf'">
-          <span i18n> Match the following: </span><br />
+          <span class="ea-qtype" i18n>Match the following</span>
           <label class="sr-only" for="edit-assessment-mtf-question" i18n>Question statement</label>
           <mat-form-field appearance="outline">
             <input
@@ -265,7 +245,7 @@
             /> </mat-form-field
           ><br />
           <span i18n>Options</span><br />
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <label class="sr-only" for="edit-assessment-mtf-option-1" i18n>Option 1</label>
             <mat-form-field appearance="outline">
               <input id="edit-assessment-mtf-option-1" matInput maxlength="100" i18n-placeholder placeholder="Type Option" />
@@ -275,7 +255,7 @@
               <input id="edit-assessment-mtf-match-1" matInput maxlength="100" i18n-placeholder placeholder="Type Match" />
             </mat-form-field>
           </div>
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <label class="sr-only" for="edit-assessment-mtf-option-2" i18n>Option 2</label>
             <mat-form-field appearance="outline">
               <input id="edit-assessment-mtf-option-2" matInput maxlength="100" i18n-placeholder placeholder="Type Option" />
@@ -285,25 +265,13 @@
               <input id="edit-assessment-mtf-match-2" matInput maxlength="100" i18n-placeholder placeholder="Type Match" />
             </mat-form-field>
           </div>
-          <div style="display: flex; flex-direction: row">
+          <div class="ea-row">
             <mat-icon class="material-icons brand-color">add_circle</mat-icon>
             <span>Add Option</span>
           </div>
           <div>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Save
-            </button>
-            <button
-              mat-raised-button
-              class="secondary-button-outline mat-button-base save-btn-bottom"
-              style="margin: 0.4rem; color: #1c5d95 !important"
-            >
-              Discard
-            </button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Save</button>
+            <button mat-raised-button class="secondary-button-outline mat-button-base save-btn-bottom ea-action-btn">Discard</button>
           </div>
         </div>
       </ng-container>

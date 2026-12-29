@@ -106,10 +106,8 @@ export class PlainCKEditorComponent implements AfterViewInit, OnInit, OnDestroy 
   @Input() id = ''
   @Input() editMeta = ''
   @Input() location:
-    | typeof CONTENT_BASE_STATIC
-    | typeof CONTENT_BASE_STREAM
-    | typeof CONTENT_BASE_WEBHOST
-    | typeof CONTENT_BASE_WEBHOST_ASSETS = CONTENT_BASE_WEBHOST_ASSETS
+    typeof CONTENT_BASE_STATIC | typeof CONTENT_BASE_STREAM | typeof CONTENT_BASE_WEBHOST | typeof CONTENT_BASE_WEBHOST_ASSETS =
+    CONTENT_BASE_WEBHOST_ASSETS
   @Output() value = new EventEmitter<string>()
   config: any
   configsecond: any
@@ -499,6 +497,7 @@ export class PlainCKEditorComponent implements AfterViewInit, OnInit, OnDestroy 
             const form = new FormData()
             const fileName = file.name.replaceAll(/[^A-Za-z0-9.]/g, '')
             form.set('content', file, file.name.replaceAll(/[^A-Za-z0-9.]/g, ''))
+            this.loaderService.setLabel('Uploading the image')
             this.loaderService.changeLoad.next(true)
             console.log('contentId: this.id, contentType: this.location', this.id, this.location)
 
@@ -524,46 +523,61 @@ export class PlainCKEditorComponent implements AfterViewInit, OnInit, OnDestroy 
               },
             }
 
-            this.http.post<any>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe((meta: any) => {
-              // return data.result.identifier
-              this.uploadService
-                .upload(form, {
-                  contentId: meta.result.identifier,
-                  contentType: CONTENT_BASE_STATIC,
-                })
+            this.http.post<any>(`${AUTHORING_BASE}content/v3/create`, requestBody).subscribe(
+              (meta: any) => {
+                // return data.result.identifier
+                this.uploadService
+                  .upload(
+                    form,
+                    {
+                      contentId: meta.result.identifier,
+                      contentType: CONTENT_BASE_STATIC,
+                    },
+                    undefined,
+                    false,
+                    (percent, sent) => this.loaderService.uploadProgress(percent, sent),
+                  )
 
-                .subscribe(
-                  data => {
-                    if (data && data.name !== 'Error') {
+                  .subscribe(
+                    data => {
+                      if (data && data.name !== 'Error') {
+                        this.loaderService.changeLoad.next(false)
+                        this.snackBar.openFromComponent(NotificationComponent, {
+                          data: {
+                            type: Notify.UPLOAD_SUCCESS,
+                          },
+                          duration: NOTIFICATION_TIME * 2000,
+                        })
+                        console.log('yes here', data)
+                        let url = data.artifactUrl
+                        if (!this.doRegex) {
+                          url = `/${url.split('/').slice(3).join('/')}`
+                        }
+                        this.insertImageHtml(url)
+                      } else {
+                        this.loaderService.changeLoad.next(false)
+                        this.snackBar.open(data?.message || 'The file could not be uploaded. Try again.', undefined, { duration: 4000 })
+                      }
+                    },
+                    () => {
                       this.loaderService.changeLoad.next(false)
                       this.snackBar.openFromComponent(NotificationComponent, {
                         data: {
-                          type: Notify.UPLOAD_SUCCESS,
+                          type: Notify.UPLOAD_FAIL,
                         },
-                        duration: NOTIFICATION_TIME * 2000,
+                        duration: NOTIFICATION_TIME * 1000,
                       })
-                      console.log('yes here', data)
-                      let url = data.artifactUrl
-                      if (!this.doRegex) {
-                        url = `/${url.split('/').slice(3).join('/')}`
-                      }
-                      this.insertImageHtml(url)
-                    } else {
-                      this.loaderService.changeLoad.next(false)
-                      this.snackBar.open(data.message, undefined, { duration: 2000 })
-                    }
-                  },
-                  () => {
-                    this.loaderService.changeLoad.next(false)
-                    this.snackBar.openFromComponent(NotificationComponent, {
-                      data: {
-                        type: Notify.UPLOAD_FAIL,
-                      },
-                      duration: NOTIFICATION_TIME * 1000,
-                    })
-                  },
-                )
-            })
+                    },
+                  )
+              },
+              () => {
+                this.loaderService.changeLoad.next(false)
+                this.snackBar.openFromComponent(NotificationComponent, {
+                  data: { type: Notify.UPLOAD_FAIL },
+                  duration: NOTIFICATION_TIME * 1000,
+                })
+              },
+            )
 
             // this.uploadService
             //   .upload(form, { contentId: this.id, contentType: this.location })
@@ -699,38 +713,50 @@ export class PlainCKEditorComponent implements AfterViewInit, OnInit, OnDestroy 
             }
             const form = new FormData()
             form.set('content', file, file.name.replaceAll(/[^A-Za-z0-9.]/g, ''))
+            this.loaderService.setLabel('Uploading the file')
             this.loaderService.changeLoad.next(true)
-            this.uploadService.upload(form, { contentId: this.id, contentType: this.location }).subscribe(
-              data => {
-                // if (data.code) {
-                //   let url = data.artifactURL
-                if (data.result) {
-                  let url = data.result.artifactUrl
-                  if (this.doRegex) {
-                    url = `/${url.split('/').slice(3).join('/')}`
+            this.uploadService
+              .upload(form, { contentId: this.id, contentType: this.location }, undefined, false, (percent, sent) =>
+                this.loaderService.uploadProgress(percent, sent),
+              )
+              .subscribe(
+                data => {
+                  // if (data.code) {
+                  //   let url = data.artifactURL
+                  if (data.result) {
+                    let url = data.result.artifactUrl
+                    if (this.doRegex) {
+                      url = `/${url.split('/').slice(3).join('/')}`
+                    }
+                    this.editorInstance?.insertHtml(`<a href='${url}' download>Click here to download</a>`)
+                    this.snackBar.openFromComponent(NotificationComponent, {
+                      data: {
+                        type: Notify.UPLOAD_SUCCESS,
+                      },
+                      duration: NOTIFICATION_TIME * 1000,
+                    })
+                    input.remove()
+                    this.loaderService.changeLoad.next(false)
+                  } else {
+                    this.loaderService.changeLoad.next(false)
+                    this.snackBar.openFromComponent(NotificationComponent, {
+                      data: { type: Notify.UPLOAD_FAIL },
+                      duration: NOTIFICATION_TIME * 1000,
+                    })
+                    input.remove()
                   }
-                  this.editorInstance?.insertHtml(`<a href='${url}' download>Click here to download</a>`)
+                },
+                () => {
+                  this.loaderService.changeLoad.next(false)
                   this.snackBar.openFromComponent(NotificationComponent, {
                     data: {
-                      type: Notify.UPLOAD_SUCCESS,
+                      type: Notify.UPLOAD_FAIL,
                     },
                     duration: NOTIFICATION_TIME * 1000,
                   })
                   input.remove()
-                  this.loaderService.changeLoad.next(false)
-                }
-              },
-              () => {
-                this.loaderService.changeLoad.next(false)
-                this.snackBar.openFromComponent(NotificationComponent, {
-                  data: {
-                    type: Notify.UPLOAD_FAIL,
-                  },
-                  duration: NOTIFICATION_TIME * 1000,
-                })
-                input.remove()
-              },
-            )
+                },
+              )
           } else {
             input.remove()
             this.snackBar.openFromComponent(NotificationComponent, {

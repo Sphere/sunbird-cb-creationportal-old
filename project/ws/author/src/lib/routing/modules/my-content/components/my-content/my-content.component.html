@@ -8,7 +8,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
 </div> -->
 
 <mat-drawer-container class="example-container">
-  <mat-drawer mode="side" class="width-240" style="border: 0px; padding-top: 0px; background: #f7f7f7" opened>
+  <mat-drawer mode="side" class="width-240 side-drawer" opened>
     <!-- <div *ngIf="allowAuthorContentCreate"
       class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l padding-remove-left create-button">
       <button mat-button class="font-weight-bold margin-remove-bottom mat-h3 ws-mat-primary-text ws-mat-primary-border"
@@ -47,22 +47,26 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
               <a routerLink="/author/my-content" [queryParams]="{ status: 'deleted' }" i18n>Deleted</a>
             </mat-list-item> -->
             <mat-list-item mat-button role="listitem" [routerLinkActive]="['active']">
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title': isSelectedReviewCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Sent for review')"
                 i18n
-                >Courses to Review</a
               >
+                Courses to Review
+              </button>
             </mat-list-item>
             <mat-list-item mat-button role="listitem" [routerLinkActive]="['active']">
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title': isSelectedToPublishCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Published')"
                 i18n
-                >Courses to Publish</a
               >
+                Courses to Publish
+              </button>
             </mat-list-item>
           </mat-list>
         </mat-expansion-panel>
@@ -136,14 +140,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
       </div>
       <div *ngIf="!allowAuthor && showAiStudio" class="dashboard-txt is-static" aria-hidden="true"></div>
       <mat-accordion expanded *ngIf="allowAuthor">
-        <mat-expansion-panel
-          #panel1
-          [expanded]="isContentExpanded"
-          [disabled]="isDisabled"
-          style="cursor: pointer"
-          class="no-shadow"
-          hideToggle
-        >
+        <mat-expansion-panel #panel1 [expanded]="isContentExpanded" [disabled]="isDisabled" class="no-shadow panel-clickable" hideToggle>
           <mat-expansion-panel-header class="left-panel-header" (keydown)="isActivationKey($event) && onClickReviewCourse('Draft')">
             <mat-panel-title class="main-block">
               <svg
@@ -208,9 +205,9 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                 i18n
                 >Courses</span
               >
-              <mat-icon style="color: #808080" *ngIf="!panel1.expanded">keyboard_arrow_down</mat-icon>
+              <mat-icon class="chevron-icon" *ngIf="!panel1.expanded">keyboard_arrow_down</mat-icon>
               <!-- Add up arrow icon when panel is expanded -->
-              <mat-icon style="color: #14446c" *ngIf="panel1.expanded">keyboard_arrow_up</mat-icon>
+              <mat-icon class="chevron-icon is-open" *ngIf="panel1.expanded">keyboard_arrow_up</mat-icon>
 
               <!-- <img class="expanded-btn" width="10"
                 *ngIf="isSelectedColor||isSelectedReviewCourse||isSelectedToPublishCourse||isSelectedPublishCourse||isSelectedRetiredCourse"
@@ -230,13 +227,15 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
 
             <mat-list-item *ngIf="allowAuthorContentCreate" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedColor" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedColor }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Draft')"
                 i18n
-                >Drafts</a
               >
+                Drafts
+              </button>
             </mat-list-item>
 
             <!-- <mat-list-item mat-button role="listitem" [routerLinkActive]="['active']">
@@ -265,54 +264,64 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
 
             <mat-list-item *ngIf="!allowPublish" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedReviewCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedReviewCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Sent for review')"
                 i18n
-                >For Review</a
               >
+                For Review
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="allowAuthorContentCreate" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedRevisionCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedRevisionCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('for revision')"
                 i18n
-                >For Revision</a
               >
+                For Revision
+              </button>
             </mat-list-item>
 
             <mat-list-item *ngIf="allowPublish" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedToPublishCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedToPublishCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Courses to publish')"
                 i18n
-                >Courses to Publish</a
               >
+                Courses to Publish
+              </button>
             </mat-list-item>
             <mat-list-item mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedPublishCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedPublishCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Published Courses')"
                 i18n
-                >Published</a
               >
+                Published
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="!allowPublish" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedRetiredCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedRetiredCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Retired')"
                 i18n
-                >Retired</a
               >
+                Retired
+              </button>
             </mat-list-item>
           </mat-list>
         </mat-expansion-panel>
@@ -320,8 +329,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
           #panel2
           [expanded]="isSelfAssessmentExpanded"
           [disabled]="isDisabled"
-          style="cursor: pointer"
-          class="no-shadow"
+          class="no-shadow panel-clickable"
           hideToggle
         >
           <mat-expansion-panel-header
@@ -390,9 +398,9 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                 i18n
                 >Self Assessment</span
               >
-              <mat-icon style="color: #808080" *ngIf="!panel2.expanded">keyboard_arrow_down</mat-icon>
+              <mat-icon class="chevron-icon" *ngIf="!panel2.expanded">keyboard_arrow_down</mat-icon>
               <!-- Add up arrow icon when panel is expanded -->
-              <mat-icon style="color: #14446c" *ngIf="panel2.expanded">keyboard_arrow_up</mat-icon>
+              <mat-icon class="chevron-icon is-open" *ngIf="panel2.expanded">keyboard_arrow_up</mat-icon>
               <!-- <img class="expanded-btn" width="10"
                 *ngIf="isSelfAssessmentSelectedColor||isSelectedSelfReviewCourse||isSelectedToSelfPublishCourse||isSelectedSelfPublishCourse||isSelectedSelfRetiredCourse"
                 src="cbp-assets/icons/Frame_82.svg" />
@@ -405,63 +413,75 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
           <mat-list role="list">
             <mat-list-item *ngIf="allowAuthorContentCreate" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelfAssessmentSelectedColor" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelfAssessmentSelectedColor }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Self Assessment Draft')"
                 i18n
-                >Drafts</a
               >
+                Drafts
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="!allowPublish" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedSelfReviewCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedSelfReviewCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Self Sent for review')"
                 i18n
-                >For Review</a
               >
+                For Review
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="allowAuthorContentCreate" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedSelfRevisionCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedSelfRevisionCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('self for revision')"
                 i18n
-                >For Revision</a
               >
+                For Revision
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="allowPublish" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedSelfPublishCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedSelfPublishCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Self Courses to publish')"
                 i18n
-                >Self Assessment to Publish</a
               >
+                Self Assessment to Publish
+              </button>
             </mat-list-item>
             <mat-list-item mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedToSelfPublishCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedToSelfPublishCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Self Published Courses')"
                 i18n
-                >Published</a
               >
+                Published
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="!allowPublish" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedSelfRetiredCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedSelfRetiredCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Self Retired Courses')"
                 i18n
-                >Retired</a
               >
+                Retired
+              </button>
             </mat-list-item>
           </mat-list>
         </mat-expansion-panel>
@@ -470,8 +490,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
           *ngIf="allowAuthorContentCreate"
           [expanded]="isCouseExpanded"
           [disabled]="isDisabled"
-          style="cursor: pointer"
-          class="no-shadow"
+          class="no-shadow panel-clickable"
           hideToggle
         >
           <mat-expansion-panel-header class="left-panel-header" (keydown)="isActivationKey($event) && onClickReviewCourse('All Courses')">
@@ -514,9 +533,9 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                 i18n
                 >Manage Courses</span
               >
-              <mat-icon style="color: #808080" *ngIf="!panel3.expanded">keyboard_arrow_down</mat-icon>
+              <mat-icon class="chevron-icon" *ngIf="!panel3.expanded">keyboard_arrow_down</mat-icon>
               <!-- Add up arrow icon when panel is expanded -->
-              <mat-icon style="color: #14446c" *ngIf="panel3.expanded">keyboard_arrow_up</mat-icon>
+              <mat-icon class="chevron-icon is-open" *ngIf="panel3.expanded">keyboard_arrow_up</mat-icon>
               <!-- <img class="expanded-btn" width="10"
                 *ngIf="isSelectedAllCourse||isSelectedCourseWithoutCertificate||isSelectedCourseWithCertificate"
                 src="cbp-assets/icons/Frame_82.svg" />
@@ -529,33 +548,39 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
           <mat-list role="list">
             <mat-list-item *ngIf="allowAuthorContentCreate" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedAllCourse" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedAllCourse }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('All Courses')"
                 i18n
-                >All Courses</a
               >
+                All Courses
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="allowAuthorContentCreate" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedCourseWithoutCertificate" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedCourseWithoutCertificate }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Courses without certificate')"
                 i18n
-                >Courses Without Certificate</a
               >
+                Courses Without Certificate
+              </button>
             </mat-list-item>
             <mat-list-item *ngIf="allowAuthorContentCreate" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedCourseWithCertificate" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedCourseWithCertificate }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('Courses with certificate')"
                 i18n
-                >Courses With Certificate</a
               >
+                Courses With Certificate
+              </button>
             </mat-list-item>
           </mat-list>
         </mat-expansion-panel>
@@ -577,7 +602,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
         <!-- [(expanded)] is two-way: bound one way it was never written back,
              so a click opened the panel and the next change detection pass
              closed it again, and the first click appeared to do nothing. -->
-        <mat-expansion-panel #panel4 style="cursor: pointer" class="no-shadow" [(expanded)]="isAiStudioExpanded" hideToggle>
+        <mat-expansion-panel #panel4 class="no-shadow panel-clickable" [(expanded)]="isAiStudioExpanded" hideToggle>
           <mat-expansion-panel-header class="left-panel-header" (keydown)="isActivationKey($event) && onClickReviewCourse('AIHub')">
             <mat-panel-title class="main-block">
               <!-- Styled as every other section header here: an outline glyph and
@@ -591,9 +616,9 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
               >
                 AI Studio
               </span>
-              <mat-icon style="color: #808080" *ngIf="!panel4.expanded">keyboard_arrow_down</mat-icon>
+              <mat-icon class="chevron-icon" *ngIf="!panel4.expanded">keyboard_arrow_down</mat-icon>
               <!-- Add up arrow icon when panel is expanded -->
-              <mat-icon style="color: #14446c" *ngIf="panel4.expanded">keyboard_arrow_up</mat-icon>
+              <mat-icon class="chevron-icon is-open" *ngIf="panel4.expanded">keyboard_arrow_up</mat-icon>
             </mat-panel-title>
           </mat-expansion-panel-header>
 
@@ -625,14 +650,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
         </mat-expansion-panel>
       </mat-accordion>
       <mat-accordion expanded *ngIf="allowExternalContentReviewer && !isAiStudio">
-        <mat-expansion-panel
-          #panel1
-          [expanded]="isContentExpanded"
-          [disabled]="isDisabled"
-          style="cursor: pointer"
-          class="no-shadow"
-          hideToggle
-        >
+        <mat-expansion-panel #panel1 [expanded]="isContentExpanded" [disabled]="isDisabled" class="no-shadow panel-clickable" hideToggle>
           <mat-expansion-panel-header
             class="left-panel-header"
             (keydown)="isActivationKey($event) && onClickReviewCourse('External Courses to Review')"
@@ -693,22 +711,24 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                 i18n
                 >Courses</span
               >
-              <mat-icon style="color: #808080" *ngIf="!panel1.expanded">keyboard_arrow_down</mat-icon>
+              <mat-icon class="chevron-icon" *ngIf="!panel1.expanded">keyboard_arrow_down</mat-icon>
               <!-- Add up arrow icon when panel is expanded -->
-              <mat-icon style="color: #14446c" *ngIf="panel1.expanded">keyboard_arrow_up</mat-icon>
+              <mat-icon class="chevron-icon is-open" *ngIf="panel1.expanded">keyboard_arrow_up</mat-icon>
             </mat-panel-title>
           </mat-expansion-panel-header>
           <!-- Shown when logged in as admin-->
           <mat-list role="list">
             <mat-list-item *ngIf="allowExternalContentReviewer" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedToExternalCouseReview" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedToExternalCouseReview }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('External Courses to Review')"
                 i18n
-                >Courses To Review</a
               >
+                Courses To Review
+              </button>
             </mat-list-item>
           </mat-list>
         </mat-expansion-panel>
@@ -716,8 +736,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
           #panel2
           [expanded]="isSelfAssessmentExpanded"
           [disabled]="isDisabled"
-          style="cursor: pointer"
-          class="no-shadow"
+          class="no-shadow panel-clickable"
           hideToggle
         >
           <mat-expansion-panel-header
@@ -781,21 +800,23 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                 i18n
                 >Self Assessment</span
               >
-              <mat-icon style="color: #808080" *ngIf="!panel2.expanded">keyboard_arrow_down</mat-icon>
+              <mat-icon class="chevron-icon" *ngIf="!panel2.expanded">keyboard_arrow_down</mat-icon>
               <!-- Add up arrow icon when panel is expanded -->
-              <mat-icon style="color: #14446c" *ngIf="panel2.expanded">keyboard_arrow_up</mat-icon>
+              <mat-icon class="chevron-icon is-open" *ngIf="panel2.expanded">keyboard_arrow_up</mat-icon>
             </mat-panel-title>
           </mat-expansion-panel-header>
           <mat-list role="list">
             <mat-list-item *ngIf="allowExternalContentReviewer" mat-button role="listitem" [routerLinkActive]="['active']">
               <img alt="" *ngIf="isSelectedToExternalSelfAssessmentReview" src="cbp-assets/icons/Frame_81.svg" />
-              <a
+              <button
+                type="button"
+                class="btn-reset btn-block side-nav-link"
                 [ngClass]="{ 'head-content-title activeLink': isSelectedToExternalSelfAssessmentReview }"
-                style="cursor: pointer; color: #808080"
                 (click)="onClickReviewCourse('External Self Assessment to Review')"
                 i18n
-                >Self Assessment To Review</a
               >
+                Self Assessment To Review
+              </button>
             </mat-list-item>
           </mat-list>
         </mat-expansion-panel>
@@ -915,12 +936,12 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
             </span>
           </nav>
 
-          <span fxFlex style="flex: 1 1 auto"></span>
+          <span fxFlex class="flex-spacer"></span>
 
           <div *ngIf="allowAuthorContentCreate && !isAiStudio" class="matExpansion flex flex-middle padding-remove-left create-button">
             <button
               (click)="createCourse('courseWithLevel')"
-              *ngIf="createCourseBtn"
+              *ngIf="!isSelfAssessmentView"
               mat-button
               class="btn-create"
               id="ws-auth-root-home-btn-create"
@@ -931,7 +952,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
             </button>
             <button
               (click)="createCourse('selfAssessment')"
-              *ngIf="!createCourseBtn"
+              *ngIf="isSelfAssessmentView"
               mat-button
               class="btn-create self-btn-create"
               id="ws-auth-root-home-btn-create-self"
@@ -992,21 +1013,17 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                   </button>
                 </div>
                 <div class="width-3-4 pl-2">
-                  <label class="sr-only" for="my-content-search-input" i18n>Search by course name</label>
-                  <mat-form-field class="w-full" appearance="none" [floatLabel]="'never'">
-                    <input
-                      id="my-content-search-input"
-                      type="text"
-                      (keyup.enter)="search()"
-                      matInput
-                      #searchInput
-                      name="searchBox"
-                      placeholder="Search by course name"
-                      i18n-placeholder
-                      aria-label="Search by course name"
-                      i18n-aria-label
-                    />
-                  </mat-form-field>
+                  <label class="sr-only" for="my-content-search-input">Search by {{ itemNoun }} name</label>
+                  <input
+                    id="my-content-search-input"
+                    class="ws-bare-input"
+                    type="text"
+                    (keyup.enter)="search()"
+                    #searchInput
+                    name="searchBox"
+                    [placeholder]="'Search by ' + itemNoun + ' name'"
+                    [attr.aria-label]="'Search by ' + itemNoun + ' name'"
+                  />
                 </div>
                 @if (queryFilter) {
                   <button
@@ -1025,7 +1042,7 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                   <mat-icon>search</mat-icon>
                 </button>
               </div>
-              <span fxFlex style="flex: 1 1 auto">
+              <span fxFlex class="flex-spacer">
                 <!-- The heading badge already shows the list size; this only
                      reports what a search narrowed it to. -->
                 <span class="results-count" *ngIf="queryFilter && cardContent?.length > 0" aria-live="polite">
@@ -1062,11 +1079,14 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
               </div>
             </div>
             <div class="content-scroll-container">
-              <div *ngIf="cardContent" [ngClass]="listview ? 'list-view-grid' : 'card-view-grid'">
+              @if (listLoading() === 'list') {
+                <ng-container [ngTemplateOutlet]="listSkeleton" />
+              }
+              <div *ngIf="cardContent && listLoading() !== 'list'" [ngClass]="listview ? 'list-view-grid' : 'card-view-grid'">
                 <ng-template #oldDesign>
                   <div *ngFor="let content of cardContent">
                     <ws-auth-root-content-card
-                      [competencyData]="proficiencyList"
+                      [competencyData]="competencyListFor(content)"
                       [data]="content"
                       [forExpiry]="status === 'expiry'"
                       [changeView]="listview"
@@ -1090,12 +1110,40 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                   </div>
                 </ng-container>
               </div>
+              @if (listLoading() === 'more') {
+                <ng-container [ngTemplateOutlet]="listSkeleton" />
+              }
+              <ng-template #listSkeleton>
+                <ws-skeleton-group
+                  class="mc-skeleton"
+                  [ngClass]="listview ? 'list-view-grid' : 'card-view-grid'"
+                  [class.is-list]="listview"
+                  [label]="'Loading ' + pageTitle"
+                >
+                  @for (card of skeletonCards; track card) {
+                    <div class="mc-skeleton-card">
+                      @if (!status.toLowerCase().includes('self')) {
+                        <ws-skeleton class="mc-skeleton-thumb" shape="block" />
+                      }
+                      <div class="mc-skeleton-lines">
+                        <ws-skeleton shape="line" width="72%" height="16px" />
+                        <ws-skeleton shape="line" width="48%" />
+                        <ws-skeleton shape="pill" width="88px" height="22px" />
+                      </div>
+                    </div>
+                  }
+                </ws-skeleton-group>
+              </ng-template>
             </div>
 
-            <div style="display: none" class="text-right margin-right-xxl margin-bottom-m" *ngIf="showLoadMore">
+            <div class="hidden text-right margin-right-xxl margin-bottom-m" *ngIf="showLoadMore">
               <button mat-raised-button [color]="'primary'" (click)="loadMore()" i18n>Load More...</button>
             </div>
-            <div class="list-state" aria-live="polite" *ngIf="!fetchError && cardContent && !cardContent.length">
+            <div
+              class="list-state"
+              aria-live="polite"
+              *ngIf="!fetchError && cardContent && !cardContent.length && listLoading() !== 'list'"
+            >
               <img class="list-state-art" alt="" src="cbp-assets/icons/cuate.svg" />
               @if (queryFilter) {
                 <h3 class="list-state-title" i18n>No results for “{{ queryFilter }}”</h3>
@@ -1108,15 +1156,15 @@ class="matExpansion flex flex-middle margin-top-m margin-left-l margin-right-l p
                   <button
                     type="button"
                     class="list-state-btn is-primary"
-                    (click)="createCourse(createCourseBtn ? 'courseWithLevel' : 'selfAssessment')"
+                    (click)="createCourse(isSelfAssessmentView ? 'selfAssessment' : 'courseWithLevel')"
                   >
                     <mat-icon>add</mat-icon>
-                    <span>{{ createCourseBtn ? 'Create a new course' : 'Create a new self assessment' }}</span>
+                    <span>{{ isSelfAssessmentView ? 'Create a new self assessment' : 'Create a new course' }}</span>
                   </button>
                 }
               }
             </div>
-            <div class="list-state is-error" role="alert" *ngIf="fetchError">
+            <div class="list-state is-error" role="alert" *ngIf="fetchError && listLoading() !== 'list'">
               <mat-icon class="list-state-icon">error_outline</mat-icon>
               <h3 class="list-state-title" i18n>Could not load {{ pageTitle }}</h3>
               <p class="list-state-text" i18n>Check your connection and try again.</p>

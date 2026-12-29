@@ -1,178 +1,235 @@
-<!-- ══ Size Warning Flow ════════════════════════════════════════════════════ -->
-<ng-container *ngIf="isNotOfRequiredSize">
-  <div class="nic-header">
-    <div class="nic-header-inner">
-      <span class="nic-header-icon nic-header-icon--warn"><mat-icon>warning</mat-icon></span>
-      <div>
-        <p class="nic-title">Image Size Warning</p>
-        <p class="nic-subtitle">The selected image does not meet the required dimensions</p>
-      </div>
-    </div>
-  </div>
-  <mat-dialog-content class="nic-content">
-    <div class="nic-warn-body">
-      <p class="nic-warn-text" i18n>This image will appear stretched as it is not the proper dimension. Do you want to continue?</p>
-      <div class="nic-dim-row">
-        <div class="nic-dim-item">
-          <span class="nic-dim-label" i18n>Required</span>
-          <span class="nic-dim-value">256 × 150 px</span>
-        </div>
-        <div class="nic-dim-item">
-          <span class="nic-dim-label" i18n>Current</span>
-          <span class="nic-dim-value">{{ width }} × {{ height }} px</span>
-        </div>
-      </div>
-    </div>
-  </mat-dialog-content>
-  <mat-dialog-actions class="nic-actions">
-    <button mat-stroked-button class="nic-btn-cancel" type="button" (click)="close()" i18n>No, Cancel</button>
-    <button mat-flat-button class="nic-btn-apply" type="button" (click)="continueToImageCrop()" i18n>Yes, Continue</button>
-  </mat-dialog-actions>
-</ng-container>
+<!-- Image crop dialog on the shared dialog shell (src/styles/_ws-dialog.scss). Three flows:
+     a size warning, a round profile-photo crop, and the thumbnail crop with a preview. -->
 
-<!-- ══ Profile Photo (Round Crop) Flow ════════════════════════════════════ -->
-<ng-container *ngIf="isRoundCrop">
-  <div class="nic-header">
-    <div class="nic-header-inner">
-      <span class="nic-header-icon"><mat-icon>account_circle</mat-icon></span>
-      <div>
-        <p class="nic-title" i18n>Profile Photo</p>
-        <p class="nic-subtitle" i18n>Crop your profile picture</p>
+<!-- ══ Size warning ═════════════════════════════════════════════════════════ -->
+@if (isNotOfRequiredSize) {
+  <div class="ws-dialog nic-dialog nic-dialog--narrow">
+    <header class="ws-dialog__header">
+      <span class="ws-dialog__icon ws-dialog__icon--warning" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+          <path d="M12 9v4" />
+          <path d="M12 17h.01" />
+        </svg>
+      </span>
+      <div class="ws-dialog__titles">
+        <h2 mat-dialog-title class="ws-dialog__title">Image is too small</h2>
+        <p class="ws-dialog__subtitle">It may look blurry or stretched</p>
       </div>
-    </div>
-    <button mat-icon-button class="nic-close" type="button" (click)="close()" aria-label="Close">
-      <mat-icon>close</mat-icon>
-    </button>
-  </div>
-  <mat-dialog-content class="nic-content" *ngIf="isRoundCrop">
-    <div class="nic-crop-wrapper">
-      <image-cropper
-        #imageCropper
-        class="nic-cropper"
-        [imageFile]="imageFile"
-        [maintainAspectRatio]="true"
-        [aspectRatio]="250 / 250"
-        [resizeToWidth]="100"
-        [roundCropper]="isRoundCrop"
-        [resizeToHeight]="120"
-        [cropperMinWidth]="500"
-        [format]="'jpeg'"
-        [output]="'base64'"
-        [transform]="transform"
-        [canvasRotation]="canvasRotation"
-        (imageCropped)="imageCropped($event)"
-      >
-      </image-cropper>
-    </div>
-    <div class="nic-controls" *ngIf="!isXSmall">
-      <button class="nic-ctrl-btn" type="button" (click)="rotateLeft()">
-        <mat-icon class="nic-ctrl-icon">rotate_left</mat-icon>
-        <span class="nic-ctrl-label" i18n>Rotate Left</span>
+      <button type="button" class="ws-dialog__close" (click)="close()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
       </button>
-      <button class="nic-ctrl-btn" type="button" (click)="rotateRight()">
-        <mat-icon class="nic-ctrl-icon">rotate_right</mat-icon>
-        <span class="nic-ctrl-label" i18n>Rotate Right</span>
-      </button>
-      <button class="nic-ctrl-btn" type="button" (click)="flipHorizontal()">
-        <mat-icon class="nic-ctrl-icon">flip</mat-icon>
-        <span class="nic-ctrl-label" i18n>Flip</span>
-      </button>
-    </div>
-  </mat-dialog-content>
-  <mat-dialog-actions class="nic-actions">
-    <button mat-stroked-button class="nic-btn-cancel" type="button" (click)="close()" i18n>Cancel</button>
-    <button mat-flat-button class="nic-btn-apply" type="button" (click)="croppingImage()" i18n>Apply</button>
-  </mat-dialog-actions>
-</ng-container>
-
-<!-- ══ Thumbnail Crop Flow ════════════════════════════════════════════════ -->
-<ng-container *ngIf="!isNotOfRequiredSize && !isRoundCrop">
-  <!-- Header -->
-  <div class="nic-header">
-    <div class="nic-header-inner">
-      <span class="nic-header-icon"><mat-icon>crop</mat-icon></span>
-      <div>
-        <p class="nic-title" i18n>Edit Image</p>
-        <p class="nic-subtitle" i18n>Crop and adjust your thumbnail</p>
+    </header>
+    <div class="ws-dialog__body">
+      <p class="ws-dialog__text">This image is smaller than the size it is shown at. Choose a larger image, or continue with this one.</p>
+      <div class="nic-dims">
+        <div class="nic-dim">
+          <span class="nic-dim__label">Needed</span>
+          <span class="nic-dim__value">{{ opWidth }} × {{ opHeight }} px</span>
+        </div>
+        <div class="nic-dim nic-dim--warn">
+          <span class="nic-dim__label">This image</span>
+          <span class="nic-dim__value">{{ width }} × {{ height }} px</span>
+        </div>
       </div>
     </div>
-    <button mat-icon-button class="nic-close" type="button" (click)="close()" aria-label="Close">
-      <mat-icon>close</mat-icon>
-    </button>
+    <footer class="ws-dialog__footer">
+      <button type="button" class="ws-btn ws-btn--ghost" (click)="close()">Choose another</button>
+      <button type="button" class="ws-btn ws-btn--primary" (click)="continueToImageCrop()">Continue</button>
+    </footer>
   </div>
-
-  <!-- Body -->
-  <mat-dialog-content class="nic-content">
-    <div class="nic-body">
-      <!-- Left: cropper + controls -->
-      <div class="nic-left">
-        <image-cropper
-          #imageCropper
-          class="nic-cropper"
-          [imageFile]="imageFile"
-          [maintainAspectRatio]="true"
-          [aspectRatio]="opWidth / opHeight"
-          [roundCropper]="isRoundCrop"
-          [cropperMinWidth]="opWidth"
-          [format]="'jpeg'"
-          [output]="'base64'"
-          [transform]="transform"
-          [canvasRotation]="canvasRotation"
-          (imageCropped)="imageCropped($event)"
-        >
-        </image-cropper>
-
-        <!-- Rotate / Flip controls -->
-        <div class="nic-controls" *ngIf="!isXSmall">
-          <button class="nic-ctrl-btn" type="button" (click)="rotateLeft()">
-            <mat-icon class="nic-ctrl-icon">rotate_left</mat-icon>
-            <span class="nic-ctrl-label" i18n>Rotate Left</span>
-          </button>
-          <button class="nic-ctrl-btn" type="button" (click)="rotateRight()">
-            <mat-icon class="nic-ctrl-icon">rotate_right</mat-icon>
-            <span class="nic-ctrl-label" i18n>Rotate Right</span>
-          </button>
-          <button class="nic-ctrl-btn" type="button" (click)="flipHorizontal()">
-            <mat-icon class="nic-ctrl-icon">flip</mat-icon>
-            <span class="nic-ctrl-label" i18n>Flip</span>
-          </button>
-        </div>
-
-        <!-- Zoom slider (Angular Material 15+ API) -->
-        <div class="nic-zoom-row">
-          <mat-icon class="nic-zoom-icon">zoom_in</mat-icon>
-          <label class="nic-zoom-label" for="new-image-crop-zoom" i18n>Zoom</label>
-          <mat-slider class="nic-slider" min="1" max="2.5" step="0.1" color="primary">
-            <input id="new-image-crop-zoom" matSliderThumb #zoomThumb (input)="zoom({ value: +zoomThumb.value })" />
-          </mat-slider>
-        </div>
+} @else {
+  <div class="ws-dialog nic-dialog">
+    <header class="ws-dialog__header">
+      <span class="ws-dialog__icon" aria-hidden="true">
+        @if (isRoundCrop) {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <circle cx="12" cy="10" r="3" />
+            <path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2v14a2 2 0 0 0 2 2h14" />
+            <path d="M18 22V8a2 2 0 0 0-2-2H2" />
+          </svg>
+        }
+      </span>
+      <div class="ws-dialog__titles">
+        <h2 mat-dialog-title class="ws-dialog__title">{{ isRoundCrop ? 'Profile photo' : 'Edit image' }}</h2>
+        <p class="ws-dialog__subtitle">Drag the frame to choose the part to keep</p>
       </div>
+      <button type="button" class="ws-dialog__close" (click)="close()" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <path d="M18 6 6 18" />
+          <path d="m6 6 12 12" />
+        </svg>
+      </button>
+    </header>
 
-      <!-- Right: preview -->
-      <div class="nic-preview" *ngIf="isThumbnail">
-        <div class="nic-preview-header">
-          <mat-icon class="nic-preview-eye">visibility</mat-icon>
-          <span class="nic-preview-label" i18n>Preview</span>
+    <div class="ws-dialog__body">
+      <div class="nic-body" [class.nic-body--with-preview]="!isRoundCrop && isThumbnail">
+        <!-- Cropper and its tools -->
+        <div class="nic-main">
+          <div class="nic-stage">
+            @if (isRoundCrop) {
+              <image-cropper
+                #imageCropper
+                class="nic-cropper"
+                [imageFile]="imageFile"
+                [maintainAspectRatio]="true"
+                [aspectRatio]="250 / 250"
+                [resizeToWidth]="100"
+                [roundCropper]="true"
+                [resizeToHeight]="120"
+                [cropperMinWidth]="500"
+                [format]="'jpeg'"
+                [output]="'base64'"
+                [transform]="transform"
+                [canvasRotation]="canvasRotation"
+                (imageCropped)="imageCropped($event)"
+              />
+            } @else {
+              <image-cropper
+                #imageCropper
+                class="nic-cropper"
+                [imageFile]="imageFile"
+                [maintainAspectRatio]="true"
+                [aspectRatio]="opWidth / opHeight"
+                [roundCropper]="false"
+                [cropperMinWidth]="opWidth"
+                [format]="'jpeg'"
+                [output]="'base64'"
+                [transform]="transform"
+                [canvasRotation]="canvasRotation"
+                (imageCropped)="imageCropped($event)"
+              />
+            }
+          </div>
+
+          <div class="nic-tools">
+            @if (!isXSmall) {
+              <div class="nic-tool-group" role="group" aria-label="Rotate and flip">
+                <button type="button" class="nic-tool" (click)="rotateLeft()">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                    <path d="M3 3v5h5" />
+                  </svg>
+                  <span>Rotate left</span>
+                </button>
+                <button type="button" class="nic-tool" (click)="rotateRight()">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+                    <path d="M21 3v5h-5" />
+                  </svg>
+                  <span>Rotate right</span>
+                </button>
+                <button type="button" class="nic-tool" (click)="flipHorizontal()" [attr.aria-pressed]="!!transform.flipH">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m3 7 5 5-5 5V7" />
+                    <path d="m21 7-5 5 5 5V7" />
+                    <path d="M12 2v20" stroke-dasharray="2 4" />
+                  </svg>
+                  <span>Flip</span>
+                </button>
+              </div>
+            }
+
+            @if (!isRoundCrop) {
+              <div class="nic-zoom">
+                <svg
+                  class="nic-zoom__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                  <path d="M8 11h6" />
+                </svg>
+                <input
+                  id="new-image-crop-zoom"
+                  class="nic-range"
+                  type="range"
+                  min="1"
+                  max="2.5"
+                  step="0.1"
+                  aria-label="Zoom"
+                  [value]="transform.scale || 1"
+                  [style.--nic-fill]="zoomFill"
+                  (input)="zoom({ value: +$any($event.target).value })"
+                />
+                <svg
+                  class="nic-zoom__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.35-4.35" />
+                  <path d="M8 11h6" />
+                  <path d="M11 8v6" />
+                </svg>
+              </div>
+            }
+          </div>
         </div>
-        <div class="nic-preview-frame">
-          <img
-            i18n-alt
-            alt="Crop preview"
-            [src]="imageFileBase64"
-            width="256"
-            height="150"
-            style="width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 6px"
-            (error)="changeToDefaultImg($event)"
-          />
-        </div>
-        <p class="nic-preview-hint" i18n>760 × 400 px · final output</p>
+
+        <!-- Preview: what the learner sees -->
+        @if (!isRoundCrop && isThumbnail) {
+          <aside class="nic-preview" aria-label="Preview">
+            <p class="nic-preview__label">Preview</p>
+            <div class="nic-preview__frame" [style.aspect-ratio]="opWidth && opHeight ? opWidth + ' / ' + opHeight : null">
+              @if (imageFileBase64) {
+                <img alt="Cropped image preview" [src]="imageFileBase64" (error)="changeToDefaultImg($event)" />
+              }
+            </div>
+            @if (croppedWidth && croppedHeight) {
+              <p class="nic-preview__hint">{{ croppedWidth }} × {{ croppedHeight }} px</p>
+            }
+          </aside>
+        }
       </div>
     </div>
-  </mat-dialog-content>
 
-  <!-- Footer actions -->
-  <mat-dialog-actions class="nic-actions">
-    <button mat-stroked-button class="nic-btn-cancel" type="button" (click)="close()" i18n>Cancel</button>
-    <button mat-flat-button class="nic-btn-apply" type="button" (click)="croppingImage()" i18n>Apply & Save</button>
-  </mat-dialog-actions>
-</ng-container>
+    <footer class="ws-dialog__footer">
+      <button type="button" class="ws-btn ws-btn--ghost" (click)="close()">Cancel</button>
+      <button type="button" class="ws-btn ws-btn--primary" [disabled]="!cropimageFile" (click)="croppingImage()">
+        {{ isRoundCrop ? 'Apply' : 'Apply & save' }}
+      </button>
+    </footer>
+  </div>
+}

@@ -1,4 +1,14 @@
-import { Component, OnDestroy, OnInit, AfterViewChecked, HostListener, ElementRef, ViewChild, ChangeDetectorRef } from '@angular/core'
+import {
+  Component,
+  OnDestroy,
+  OnInit,
+  AfterViewChecked,
+  HostListener,
+  ElementRef,
+  ViewChild,
+  ChangeDetectorRef,
+  signal,
+} from '@angular/core'
 
 import { ActivatedRoute, Data } from '@angular/router'
 
@@ -23,6 +33,7 @@ import { AccessControlService } from '@ws/author/src/public-api'
 import { Location } from '@angular/common'
 
 import { EditorService } from '@ws/author/src/lib/routing/modules/editor/services/editor.service'
+import { competencyLanguage } from '@ws/author/src/lib/utils/competency-info'
 
 export enum ErrorType {
   internalServer = 'internalServer',
@@ -41,6 +52,10 @@ export class AppTocHomeComponent implements OnInit, OnDestroy, AfterViewChecked 
 
   banners: NsAppToc.ITocBanner | null = null
   content: any | null = null
+  /** A self assessment root (competency: true); anything else is a course. */
+  get isSelfAssessment(): boolean {
+    return this.content?.competency === true
+  }
   hasPublishAccess: any = false
   errorCode: NsAppToc.EWsTocErrorCode | null = null
   resumeData: NsContent.IContinueLearningData | null = null
@@ -90,6 +105,11 @@ export class AppTocHomeComponent implements OnInit, OnDestroy, AfterViewChecked 
   elementPosition: any
   changeText: string = 'home'
   commentsList: any
+  /**
+   * The comments / activity log, as their panel shows it: shimmer rows while they load, a
+   * retry when they fail. They used to load with nothing on screen and fail silently.
+   */
+  readonly commentsState = signal<'loading' | 'error' | 'ready'>('ready')
   @ViewChild('stickyMenu', { static: true }) menuElement!: ElementRef
   @HostListener('window:scroll', ['$event'])
   isLoading: boolean = false
@@ -136,21 +156,10 @@ export class AppTocHomeComponent implements OnInit, OnDestroy, AfterViewChecked 
     this.tocSvc.currentMessage.subscribe(async (data: any) => {
       console.log('yes here', data)
       if (data === 'comments') {
-        this.isLoading = true
         this.changeText = 'comments'
-        if (this.content) {
-          this.progressSvc.getComments(this.content.identifier).subscribe(res => {
-            console.log(res)
-            this.commentsList = res
-            this.roles.forEach(role => {
-              this.filteredComments[role] = this.commentsList.filter((comment: { role: string }) => comment.role === role)
-            })
-            this.isLoading = false
-            this.cdr.detectChanges()
-          })
-        }
+        this.loadComments()
       } else if (data === 'preview') {
-        const lang = (this.content as any)?.lang || 'en'
+        const lang = competencyLanguage((this.content as any)?.lang) || 'en'
         // Enriches the competency dialog with codes and level names. It is optional
         // -- the dialog falls back to what the content stores -- but the failure path
         // was unhandled, which left the list undefined with nothing said about it.
@@ -165,20 +174,42 @@ export class AppTocHomeComponent implements OnInit, OnDestroy, AfterViewChecked 
         this.changeText = 'preview'
         this.cdr.detectChanges()
       } else if (data === 'history') {
-        this.isLoading = true
         this.changeText = 'history'
-        if (this.content) {
-          this.progressSvc.getComments(this.content.identifier).subscribe(res => {
-            this.commentsList = res
-            this.isLoading = false
-            this.cdr.detectChanges()
-          })
-        }
+        this.loadComments()
       } else if (data === 'backFromPreview') {
         this.changeText = 'backFromPreview'
       }
       this.isLoading = false
     })
+  }
+
+  /** Load the comments, which both the comments panel and the activity log show. */
+  loadComments(): void {
+    if (!this.content) {
+      return
+    }
+    this.commentsState.set('loading')
+    this.progressSvc.getComments(this.content.identifier).subscribe({
+      next: (res: any) => {
+        this.commentsList = Array.isArray(res) ? res : []
+        this.roles.forEach(role => {
+          this.filteredComments[role] = this.commentsList.filter((comment: { role: string }) => comment.role === role)
+        })
+        this.commentsState.set('ready')
+        this.cdr.detectChanges()
+      },
+      error: () => {
+        this.commentsState.set('error')
+        this.cdr.detectChanges()
+      },
+    })
+  }
+
+  /** The comments panel has something to show (the creation entry is not a comment). */
+  get hasRoleComments(): boolean {
+    return this.roles.some(role =>
+      (this.filteredComments[role] || []).some((comment: { currentStatus?: string }) => comment.currentStatus !== 'course-created'),
+    )
   }
 
   ngOnInit() {

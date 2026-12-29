@@ -78,7 +78,16 @@ describe('QuizComponent (loading an assessment)', () => {
       changeQuiz: jest.fn(),
       validateQuiz: jest.fn().mockReturnValue(null),
     }
-    loaderService = { changeLoad: { next: jest.fn() }, changeLoadState: jest.fn() }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+      changeLoadState: jest.fn(),
+    }
     metaContentService = {
       changeActiveCont,
       currentContent: 'do_1',

@@ -7,7 +7,7 @@
   <ng-container *ngIf="courseNameHeader">
     <!-- <a routerLink="/page/home" i18n-matTooltip matTooltip="Home" class="logo-dim"> -->
     <a routerLink="/author/cbp/me" i18n-matTooltip matTooltip="Home" class="logo-dim">
-      <img [src]="appIcon" alt="Application Logo" class="app-logo" />
+      <img [src]="appIcon" alt="Application Logo" class="ws-header-logo" />
     </a>
     <!-- <h3 class="mt-name margin-left-l white-icon">{{courseNameHeader}}</h3> -->
 
@@ -17,16 +17,13 @@
     <!-- <mat-icon i18n-matTooltip matTooltip="Course Settings" class="margin-right-l cursor-pointer white-icon"
       (click)="showCourseSettings()">
       settings</mat-icon> -->
-    <div *ngIf="this.backNav" style="display: flex; flex-direction: row">
-      <mat-icon
-        style="color: #fafafa; margin-top: 4px"
-        class="cursor-pointer margin-left-m"
-        (click)="backNavigation()"
-        (keydown)="isActivationKey($event) && backNavigation()"
-        >arrow_back</mat-icon
-      >
-      <span *ngIf="!isEditMetaPage" style="font-size: 16px" class="mt-name margin-left-s white-icon">{{ backNavLabel }}</span>
-      <span *ngIf="isEditMetaPage" style="font-size: 16px" class="mt-name margin-left-s white-icon">Back to dashboard</span>
+    <div *ngIf="this.backNav" class="ch-back-nav">
+      <!-- One native button for the arrow and its label: Enter/Space and focus come with it. -->
+      <button type="button" class="btn-reset ch-back-btn" (click)="backNavigation()">
+        <mat-icon class="ch-back-icon margin-left-m" aria-hidden="true">arrow_back</mat-icon>
+        <span *ngIf="!isEditMetaPage || inQuestionBuilder" class="ch-back-label mt-name margin-left-s white-icon">{{ backNavLabel }}</span>
+        <span *ngIf="isEditMetaPage && !inQuestionBuilder" class="ch-back-label mt-name margin-left-s white-icon">Back to dashboard</span>
+      </button>
     </div>
 
     <div *ngFor="let button of requiredConfig || []" class="button-grid">
@@ -50,11 +47,11 @@
   *ngIf="isModelHeaderView"
 >
   <a routerLink="/author/cbp/me" i18n-matTooltip matTooltip="Home" class="logo-dim">
-    <img [src]="appIcon" alt="Application Logo" class="app-logo" />
+    <img [src]="appIcon" alt="Application Logo" class="ws-header-logo" />
   </a>
   <span class="spacer width-1-1"></span>
   <mat-icon class="material-icons white-icon margin-right-l">arrow_back</mat-icon>
-  <span class="text-style margin-right-l">Back to Course Details</span>
+  <span class="text-style margin-right-l">Back to {{ isSelfAssessment ? 'Self Assessment' : 'Course' }} Details</span>
   <span class="text-style margin-right-l">Exit and save in drafts</span>
   <mat-icon class="material-icons white-icon">arrow_forward</mat-icon>
 </mat-toolbar>

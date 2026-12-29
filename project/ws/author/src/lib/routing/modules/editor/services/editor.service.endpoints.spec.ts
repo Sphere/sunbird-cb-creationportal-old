@@ -156,6 +156,27 @@ describe('EditorService (endpoints and payload shaping)', () => {
       })
     })
 
+    describe('competencyInfo (the competency with its levels)', () => {
+      // A new field, stored as an array of objects -- never turned into a JSON string, unlike the
+      // fields above, whose search mapping is already text.
+      const competencyInfo = [{ id: '42', name: 'Immunisation', levels: [{ level: 1, name: 'Basic', identifier: 'do_1' }] }]
+
+      it('is sent as an array of objects on content/v3/update', () => {
+        svc.updateNewContentV3({ request: { content: { competencyInfo } } }, 'do_sa').subscribe()
+        expect(http.patch.mock.calls[0][1].request.content.competencyInfo).toEqual(competencyInfo)
+      })
+
+      it('is sent as an array of objects on the root of a hierarchy/update', () => {
+        svc
+          .updateContentV4({
+            request: { data: { nodesModified: { do_sa: { root: true, metadata: { competencyInfo } } }, hierarchy: {} } },
+          } as any)
+          .subscribe()
+        const sent = (apiService.patch as jest.Mock).mock.calls[0][1].request.data.nodesModified.do_sa.metadata
+        expect(sent.competencyInfo).toEqual(competencyInfo)
+      })
+    })
+
     it('leaves unrelated list fields such as reviewerIDs as arrays', () => {
       svc.updateContentV3({ request: { content: { reviewerIDs: ['r1', 'r2'] } } } as any, 'do_1').subscribe()
       expect(sentContent().reviewerIDs).toEqual(['r1', 'r2'])

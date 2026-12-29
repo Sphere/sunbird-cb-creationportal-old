@@ -59,7 +59,15 @@ describe('FileUploadComponent (direct instantiation)', () => {
       resetOriginalMetaWithHierarchy: jest.fn(),
     }
     uploadService = { upload: jest.fn().mockReturnValue(of({ artifactUrl: 'up-url' })) }
-    loaderService = { changeLoad: { next: jest.fn() } }
+    loaderService = {
+      changeLoad: { next: jest.fn() },
+      setLabel: jest.fn(),
+      startProgress: jest.fn(),
+      addSteps: jest.fn(),
+      setStep: jest.fn(),
+      endProgress: jest.fn(),
+      progress: { value: null },
+    }
     // storeData() looks up authConfig[field].type for every form control it diffs,
     // so answer for any key rather than listing the whole meta schema here.
     authInitService = {

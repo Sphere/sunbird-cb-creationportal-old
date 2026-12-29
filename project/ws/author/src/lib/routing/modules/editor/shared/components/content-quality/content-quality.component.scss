@@ -3,22 +3,26 @@
 
 // ─── Toggle (mobile) ──────────────────────────────────────────────────────────
 .cq-toggle-wrap {
-  &--hidden { display: none; }
+  &--hidden {
+    display: none;
+  }
 }
 
 .cq-toggle-btn {
   background: none;
-  border: 1px solid #DDE8F0;
+  border: 1px solid #dde8f0;
   border-left: none;
   border-radius: 0 50% 50% 0;
   padding: 6px 8px;
   cursor: pointer;
-  color: #1C5D95;
+  color: #1c5d95;
   display: flex;
   align-items: center;
   box-shadow: 1px 2px 6px rgba(0, 0, 0, 0.12);
 
-  .material-icons { font-size: 20px; }
+  .material-icons {
+    font-size: 20px;
+  }
 }
 
 // ─── Page heading ─────────────────────────────────────────────────────────────
@@ -30,7 +34,7 @@
   font-family: Roboto, sans-serif;
   font-size: 20px;
   font-weight: 500;
-  color: #1D2B36;
+  color: #1d2b36;
   letter-spacing: -0.4px;
 }
 
@@ -38,14 +42,14 @@
 #content-quality-side-nav {
   &.mat-sidenav-container,
   &.mat-drawer-container {
-    background: #F7FBFE;
+    background: #f7fbfe;
     min-height: 500px;
   }
 
   .mat-sidenav,
   .mat-drawer {
     background: #fff;
-    border-right: 1px solid #DDE8F0;
+    border-right: 1px solid #dde8f0;
     box-shadow: none;
     border-radius: 8px 0 0 8px;
     width: 240px;
@@ -54,7 +58,7 @@
 
   .mat-sidenav-content,
   .mat-drawer-content {
-    background: #F7FBFE;
+    background: #f7fbfe;
   }
 }
 
@@ -74,20 +78,20 @@
   border-radius: 8px;
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  color: #1D2B36;
+  color: #1d2b36;
   cursor: pointer;
   text-decoration: none;
   transition: background 0.15s;
 
   &:hover {
-    background: #F0F7FD;
+    background: #f0f7fd;
   }
 
   &--active {
-    background: #E7F2FA;
-    color: #1C5D95;
+    background: #e7f2fa;
+    color: #1c5d95;
     font-weight: 500;
-    border: 1px solid #DDE8F0;
+    border: 1px solid #dde8f0;
   }
 }
 
@@ -110,23 +114,23 @@
 .cq-question-card,
 .cq-instruction-card {
   background: #fff;
-  border: 1px solid #DDE8F0;
+  border: 1px solid #dde8f0;
   border-radius: 12px;
   overflow: hidden;
   margin-bottom: 16px;
 }
 
 .cq-section-header {
-  background: #F7FBFE;
+  background: #f7fbfe;
   padding: 14px 20px;
-  border-bottom: 1px solid #DDE8F0;
+  border-bottom: 1px solid #dde8f0;
 }
 
 .cq-section-title {
   font-family: Roboto, sans-serif;
   font-size: 16px;
   font-weight: 500;
-  color: #1D2B36;
+  color: #1d2b36;
 }
 
 .cq-question-body,
@@ -137,7 +141,7 @@
 .cq-question-text {
   font-family: Roboto, sans-serif;
   font-size: 15px;
-  color: #1D2B36;
+  color: #1d2b36;
   margin: 0 0 16px;
   line-height: 1.5;
 }
@@ -145,14 +149,14 @@
 .cq-body-text {
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  color: #1D2B36;
+  color: #1d2b36;
   line-height: 1.6;
   margin: 0 0 12px;
 }
 
 .cq-note-box {
-  background: #FFF8F0;
-  border-left: 3px solid #F5A623;
+  background: #fff8f0;
+  border-left: 3px solid #f5a623;
   padding: 10px 14px;
   border-radius: 0 4px 4px 0;
   margin-top: 12px;
@@ -171,22 +175,24 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  border: 1px solid #DDE8F0;
+  border: 1px solid #dde8f0;
   border-radius: 6px;
   cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  color: #1D2B36;
+  color: #1d2b36;
 
   &:hover {
-    border-color: #1C5D95;
-    background: #F0F7FD;
+    border-color: #1c5d95;
+    background: #f0f7fd;
   }
 }
 
 .cq-radio-input {
-  accent-color: #1C5D95;
+  accent-color: #1c5d95;
   width: 16px;
   height: 16px;
   flex-shrink: 0;
@@ -202,34 +208,36 @@
 
 .cq-comment {
   width: 100%;
-  border: 1px solid #DDE8F0;
+  border: 1px solid #dde8f0;
   border-radius: 6px;
   padding: 10px 12px;
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  color: #1D2B36;
+  color: #1d2b36;
   resize: vertical;
   outline: none;
   box-sizing: border-box;
 
   &:focus {
-    border-color: #1C5D95;
+    border-color: #1c5d95;
     box-shadow: 0 0 0 2px rgba(28, 93, 149, 0.12);
   }
 
-  &::placeholder { color: #b8c9d9; }
+  &::placeholder {
+    color: #b8c9d9;
+  }
 }
 
 .cq-help-text {
   font-family: Roboto, sans-serif;
   font-size: 11px;
-  color: #5A7184;
+  color: #5a7184;
 }
 
 // ─── Card action bar ──────────────────────────────────────────────────────────
 .cq-actions {
   padding: 12px 20px 16px;
-  border-top: 1px solid #DDE8F0;
+  border-top: 1px solid #dde8f0;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -252,23 +260,29 @@
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.15s, border-color 0.15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
   line-height: 1;
   border: none;
 
   &--primary {
-    background: #1C5D95;
+    background: #1c5d95;
     color: #fff;
 
-    &:hover { background: #154976; }
+    &:hover {
+      background: #154976;
+    }
   }
 
   &--outline {
     background: #fff;
-    color: #1C5D95;
-    border: 1px solid #1C5D95;
+    color: #1c5d95;
+    border: 1px solid #1c5d95;
 
-    &:hover { background: #F0F7FD; }
+    &:hover {
+      background: #f0f7fd;
+    }
   }
 }
 
@@ -291,19 +305,19 @@
   font-weight: 500;
   cursor: pointer;
   border: none;
-  background: #D9D9D9;
-  color: #1D2B36;
+  background: #d9d9d9;
+  color: #1d2b36;
   transition: background 0.15s;
 
   &--active {
     background: #fff;
-    border: 2px solid #1C5D95;
-    color: #1C5D95;
+    border: 2px solid #1c5d95;
+    color: #1c5d95;
   }
 
   &--answered {
-    background: #E7F2FA;
-    color: #1C5D95;
+    background: #e7f2fa;
+    color: #1c5d95;
     border: none;
   }
 }
@@ -311,7 +325,7 @@
 .cq-check-icon {
   font-size: 16px;
   line-height: 1;
-  color: #1C5D95;
+  color: #1c5d95;
 }
 
 // ─── Loading spinner ──────────────────────────────────────────────────────────
@@ -324,20 +338,22 @@
 .cq-spinner {
   width: 32px;
   height: 32px;
-  border: 3px solid #DDE8F0;
-  border-top-color: #1C5D95;
+  border: 3px solid #dde8f0;
+  border-top-color: #1c5d95;
   border-radius: 50%;
   animation: cq-spin 0.8s linear infinite;
 }
 
 @keyframes cq-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 // ─── Progress bar (indeterminate) ─────────────────────────────────────────────
 .cq-progress-bar {
   height: 3px;
-  background: #DDE8F0;
+  background: #dde8f0;
   border-radius: 3px;
   overflow: hidden;
   margin-bottom: 8px;
@@ -346,19 +362,23 @@
 .cq-progress-fill {
   height: 100%;
   width: 40%;
-  background: #1C5D95;
+  background: #1c5d95;
   animation: cq-indeterminate 1.2s ease-in-out infinite;
 }
 
 @keyframes cq-indeterminate {
-  0%   { transform: translateX(-150%); }
-  100% { transform: translateX(400%); }
+  0% {
+    transform: translateX(-150%);
+  }
+  100% {
+    transform: translateX(400%);
+  }
 }
 
 // ─── Result card ──────────────────────────────────────────────────────────────
 .cq-result-card {
   background: #fff;
-  border: 1px solid #DDE8F0;
+  border: 1px solid #dde8f0;
   border-radius: 12px;
   padding: 32px 28px;
   display: flex;
@@ -369,8 +389,10 @@
 
 .cq-score-label {
   font-family: Roboto, sans-serif;
-  font-size: 16px;
-  color: #5A7184;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: #5a7184;
   margin: 0;
 }
 
@@ -381,11 +403,17 @@
   letter-spacing: -1px;
   margin: 8px 0 16px;
   line-height: 1;
-  color: #1C5D95;
+  color: #1c5d95;
 
-  &.cq-score--high { color: #2E7D32; }
-  &.cq-score--mid  { color: #E65100; }
-  &.cq-score--low  { color: #C62828; }
+  &.cq-score--high {
+    color: #2e7d32;
+  }
+  &.cq-score--mid {
+    color: #e65100;
+  }
+  &.cq-score--low {
+    color: #c62828;
+  }
 }
 
 .cq-result-actions {
@@ -411,22 +439,26 @@
   text-align: left;
   font-size: 13px;
   font-weight: 500;
-  color: #5A7184;
-  background: #F7FBFE;
-  border-bottom: 1px solid #DDE8F0;
+  color: #5a7184;
+  background: #f7fbfe;
+  border-bottom: 1px solid #dde8f0;
 
-  &--wide { width: 100%; }
+  &--wide {
+    width: 100%;
+  }
 }
 
 .cq-td {
   padding: 10px 12px;
   font-size: 13px;
-  color: #1D2B36;
-  border-bottom: 1px solid #F0F7FD;
+  color: #1d2b36;
+  border-bottom: 1px solid #f0f7fd;
   vertical-align: top;
   max-width: 200px;
 
-  &--wide { width: 100%; }
+  &--wide {
+    width: 100%;
+  }
 }
 
 .cq-report-footer {
@@ -437,10 +469,30 @@
   margin-top: 8px;
   font-family: Roboto, sans-serif;
   font-size: 14px;
-  color: #1D2B36;
+  color: #1d2b36;
 }
 
 // ─── Shared score colour helpers (used in result + report) ───────────────────
-.cq-score--high { color: #2E7D32; }
-.cq-score--mid  { color: #E65100; }
-.cq-score--low  { color: #C62828; }
+.cq-score--high {
+  color: #2e7d32;
+}
+.cq-score--mid {
+  color: #e65100;
+}
+.cq-score--low {
+  color: #c62828;
+}
+
+// "Result  Qualified": muted label, emphasised value (no "Label:" colon).
+.cq-result-label {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  color: #5a7184;
+}
+
+.cq-result-value {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}

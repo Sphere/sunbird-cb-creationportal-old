@@ -1,50 +1,60 @@
-<div class="ep-dialog">
-
-  <!-- Header -->
-  <div class="ep-header">
-    <div class="ep-header-icon">
-      <mat-icon aria-hidden="true">error_outline</mat-icon>
+<div class="ws-dialog" role="alertdialog">
+  <header class="ws-dialog__header">
+    <span class="ws-dialog__icon ws-dialog__icon--warning" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+        <path d="M12 9v4M12 17h.01" />
+      </svg>
+    </span>
+    <div class="ws-dialog__titles">
+      <h2 mat-dialog-title class="ws-dialog__title">Unable to continue</h2>
+      <p class="ws-dialog__subtitle">
+        @if (processErrorData?.length) {
+          {{ processErrorData!.length === 1 ? '1 item needs' : processErrorData!.length + ' items need' }} fixing before you try again
+        } @else {
+          Fix this, then try again
+        }
+      </p>
     </div>
-    <div class="ep-header-text">
-      <h2 mat-dialog-title class="ep-title" i18n>Unable to complete action</h2>
-      <p class="ep-subtitle" i18n>Please resolve the following issues before proceeding</p>
-    </div>
-    <button mat-icon-button class="ep-close-btn" [mat-dialog-close] aria-label="Close">
-      <mat-icon>close</mat-icon>
+    <button type="button" class="ws-dialog__close" [mat-dialog-close] aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M6 6l12 12M18 6 6 18" />
+      </svg>
     </button>
-  </div>
+  </header>
 
-  <!-- Content -->
-  <div class="ep-content" mat-dialog-content>
+  <div class="ws-dialog__body">
+    @if (errorMsg) {
+      <p class="ws-dialog__text">{{ errorMsg }}</p>
+    }
 
-    <ng-container *ngIf="errorMsg">
-      <p class="ep-error-msg">{{ errorMsg }}</p>
-    </ng-container>
+    @if (processErrorData) {
+      <ul class="ep-list">
+        @for (error of processErrorData; track $index) {
+          <li class="ep-item">
+            <p class="ep-item__name">{{ error.name || 'Untitled content' }}</p>
+            <ul class="ep-item__issues">
+              @for (message of error.message; track $index) {
+                <li class="ep-item__issue">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 8v4.5M12 16h.01" />
+                  </svg>
+                  <span>{{ message }}</span>
+                </li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    }
 
-    <ng-container *ngIf="processErrorData">
-      <div class="ep-error-item" *ngFor="let error of processErrorData; let last = last">
-        <div class="ep-item-name">
-          <mat-icon class="ep-item-icon" aria-hidden="true">article</mat-icon>
-          <span>{{ error.name || 'Untitled Content' }}</span>
-        </div>
-        <ul class="ep-item-messages">
-          <li *ngFor="let message of error.message">{{ message }}</li>
-        </ul>
-        <div class="ep-item-divider" *ngIf="!last"></div>
-      </div>
-    </ng-container>
-
-    <ng-container *ngIf="!errorMsg && !processErrorData">
+    @if (!errorMsg && !processErrorData) {
       <pre class="ep-raw">{{ data.errorFromBackendData | json }}</pre>
-    </ng-container>
-
+    }
   </div>
 
-  <!-- Actions -->
-  <div class="ep-actions" mat-dialog-actions>
-    <button mat-flat-button class="ep-understand-btn" [mat-dialog-close] cdkFocusInitial i18n>
-      I Understand
-    </button>
-  </div>
-
+  <footer class="ws-dialog__footer">
+    <button type="button" class="ws-btn ws-btn--primary" [mat-dialog-close] cdkFocusInitial>Got it</button>
+  </footer>
 </div>

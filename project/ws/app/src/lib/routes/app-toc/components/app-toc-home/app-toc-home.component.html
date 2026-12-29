@@ -1,99 +1,165 @@
 <div class="section-panel" *ngIf="changeText === 'history'">
-  <button (click)="showTocBanner()" mat-icon-button class="back-icon text-left" aria-label="Back to course details">
-    <mat-icon>chevron_left</mat-icon>
-  </button>
-  <h2 class="section-heading">
-    Activity Log : <span class="section-heading__course">{{ content.name }}</span>
-  </h2>
-
-  <ng-container *ngIf="commentsList?.length > 0">
-    <div *ngFor="let comment of commentsList" class="activity-card">
-      <p
-        class="activity-event"
-        *ngIf="
-          (comment.role === 'creator' && comment.currentStatus === 'Draft' && comment.nextStatus === 'Sent for Review') ||
-          (comment.role === 'creator' && comment.currentStatus === 'Draft' && comment.nextStatus === 'Review')
-        "
-      >
-        <span>{{ content?.competency === false ? 'Course' : 'Self assessment' }}</span> sent to the reviewer
-      </p>
-      <p class="activity-event" *ngIf="comment.role === 'creator' && comment.currentStatus === 'course-created'">
-        {{ comment.comments }} by <span class="role-highlight">{{ comment.role }}</span>
-      </p>
-      <p
-        class="activity-event"
-        *ngIf="
-          (comment.currentStatus === 'Sent for Review' && comment.nextStatus === 'Draft') ||
-          (comment.currentStatus === 'Sent for Publish' && comment.nextStatus === 'Draft') ||
-          (comment.currentStatus === 'Review' && comment.nextStatus === 'Draft') ||
-          (comment.currentStatus === 'Publish' && comment.nextStatus === 'Draft')
-        "
-      >
-        <span class="role-capitalize">{{ comment.role }}</span>
-        sent the <span>{{ content?.competency === false ? 'course' : 'self assessment' }}</span> back to you
-      </p>
-      <p
-        class="activity-event"
-        *ngIf="
-          (comment.currentStatus === 'Sent for Review' && comment.nextStatus === 'Sent for Publish') ||
-          (comment.currentStatus === 'Review' && comment.nextStatus === 'Review')
-        "
-      >
-        <span class="role-capitalize">{{ comment.role }}</span>
-        sent the <span>{{ content?.competency === false ? 'course' : 'self assessment' }}</span> to the Publisher
-      </p>
-      <p class="activity-event" *ngIf="comment.currentStatus === 'Sent for Publish' && comment.nextStatus === 'Course Published'">
-        Your <span>{{ content?.competency === false ? 'course' : 'self assessment' }}</span> is live now.
-      </p>
-
-      <div class="activity-meta-row">
-        <span class="activity-time">{{ comment.createdDate | momentDate }}</span>
-        <button
-          type="button"
-          *ngIf="comment.currentStatus !== 'course-created'"
-          class="btn-reset view-comment-link"
-          (click)="toggleComments(comment)"
-        >
-          {{ comment.readComments ? 'Hide' : 'View' }} comment
-        </button>
-      </div>
-      <p class="comment-body" *ngIf="comment.readComments">{{ comment.comments }}</p>
+  <div class="section-header">
+    <button
+      type="button"
+      (click)="showTocBanner()"
+      class="section-back"
+      [attr.aria-label]="isSelfAssessment ? 'Back to self assessment details' : 'Back to course details'"
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <div class="section-header__titles">
+      <h2 class="section-heading">Activity log</h2>
+      <p class="section-heading__course">{{ content.name }}</p>
     </div>
-  </ng-container>
+  </div>
+
+  @if (commentsState() === 'loading') {
+    <ws-skeleton-group class="toc-panel-skeleton" label="Loading the activity log">
+      @for (row of [1, 2, 3]; track row) {
+        <div class="activity-card">
+          <ws-skeleton shape="line" width="64%" height="16px" />
+          <ws-skeleton shape="line" width="32%" />
+        </div>
+      }
+    </ws-skeleton-group>
+  } @else if (commentsState() === 'error') {
+    <div class="toc-panel-state" role="alert">
+      <p class="toc-panel-state__text">Could not load the activity log. Check your connection and try again.</p>
+      <button type="button" class="toc-panel-state__btn" (click)="loadComments()">Try again</button>
+    </div>
+  } @else {
+    <ol class="activity-timeline" *ngIf="commentsList?.length > 0">
+      <li *ngFor="let comment of commentsList" class="activity-card">
+        <p
+          class="activity-event"
+          *ngIf="
+            (comment.role === 'creator' && comment.currentStatus === 'Draft' && comment.nextStatus === 'Sent for Review') ||
+            (comment.role === 'creator' && comment.currentStatus === 'Draft' && comment.nextStatus === 'Review')
+          "
+        >
+          <span>{{ isSelfAssessment ? 'Self assessment' : 'Course' }}</span> sent to the reviewer
+        </p>
+        <p class="activity-event" *ngIf="comment.role === 'creator' && comment.currentStatus === 'course-created'">
+          {{ comment.comments }} by <span class="role-highlight">{{ comment.role }}</span>
+        </p>
+        <p
+          class="activity-event"
+          *ngIf="
+            (comment.currentStatus === 'Sent for Review' && comment.nextStatus === 'Draft') ||
+            (comment.currentStatus === 'Sent for Publish' && comment.nextStatus === 'Draft') ||
+            (comment.currentStatus === 'Review' && comment.nextStatus === 'Draft') ||
+            (comment.currentStatus === 'Publish' && comment.nextStatus === 'Draft')
+          "
+        >
+          <span class="role-capitalize">{{ comment.role }}</span>
+          sent the <span>{{ isSelfAssessment ? 'self assessment' : 'course' }}</span> back to you
+        </p>
+        <p
+          class="activity-event"
+          *ngIf="
+            (comment.currentStatus === 'Sent for Review' && comment.nextStatus === 'Sent for Publish') ||
+            (comment.currentStatus === 'Review' && comment.nextStatus === 'Review')
+          "
+        >
+          <span class="role-capitalize">{{ comment.role }}</span>
+          sent the <span>{{ isSelfAssessment ? 'self assessment' : 'course' }}</span> to the Publisher
+        </p>
+        <p class="activity-event" *ngIf="comment.currentStatus === 'Sent for Publish' && comment.nextStatus === 'Course Published'">
+          Your <span>{{ isSelfAssessment ? 'self assessment' : 'course' }}</span> is live now.
+        </p>
+
+        <div class="activity-meta-row">
+          <span class="activity-time">{{ comment.createdDate | momentDate }}</span>
+          <button
+            type="button"
+            *ngIf="comment.currentStatus !== 'course-created'"
+            class="btn-reset view-comment-link"
+            [attr.aria-expanded]="!!comment.readComments"
+            (click)="toggleComments(comment)"
+          >
+            {{ comment.readComments ? 'Hide comment' : 'View comment' }}
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" [class.is-open]="comment.readComments">
+              <path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </button>
+        </div>
+        <p class="comment-body" *ngIf="comment.readComments">{{ comment.comments }}</p>
+      </li>
+    </ol>
+    @if (!commentsList?.length) {
+      <p class="toc-panel-state__text">
+        No activity yet. It is recorded here as the {{ isSelfAssessment ? 'self assessment' : 'course' }} moves through review and
+        publishing.
+      </p>
+    }
+  }
 </div>
 
 <div class="section-panel" *ngIf="changeText === 'comments'">
-  <button (click)="showTocBanner()" mat-icon-button class="back-icon text-left" aria-label="Back to course details">
-    <mat-icon>chevron_left</mat-icon>
-  </button>
-  <h2 class="section-heading">
-    Comments: <span class="section-heading__course">{{ content.name }}</span>
-  </h2>
+  <div class="section-header">
+    <button
+      type="button"
+      (click)="showTocBanner()"
+      class="section-back"
+      [attr.aria-label]="isSelfAssessment ? 'Back to self assessment details' : 'Back to course details'"
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+    <div class="section-header__titles">
+      <h2 class="section-heading">Comments</h2>
+      <p class="section-heading__course">{{ content.name }}</p>
+    </div>
+  </div>
 
-  <ng-container *ngFor="let role of roles">
-    <ng-container *ngIf="filteredComments[role].length > 0">
-      <div class="comments-by-row">
-        <span>Comments by</span>
-        <span class="role-highlight">{{ role | titlecase }}</span>
-      </div>
-      <div *ngFor="let comment of filteredComments[role]">
-        <div *ngIf="comment.currentStatus !== 'course-created'" class="display">
-          <div class="in-line">
-            <img alt="" src="/cbp-assets/images/Ellipse130.svg" class="p-r-10" />
-            <span class="p-r-10 highlight">{{ comment.role }}</span>
-            <span class="time">{{ comment.createdDate | timeDifference: 'short' }}</span>
-          </div>
-          <p class="commentBox">{{ comment.comments }}</p>
+  @if (commentsState() === 'loading') {
+    <ws-skeleton-group class="toc-panel-skeleton" label="Loading the comments">
+      @for (row of [1, 2, 3]; track row) {
+        <div class="activity-card">
+          <ws-skeleton shape="line" width="64%" height="16px" />
+          <ws-skeleton shape="line" width="32%" />
         </div>
-      </div>
+      }
+    </ws-skeleton-group>
+  } @else if (commentsState() === 'error') {
+    <div class="toc-panel-state" role="alert">
+      <p class="toc-panel-state__text">Could not load the comments. Check your connection and try again.</p>
+      <button type="button" class="toc-panel-state__btn" (click)="loadComments()">Try again</button>
+    </div>
+  } @else {
+    <ng-container *ngFor="let role of roles">
+      <ng-container *ngIf="filteredComments[role]?.length > 0">
+        <div class="comments-by-row">
+          <span>Comments by</span>
+          <span class="role-highlight">{{ role | titlecase }}</span>
+        </div>
+        <div *ngFor="let comment of filteredComments[role]">
+          <div *ngIf="comment.currentStatus !== 'course-created'" class="display">
+            <div class="in-line">
+              <span class="comment-avatar" aria-hidden="true">{{ (comment.role || '?').charAt(0) | uppercase }}</span>
+              <span class="highlight">{{ comment.role }}</span>
+              <span class="time">{{ comment.createdDate | timeDifference: 'short' }}</span>
+            </div>
+            <p class="commentBox">{{ comment.comments }}</p>
+          </div>
+        </div>
+      </ng-container>
     </ng-container>
-  </ng-container>
+    @if (!hasRoleComments) {
+      <p class="toc-panel-state__text">No comments yet. Comments from review and publishing appear here.</p>
+    }
+  }
 </div>
 
 <div [ngClass]="{ showData: changeText === 'comments' || changeText === 'history' }">
   <ws-app-toc-banner
     *ngIf="changeText !== 'preview'"
     role="banner"
+    aria-label="Content summary"
     [banners]="banners"
     [forPreview]="forPreview"
     [content]="content"
@@ -105,6 +171,7 @@
   <ws-app-learner-banner
     *ngIf="changeText === 'preview'"
     role="banner"
+    aria-label="Learner preview summary"
     [proficiencyList]="proficiencyList"
     [banners]="banners"
     [forPreview]="forPreview"
@@ -115,40 +182,45 @@
   </ws-app-learner-banner>
 
   <ng-container>
-    <div role="main" class="toc-body" *ngIf="!errorCode; else tocError">
-      <nav mat-tab-nav-bar class="toc-links mat-app-background">
-        <a mat-tab-link [routerLink]="'./overview'" routerLinkActive="ws-mat-primary-text link-active" i18n>Overview</a>
+    <main class="toc-body" *ngIf="!errorCode; else tocError">
+      <nav
+        mat-tab-nav-bar
+        mat-stretch-tabs="false"
+        [disableRipple]="true"
+        class="toc-links"
+        aria-label="Content sections"
+        [tabPanel]="tocPanel"
+      >
+        <a mat-tab-link [routerLink]="'./overview'" routerLinkActive #overviewLink="routerLinkActive" [active]="overviewLink.isActive"
+          >Overview</a
+        >
         <a
           mat-tab-link
           *ngIf="content?.resourceType === 'Certification'"
           [routerLink]="'./certification'"
-          routerLinkActive="ws-mat-primary-text link-active"
+          routerLinkActive
+          #certificationLink="routerLinkActive"
+          [active]="certificationLink.isActive"
         >
-          <ng-container *ngIf="content?.isExternal === true" i18n>Certification</ng-container>
-          <ng-container *ngIf="content?.isExternal === false" i18n>Take Certification</ng-container>
+          <ng-container *ngIf="content?.isExternal === true">Certification</ng-container>
+          <ng-container *ngIf="content?.isExternal === false">Take Certification</ng-container>
         </a>
-
         <a
           *ngIf="content?.children?.length"
           mat-tab-link
           [routerLink]="'./contents'"
-          routerLinkActive="ws-mat-primary-text link-active"
-          i18n
-          >Chapters</a
+          routerLinkActive
+          #chaptersLink="routerLinkActive"
+          [active]="chaptersLink.isActive"
+          >{{ isSelfAssessment ? 'Levels' : 'Chapters' }}</a
         >
       </nav>
-      <router-outlet></router-outlet>
-    </div>
+      <mat-tab-nav-panel #tocPanel class="toc-panel">
+        <router-outlet></router-outlet>
+      </mat-tab-nav-panel>
+    </main>
   </ng-container>
 </div>
 <ng-template #tocError>
   <div [wsResolverWidget]="errorWidgetData"></div>
 </ng-template>
-<div class="overlay" *ngIf="isLoading">
-  <div class="loader-container">
-    <div class="loader-ripple">
-      <div></div>
-      <div></div>
-    </div>
-  </div>
-</div>

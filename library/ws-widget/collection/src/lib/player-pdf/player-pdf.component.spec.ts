@@ -45,30 +45,35 @@ describe('PlayerPdfComponent', () => {
   })
 
   describe('fullScreenState', () => {
-    it('expands the layout in fullscreen', () => {
+    it('zooms in for full screen, the viewer filling the screen', () => {
       const c = build()
       c.fullScreenState({ state: true })
       expect(c.isInFullScreen).toBe(true)
-      expect(c.pdfHeight).toBe('100vh')
-      expect(c.pdfMobileHeight).toBe('calc(100vh - 50px)')
+      expect(c.pdfHeight).toBe('100%')
+      expect(c.pdfMobileHeight).toBe('100%')
       expect(c.pdfZoom).toBe('40%')
     })
 
-    it('restores the layout when handed a falsy state', () => {
+    it('goes back to the normal size when full screen ends', () => {
       const c = build()
-      c.pdfHeight = 'x'
-      // the else branch runs only when the argument itself is falsy
+      c.fullScreenState({ state: true })
+      c.fullScreenState({ state: false })
+      expect(c.isInFullScreen).toBe(false)
+      expect(c.pdfZoom).toBe('28%')
+      expect(c.pdfHeight).toBe('100%')
+    })
+
+    it('treats a missing event as not full screen', () => {
+      const c = build()
       c.fullScreenState(0 as any)
-      expect(c.pdfHeight).toBe('calc(100vh - 224px)')
-      expect(c.pdfMobileHeight).toBe('200px')
+      expect(c.isInFullScreen).toBe(false)
       expect(c.pdfZoom).toBe('28%')
     })
 
-    it('keeps the expanded layout while a state object is present', () => {
+    it('fills the box instead of a guessed height, on any screen', () => {
       const c = build()
-      c.fullScreenState({ state: false })
-      expect(c.isInFullScreen).toBe(false)
-      expect(c.pdfHeight).toBe('100vh')
+      expect(c.pdfHeight).toBe('100%')
+      expect(c.pdfMobileHeight).toBe('100%')
     })
   })
 

@@ -57,4 +57,25 @@ describe('NotificationComponent', () => {
     expect(c.canShow('failure')).toBe(false)
     expect(c.canShow('anything')).toBe(false)
   })
+
+  it('takes its tone and text from the message map', () => {
+    const c = build(Notify.SAVE_FAIL)
+    expect(c.tone).toBe('error')
+    expect(c.message).toBe('Your changes could not be saved. Try again.')
+    expect(build(Notify.SAVE_SUCCESS).tone).toBe('success')
+  })
+
+  it('passes the caller data to the text', () => {
+    expect(build(Notify.INVALID_OPTION, { index: 0 }).message).toBe('Question 1: Options cannot be empty.')
+  })
+
+  it('dismisses its snackbar when closed', () => {
+    const ref = { dismiss: jest.fn() }
+    new NotificationComponent({ type: Notify.SUCCESS, data: {} } as any, ref as any).dismiss()
+    expect(ref.dismiss).toHaveBeenCalled()
+  })
+
+  it('closing without a snackbar does nothing', () => {
+    expect(() => build(Notify.SUCCESS).dismiss()).not.toThrow()
+  })
 })

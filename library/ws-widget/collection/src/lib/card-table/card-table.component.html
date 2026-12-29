@@ -53,7 +53,7 @@
             />
 
             <span *ngIf="!col.isList && !col.link && !col.pipe" class="textclass mat-body-2">
-              {{ element[col.key] }}
+              {{ element[col.key] || col.defaultValue }}
             </span>
             <span *ngIf="!col.isList && !col.link && col.pipe" class="textclass mat-body-2">
               {{ element[col.key] | metaPipe: [col.pipe] }}
@@ -174,18 +174,11 @@
               <div class="flex flex-1 flex-column">
                 <div class="flex flex-1">
                   <div class="flex flex-1">
-                    <a
-                      class="flex flex-1"
-                      [ngClass]="{ pointer: cardData.contentType === 'Resource', cursor: cardData.contentType !== 'Resource' }"
-                      [routerLink]="['/author/content-detail/' + cardData.identifier]"
-                      [title]="cardData.name"
-                      aria-label="Content"
-                      i18n-aria-label="Content | Click to view"
-                    >
+                    <span class="flex flex-1" [title]="cardData.name">
                       <span class="mat-subheading-1 text-truncate mb-0 margin-top-s">
                         {{ cardData.name || 'Untitled Content' }}
                       </span>
-                    </a>
+                    </span>
                   </div>
                   <div class="flex flex-end">
                     <button mat-icon-button [matMenuTriggerFor]="moreMenu" [matMenuTriggerData]="{ data: cardData }">

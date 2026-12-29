@@ -5,7 +5,7 @@ description: Scaffold a new lazy-loaded feature page/module in the correct monor
 
 # Add a lazy-loaded feature module
 
-> **Branch first.** Cut the feature branch from **`main`** (the stable trunk) — never from a `release-*` branch, which stays frozen to its release. See CLAUDE.md §4 "Branching & release workflow".
+> **Branch first.** Cut the feature branch from **`main`** (the stable trunk) — never from a `release-*` branch, which stays frozen to its release. See [docs/claude/release-workflow.md](../../../docs/claude/release-workflow.md).
 >
 > ```bash
 > git checkout main && git pull --ff-only
@@ -57,7 +57,7 @@ export class MyFeatureHomeComponent implements OnInit {
 }
 ```
 
-In the template, use built-in control flow (`@if` / `@for` with `track` / `@switch`) — not `*ngIf` / `*ngFor`. See the Angular 21 standards in CLAUDE.md §3.
+In the template, use built-in control flow (`@if` / `@for` with `track` / `@switch`) — not `*ngIf` / `*ngFor`. See the Angular 21 standards in CLAUDE.md ("Angular 21 coding standards").
 
 ### 3. Feature routing module — `<feature-name>-routing.module.ts`
 
@@ -142,4 +142,4 @@ Every new component/service/resolver gets a `*.spec.ts` covering its logic and t
 - [ ] Feature routing module uses `RouterModule.forChild`
 - [ ] Loading / Empty / Error / Success states considered for the page
 - [ ] **Unit tests written** (`*.spec.ts`) and green; coverage stays above the ratchet (CI gate)
-- [ ] Angular 21 standards (CLAUDE.md §3): `inject()`, `@if`/`@for` control flow, `OnPush`, signals for local state, `takeUntilDestroyed`/`async` for subscriptions
+- [ ] Angular 21 standards (CLAUDE.md "Angular 21 coding standards"): `inject()`, `@if`/`@for` control flow, `OnPush`, signals for local state, `takeUntilDestroyed`/`async` for subscriptions

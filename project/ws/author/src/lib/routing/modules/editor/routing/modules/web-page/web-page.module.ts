@@ -19,15 +19,12 @@ import { WebModuleEditorComponent } from './components/web-module-editor/web-mod
 import { UploadAudioComponent } from './components/upload-audio/upload-audio.component'
 
 import { AudioStripsComponent } from './shared/component/audio-strips/audio-strips.component'
-
+import { MatSelectModule } from '@angular/material/select'
 
 @NgModule({
-  declarations: [
-    WebModuleEditorComponent,
-    UploadAudioComponent,
-    AudioStripsComponent,
-  ],
+  declarations: [WebModuleEditorComponent, UploadAudioComponent, AudioStripsComponent],
   imports: [
+    MatSelectModule,
     CommonModule,
     SharedModule,
     EditorSharedModule,
@@ -37,6 +34,5 @@ import { AudioStripsComponent } from './shared/component/audio-strips/audio-stri
     HorizontalScrollerModule,
   ],
   exports: [WebModuleEditorComponent],
-
 })
-export class WebPageModule { }
+export class WebPageModule {}
