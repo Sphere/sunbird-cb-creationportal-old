@@ -5,7 +5,7 @@ Guidance for AI coding assistants (and developers) working in this repository. R
 An enterprise Angular SPA for **creating, authoring, managing, and publishing educational content** — the content-authoring (CMS) side of the Sunbird Competency-Based learning ecosystem (Sphere/Aastrika). Learners use a separate portal; frame features as a CMS tool, not a learner app.
 
 - **Repo:** https://github.com/Sphere/sunbird-cb-creationportal-old
-- **Version:** 6.1.9 — **Angular 21** (migrated from Angular 8), TypeScript 5.9, RxJS 7.8, Angular Material 21 (MDC), Tailwind 3.4, Keycloak SSO, Jest 29.
+- **Version:** 6.2.1 — **Angular 21** (migrated from Angular 8), TypeScript 5.9, RxJS 7.8, Angular Material 21 (MDC), Tailwind 3.4, Keycloak SSO, Jest 29.
 
 **Read when the task needs it:**
 

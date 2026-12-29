@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core'
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser'
 import { pdfDefaultOptions } from 'ngx-extended-pdf-viewer'
+import { withoutStoredPrefix } from '@ws/author/src/lib/modules/shared/utils/resource-name'
 
 /** The uploadable resource formats the Course Builder previews. */
 export type ResourceFileKind = 'pdf' | 'audio' | 'video' | 'html' | 'scorm'
@@ -33,12 +34,7 @@ export const PDF_PREVIEW_HEIGHT = '240px'
  * is shown as it is.
  */
 export function displayFileName(fileName: string | null | undefined): string {
-  const name = (fileName || '').trim()
-  const stored = /^do_\d+_\d{10,}_(.+)$/.exec(name)
-  if (!stored) {
-    return name
-  }
-  return stored[1].replace(/\d{13}(?=\.[A-Za-z0-9]{1,5}$)/, '') || name
+  return withoutStoredPrefix(fileName)
 }
 
 /**
