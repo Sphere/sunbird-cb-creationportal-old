@@ -1001,6 +1001,18 @@ describe('ModuleCreationComponent (direct instantiation)', () => {
       expect(component.activeTabIndex).toBe(0)
       expect(contentService.removeListOfFilesAndUpdatedIPR).toHaveBeenCalled()
     })
+
+    it('forgets the saved video, so the next resource does not show it as its own file', () => {
+      component.uploadFileName = 'clip.mp4'
+      component.uploadVideoUrl = 'https://bucket/content/clip.mp4'
+      component.videoQuestions = [{ q: 1 }] as any
+      component.videoActualDuration = 96
+      component.clearForm()
+      expect(component.uploadFileName).toBe('')
+      expect(component.uploadVideoUrl).toBe('')
+      expect(component.videoQuestions).toEqual([])
+      expect(component.videoActualDuration).toBeNull()
+    })
   })
 
   describe('drag helpers', () => {
